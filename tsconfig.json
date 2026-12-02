@@ -9,6 +9,7 @@
     "allowImportingTsExtensions": true,
     "isolatedModules": true,
     "moduleDetection": "force",
+    "resolveJsonModule": true,
     "noEmit": true,
     "jsx": "react-jsx",
     "strict": true,
@@ -21,6 +22,6 @@
       "@eidon/connectors": ["connectors-internal/web/index.ts", "src/connectors/none.ts"]
     }
   },
-  "include": ["src", "connectors-internal/web"],
+  "include": ["src", "connectors-internal/web", "site"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

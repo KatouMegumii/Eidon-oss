@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-i18n="meta.title">{{meta.title}}</title>
+    <meta name="description" content="{{meta.description}}" data-i18n-content="meta.description" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <!-- 跟随系统的浅色 / 深色：在首帧之前定下 data-theme（tokens.css 按它取两套值） -->
+    <script>
+      ;(function () {
+        var m = window.matchMedia('(prefers-color-scheme: dark)')
+        var set = function () {
+          document.documentElement.setAttribute('data-theme', m.matches ? 'dark' : 'light')
+        }
+        set()
+        m.addEventListener('change', set)
+      })()
+    </script>
+    <script type="module" src="./main.ts"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main" data-i18n="skip">{{skip}}</a>
+
+    <header class="bar">
+      <div class="wrap bar__inner">
+        <a class="brand" href="#top" aria-label="Eidon">
+          <svg class="brand__mark" viewBox="0 0 256 256" aria-hidden="true">
+            <g
+              fill="currentColor"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="38" cy="128" r="15" stroke="none" />
+              <path d="M49 122 C70 114 69 62 96 62" fill="none" stroke-width="14" />
+              <path d="M52 128 H96" fill="none" stroke-width="14" />
+              <path d="M49 134 C70 142 69 194 96 194" fill="none" stroke-width="14" />
+              <rect x="91" y="48" width="129" height="28" rx="14" stroke="none" />
+              <rect x="91" y="114" width="107" height="28" rx="14" stroke="none" />
+              <rect x="91" y="180" width="129" height="28" rx="14" stroke="none" />
+            </g>
+          </svg>
+          <span class="brand__word">Eidon</span>
+        </a>
+        <nav class="bar__nav" data-i18n-label="nav.label" aria-label="{{nav.label}}">
+          <a href="#workflow" data-i18n="nav.workflow">{{nav.workflow}}</a>
+          <a href="#capabilities" data-i18n="nav.capabilities">{{nav.capabilities}}</a>
+          <a href="#build" data-i18n="nav.build">{{nav.build}}</a>
+        </nav>
+        <div class="bar__end">
+          <div class="lang" role="group" data-i18n-label="lang.label" aria-label="{{lang.label}}">
+            <button type="button" class="lang__opt" data-lang="zh" lang="zh-CN" aria-pressed="true">
+              中文
+            </button>
+            <button type="button" class="lang__opt" data-lang="en" lang="en" aria-pressed="false">
+              EN
+            </button>
+          </div>
+          <a class="bar__gh" href="https://github.com/KatouMegumii/Eidon-oss" aria-label="GitHub">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
+              />
+            </svg>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero" id="top">
+        <div class="wrap">
+          <h1 class="hero__title" data-i18n="hero.title">{{hero.title}}</h1>
+          <p class="hero__lead" data-i18n="hero.lead">{{hero.lead}}</p>
+          <div class="actions">
+            <a
+              class="btn btn--primary"
+              href="https://github.com/KatouMegumii/Eidon-oss"
+              data-i18n="hero.primary"
+              >{{hero.primary}}</a
+            >
+            <a class="btn" href="#build" data-i18n="hero.secondary">{{hero.secondary}}</a>
+          </div>
+          <p class="hero__note" data-i18n="hero.note">{{hero.note}}</p>
+          <figure class="panel panel--hero">
+            <img
+              src="../docs/screenshots/chat-and-page.png"
+              width="2880"
+              height="1800"
+              alt="{{hero.alt}}"
+              data-i18n-alt="hero.alt"
+            />
+          </figure>
+        </div>
+      </section>
+
+      <section class="section" id="workflow" aria-labelledby="workflow-label">
+        <div class="wrap">
+          <h2 class="eyebrow" id="workflow-label" data-i18n="workflow.label">{{workflow.label}}</h2>
+          <ol class="steps">
+            <li class="step">
+              <div class="step__text">
+                <span class="step__num" aria-hidden="true">01</span>
+                <h3 class="step__title" data-i18n="step1.label">{{step1.label}}</h3>
+                <p data-i18n="step1.text">{{step1.text}}</p>
+              </div>
+              <div class="step__shots">
+                <figure class="panel">
+                  <img
+                    src="../docs/screenshots/import.png"
+                    width="2316"
+                    height="520"
+                    loading="lazy"
+                    alt="{{step1.alt1}}"
+                    data-i18n-alt="step1.alt1"
+                  />
+                </figure>
+                <figure class="panel">
+                  <img
+                    src="../docs/screenshots/import-database.png"
+                    width="2880"
+                    height="1800"
+                    loading="lazy"
+                    alt="{{step1.alt2}}"
+                    data-i18n-alt="step1.alt2"
+                  />
+                </figure>
+              </div>
+            </li>
+            <li class="step">
+              <div class="step__text">
+                <span class="step__num" aria-hidden="true">02</span>
+                <h3 class="step__title" data-i18n="step2.label">{{step2.label}}</h3>
+                <p data-i18n="step2.text">{{step2.text}}</p>
+              </div>
+              <div class="step__shots">
+                <figure class="panel">
+                  <img
+                    src="../docs/screenshots/dataset.png"
+                    width="2880"
+                    height="1800"
+                    loading="lazy"
+                    alt="{{step2.alt}}"
+                    data-i18n-alt="step2.alt"
+                  />
+                </figure>
+              </div>
+            </li>
+            <li class="step">
+              <div class="step__text">
+                <span class="step__num" aria-hidden="true">03</span>
+                <h3 class="step__title" data-i18n="step3.label">{{step3.label}}</h3>
+                <p data-i18n="step3.text">{{step3.text}}</p>
+              </div>
+              <div class="step__shots">
+                <figure class="panel">
+                  <img
+                    src="../docs/screenshots/chat.png"
+                    width="2880"
+                    height="1800"
+                    loading="lazy"
+                    alt="{{step3.alt}}"
+                    data-i18n-alt="step3.alt"
+                  />
+                </figure>
+              </div>
+            </li>
+            <li class="step">
+              <div class="step__text">
+                <span class="step__num" aria-hidden="true">04</span>
+                <h3 class="step__title" data-i18n="step4.label">{{step4.label}}</h3>
+                <p data-i18n="step4.text">{{step4.text}}</p>
+              </div>
+              <div class="step__shots">
+                <figure class="panel">
+                  <img
+                    src="../docs/screenshots/page-editor.png"
+                    width="2880"
+                    height="1800"
+                    loading="lazy"
+                    alt="{{step4.alt}}"
+                    data-i18n-alt="step4.alt"
+                  />
+                </figure>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="section section--tint" id="capabilities" aria-labelledby="caps-label">
+        <div class="wrap">
+          <h2 class="eyebrow" id="caps-label" data-i18n="caps.label">{{caps.label}}</h2>
+          <ul class="caps">
+            <li class="cap">
+              <figure class="cap__shot">
+                <img
+                  src="../docs/screenshots/workspace.png"
+                  width="1504"
+                  height="940"
+                  loading="lazy"
+                  alt="{{cap1.alt}}"
+                  data-i18n-alt="cap1.alt"
+                />
+              </figure>
+              <h3 class="cap__title" data-i18n="cap1.title">{{cap1.title}}</h3>
+              <p data-i18n="cap1.text">{{cap1.text}}</p>
+            </li>
+            <li class="cap">
+              <figure class="cap__shot">
+                <img
+                  src="../docs/screenshots/modes.png"
+                  width="1520"
+                  height="502"
+                  loading="lazy"
+                  alt="{{cap2.alt}}"
+                  data-i18n-alt="cap2.alt"
+                />
+              </figure>
+              <h3 class="cap__title" data-i18n="cap2.title">{{cap2.title}}</h3>
+              <p data-i18n="cap2.text">{{cap2.text}}</p>
+            </li>
+            <li class="cap">
+              <figure class="cap__shot">
+                <img
+                  src="../docs/screenshots/connections.png"
+                  width="2060"
+                  height="1132"
+                  loading="lazy"
+                  alt="{{cap3.alt}}"
+                  data-i18n-alt="cap3.alt"
+                />
+              </figure>
+              <h3 class="cap__title" data-i18n="cap3.title">{{cap3.title}}</h3>
+              <p data-i18n="cap3.text">{{cap3.text}}</p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section" id="build" aria-labelledby="build-label">
+        <div class="wrap build">
+          <div class="build__text">
+            <h2 class="build__title" id="build-label" data-i18n="build.label">{{build.label}}</h2>
+            <p data-i18n="build.text">{{build.text}}</p>
+            <div class="actions">
+              <a
+                class="btn btn--primary"
+                href="https://github.com/KatouMegumii/Eidon-oss"
+                data-i18n="hero.primary"
+                >{{hero.primary}}</a
+              >
+              <a
+                class="btn"
+                href="https://github.com/KatouMegumii/Eidon-oss#build-from-source"
+                data-i18n="build.readme"
+                >{{build.readme}}</a
+              >
+            </div>
+          </div>
+          <pre
+            class="code"
+            tabindex="0"
+            data-i18n-label="build.code"
+            aria-label="{{build.code}}"
+          ><code>git clone https://github.com/KatouMegumii/Eidon-oss.git
+cd Eidon-oss
+pnpm install
+pnpm tauri dev      <span class="code__dim"># run with hot reload</span>
+pnpm tauri build    <span class="code__dim"># build an installer</span></code></pre>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap foot__inner">
+        <span
+          >Eidon ·
+          <a
+            href="https://github.com/KatouMegumii/Eidon-oss/blob/main/LICENSE"
+            data-i18n="footer.license"
+            >{{footer.license}}</a
+          ></span
+        >
+        <span data-i18n="footer.note">{{footer.note}}</span>
+      </div>
+    </footer>
+  </body>
+</html>

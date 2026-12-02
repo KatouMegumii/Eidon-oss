@@ -325,7 +325,7 @@ const chatSession = {
   title: '华东区复购率分析',
   created_at: now - 3700,
   updated_at: now - 3600,
-  message_count: 4,
+  message_count: 16,
   status: 'done',
   last_run_at: now - 3600,
   last_duration_ms: 8400,
@@ -345,15 +345,104 @@ const usage = (input: number, output: number) => ({
   cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
 })
 
+const t = (offset: number) => (now - offset) * 1000
+
+const assistant = (offset: number, content: object[], stopReason = 'toolUse', u = usage(0, 0)) => ({
+  role: 'assistant',
+  content,
+  api: 'openai-completions',
+  provider: 'openai',
+  model: 'qwen3:8b',
+  usage: u,
+  stopReason,
+  timestamp: t(offset),
+})
+
+const call = (id: string, name: string, args: object) => ({
+  type: 'toolCall',
+  id,
+  name,
+  arguments: args,
+})
+
+const DURATIONS: Record<string, number> = {
+  c1: 12,
+  c2: 18_400,
+  c3: 46,
+  c4: 312,
+  c5: 9,
+  c6: 58,
+  c7: 734,
+  c8: 11,
+}
+
+const result = (id: string, name: string, text: string, offset: number, details?: object) => ({
+  role: 'toolResult',
+  toolCallId: id,
+  toolName: name,
+  content: [{ type: 'text', text }],
+  details,
+  isError: false,
+  durationMs: DURATIONS[id] ?? 120,
+  timestamp: t(offset),
+})
+
+const todos = (done: number) => [
+  { content: '确认数据集与销售额口径', status: done > 0 ? 'completed' : 'in_progress' },
+  {
+    content: '按城市汇总销售额与毛利率',
+    status: done > 1 ? 'completed' : done === 1 ? 'in_progress' : 'pending',
+  },
+  { content: '在看板上加一张条形图', status: done > 2 ? 'completed' : 'pending' },
+]
+
+const question = {
+  id: 'q1',
+  header: '口径',
+  question: '销售额按哪个口径算？',
+  options: [
+    { label: '实付金额', description: '「金额」字段，已扣优惠' },
+    { label: '含毛利', description: '同时给出毛利与毛利率' },
+  ],
+  multiSelect: false,
+}
+
+const SQL =
+  'SELECT 城市, SUM(金额) AS 销售额, ROUND(SUM(毛利) / SUM(金额) * 100, 1) AS 毛利率\n' +
+  'FROM 订单明细\nGROUP BY 城市\nORDER BY 销售额 DESC'
+
 const chatMessages = [
   {
     role: 'user',
     content: [{ type: 'text', text: '11 月哪个城市卖得最好？毛利率有没有明显差别？' }],
-    timestamp: (now - 3700) * 1000,
+    timestamp: t(3700),
   },
-  {
-    role: 'assistant',
-    content: [
+  assistant(3690, [
+    { type: 'text', text: '先定一下计划和口径。' },
+    call('c1', 'todo_write', { todos: todos(0) }),
+    call('c2', 'ask_user_question', { questions: [question] }),
+  ]),
+  result('c1', 'todo_write', '已更新清单', 3689, { todos: todos(0) }),
+  result('c2', 'ask_user_question', '用户选择：含毛利', 3670, {
+    questions: [question],
+    answers: [{ questionId: 'q1', selected: ['含毛利'] }],
+  }),
+  assistant(3668, [
+    call('c3', 'get_dataset_fields', { dataset_id: 'd1' }),
+    call('c4', 'run_readonly_sql', { sql: SQL, datasets: ['d1'] }),
+    call('c5', 'todo_write', { todos: todos(2) }),
+  ]),
+  result(
+    'c3',
+    'get_dataset_fields',
+    '8 个字段：下单日期、城市、金额、毛利、渠道、品类、件数、订单号',
+    3667,
+  ),
+  result('c4', 'run_readonly_sql', '6 行', 3664),
+  result('c5', 'todo_write', '已更新清单', 3663, { todos: todos(2) }),
+  assistant(
+    3660,
+    [
       {
         type: 'text',
         text:
@@ -364,34 +453,110 @@ const chatMessages = [
           '上海最高，比合肥多 1.4 倍；毛利率差距不大，最高和最低只差 3.3 个百分点。',
       },
     ],
-    api: 'openai-completions',
-    provider: 'openai',
-    model: 'qwen3:8b',
-    usage: usage(9_800, 420),
-    stopReason: 'stop',
-    timestamp: (now - 3660) * 1000,
-  },
+    'stop',
+    usage(9_800, 420),
+  ),
   {
     role: 'user',
     content: [{ type: 'text', text: '在看板上加一张各城市销售额的条形图。' }],
-    timestamp: (now - 3640) * 1000,
+    timestamp: t(3640),
   },
-  {
-    role: 'assistant',
-    content: [
+  assistant(3630, [
+    call('c6', 'read_page', { page_id: 'pg1' }),
+    call('c7', 'create_chart', {
+      page_id: 'pg1',
+      name: '各城市销售额',
+      dataset_id: 'd1',
+      mark: 'bar',
+      rows: ['城市'],
+      values: [{ field: '金额', agg: 'sum' }],
+    }),
+    call('c8', 'todo_write', { todos: todos(3) }),
+  ]),
+  result('c6', 'read_page', '「月度经营看板」5 个组件', 3629),
+  result('c7', 'create_chart', '已添加「各城市销售额」', 3612),
+  result('c8', 'todo_write', '已更新清单', 3611, { todos: todos(3) }),
+  assistant(
+    3600,
+    [
       {
         type: 'text',
         text: '已在「11 月经营看板 · 华东」左上加了「各城市销售额」条形图，数据跟随「订单明细」最新版本。',
       },
     ],
-    api: 'openai-completions',
-    provider: 'openai',
-    model: 'qwen3:8b',
-    usage: usage(11_200, 180),
-    stopReason: 'stop',
-    timestamp: (now - 3600) * 1000,
-  },
+    'stop',
+    usage(11_200, 180),
+  ),
 ]
+
+// ── 数据连接：四种内核连接器各一条（地址都是本机 / 示例域名） ─────────────────
+
+const server = (kind: string, user: string, port: number, database: string) => ({
+  kind,
+  host: 'localhost',
+  port,
+  database,
+  user,
+  tls: 'prefer',
+})
+
+const connections = (core: Record<string, Fixture>) => {
+  const mcp = ((core['data_connections_list']?.() as { id: string }[]) ?? []).find(
+    (c) => c.id === 'conn-mcp',
+  )
+  return [
+    {
+      id: 'conn-pg',
+      label: '订单库',
+      config: server('postgres', 'readonly', 5432, 'shop'),
+      summary: 'readonly@localhost:5432/shop',
+      has_secret: true,
+      created_at: 1,
+      last_used_at: null,
+    },
+    {
+      id: 'conn-mysql',
+      label: '会员库',
+      config: server('mysql', 'analyst', 3306, 'crm'),
+      summary: 'analyst@localhost:3306/crm',
+      has_secret: true,
+      created_at: 2,
+      last_used_at: null,
+    },
+    {
+      id: 'conn-sqlite',
+      label: '门店样例',
+      config: { kind: 'sqlite', path: '~/Data/stores.sqlite' },
+      summary: '~/Data/stores.sqlite',
+      has_secret: false,
+      created_at: 3,
+      last_used_at: null,
+    },
+    ...(mcp ? [{ ...mcp, label: '数仓' }] : []),
+  ]
+}
+
+const STORES = ['静安寺店', '西湖店', '新街口店', '观前街店', '天一广场店', '淮河路店']
+
+function dbPreview() {
+  return {
+    columns: ['门店', '城市', '订单数', '销售额', '客单价'],
+    rows: STORES.map((store, i) => {
+      const orders = 2_610 - i * 310
+      const amount = [214_300, 187_650, 160_820, 132_410, 108_960, 89_428][i]
+      return [store, CITIES[i], String(orders), String(amount), (amount / orders).toFixed(1)]
+    }),
+    truncated: false,
+  }
+}
+
+const WS_PATHS = {
+  root: '~/Eidon',
+  db_path: '~/Eidon/.eidon/workspace.db',
+  projects_dir: '~/Eidon/projects',
+  datasets_dir: '~/Eidon/datasets',
+  sql_dir: '~/Eidon/sql',
+}
 
 /** 只覆盖截图那几屏要显示的读命令；其余照旧走内核 fixture。 */
 export function demoFixtures(core: Record<string, Fixture>): Record<string, Fixture> {
@@ -430,6 +595,8 @@ export function demoFixtures(core: Record<string, Fixture>): Record<string, Fixt
       return { ...layout, page: { ...layout.page, name: '月度经营看板' }, nodes: pageNodes }
     },
     run_chart_query: chartQuery,
+    data_connections_list: () => connections(core),
+    data_connection_preview: dbPreview,
     agent_session_load: () => ({ session: chatSession, messages: chatMessages }),
     agent_sessions_list: (args) =>
       ((core['agent_sessions_list']?.(args) as object[]) ?? []).map((s) => ({
@@ -442,6 +609,17 @@ export function demoFixtures(core: Record<string, Fixture>): Record<string, Fixt
     workspace_current: (args) => ({
       ...(core['workspace_current']?.(args) as object),
       name: '我的工作区',
+      ...WS_PATHS,
+    }),
+    workspace_health: (args) => ({
+      ...(core['workspace_health']?.(args) as object),
+      root: WS_PATHS.root,
+      name: '我的工作区',
+      projects: 1,
+      pages: 1,
+      sessions: 1,
+      datasets: 4,
+      versions: 6,
     }),
   }
 }

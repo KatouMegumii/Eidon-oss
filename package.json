@@ -15,10 +15,10 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "lint": "eslint src e2e connectors-internal/web connectors-internal/e2e --max-warnings 0 --no-error-on-unmatched-pattern",
+    "lint": "eslint src e2e site vite.site.config.ts connectors-internal/web connectors-internal/e2e --max-warnings 0 --no-error-on-unmatched-pattern",
     "type-check": "tsc --noEmit",
-    "format": "prettier --write \"src/**/*.{ts,tsx}\" \"connectors-internal/web/**/*.{ts,tsx}\" connectors.config.ts --no-error-on-unmatched-pattern \"e2e/**/*.ts\" \"connectors-internal/e2e/**/*.ts\" stylelint.config.mjs .dependency-cruiser.cjs",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx}\" \"connectors-internal/web/**/*.{ts,tsx}\" connectors.config.ts --no-error-on-unmatched-pattern \"e2e/**/*.ts\" \"connectors-internal/e2e/**/*.ts\" stylelint.config.mjs .dependency-cruiser.cjs",
+    "format": "prettier --write \"src/**/*.{ts,tsx}\" \"connectors-internal/web/**/*.{ts,tsx}\" connectors.config.ts \"site/**/*.{ts,mjs,css,html,json}\" vite.site.config.ts --no-error-on-unmatched-pattern \"e2e/**/*.ts\" \"connectors-internal/e2e/**/*.ts\" stylelint.config.mjs .dependency-cruiser.cjs",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx}\" \"connectors-internal/web/**/*.{ts,tsx}\" connectors.config.ts \"site/**/*.{ts,mjs,css,html,json}\" vite.site.config.ts --no-error-on-unmatched-pattern \"e2e/**/*.ts\" \"connectors-internal/e2e/**/*.ts\" stylelint.config.mjs .dependency-cruiser.cjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "guards": "pnpm lint:css && pnpm arch && vitest run src/styles src/inlineStyleTokens.test.ts src/structure.test.ts src/ipcBoundary.test.ts src/pageWiring.test.ts src/productBoundary.test.ts src/functionSize.test.ts src/testFileSize.test.ts src/components/controls/primitives.test.ts src/products/canvas/workbenchControls.test.ts src/products/canvas/dashboardBuilder.test.ts src/docs/designSystemGuards.test.ts src/docs/guardAudit.test.ts src/docs/workspaceInvariants.test.ts src/app/resilienceWiring.test.ts src/app/tauriConfig.test.ts src/docs/deliveryProcess.test.ts",
@@ -28,8 +28,11 @@
     "size": "node scripts/check-size.mjs",
     "e2e": "playwright test",
     "style:diff": "node scripts/style-diff/run.mjs",
-    "lint:css": "stylelint \"src/**/*.css\" \"connectors-internal/web/**/*.css\" --allow-empty-input",
-    "arch": "depcruise src --config .dependency-cruiser.cjs"
+    "lint:css": "stylelint \"src/**/*.css\" \"site/*.css\" \"connectors-internal/web/**/*.css\" --allow-empty-input",
+    "arch": "depcruise src --config .dependency-cruiser.cjs",
+    "site:dev": "vite --config vite.site.config.ts",
+    "site:build": "vite build --config vite.site.config.ts",
+    "site:shots": "node site/capture.mjs"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",
