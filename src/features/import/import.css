@@ -1,0 +1,1797 @@
+/* 导入（统一向导 + 内核来源；插件向导的样式在插件目录里）
+ *
+ * 2026-10-22 D 档：从 `styles/import.css` 按归属拆出（370 条规则 / ~1.4k 行）。
+ * 只含**只被 import 功能使用**的块（`fmt-editor` / `query-import` /
+ * `sqlw-*` / `schema-*` / `preview-*` 的导入侧…）。
+ * 留在 `styles/import.css` 的是**跨功能共用**的部分：`wizard`（三个功能用）、
+ * `data-preview-table` + `preview-*`（数据集详情也用）、`toast`、`modal`、`job-item`、
+ * `monaco-editor` 覆盖。
+ * 导入位置紧跟 `styles/import.css`，级联不变。
+ */
+/* ── Import configuration controls (Step 08) ─────────────────────────────── */
+
+.import-config__row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.import-config__label {
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+
+.import-config__num {
+  width: 5.5rem;
+  flex-shrink: 0;
+}
+
+/* Wizard config step: keep 分隔符 / 表头行 / 数据起始行 on one line. */
+.wizard__config > .import-config__row {
+  flex-wrap: nowrap;
+}
+
+/* Encoding (file) / delimiter (paste) selects stay compact instead of
+   stretching to fill the row. */
+/* 向导配置行里的下拉：宽度固定（与旁边那两个数字输入框同一档观感），
+   外观交给共享 `Select`。 */
+.wizard__config .import-config__row .import-config__select {
+  width: 180px;
+  flex: 0 0 auto;
+}
+
+.import-config__warning {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  font-size: var(--text-caption);
+  color: var(--status-warning);
+  background: color-mix(in srgb, var(--status-warning) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--status-warning) 30%, transparent);
+  border-radius: var(--r-sm);
+  padding: var(--sp-2) var(--sp-3);
+  margin: 0;
+}
+
+/* ── Paste import dialog ────────────────────────────────────────────────── */
+
+.paste-import__hint {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+  margin-bottom: var(--sp-3);
+}
+
+.paste-import__textarea {
+  width: 100%;
+  /* Keep the paste area generous (it was shrunk to 140px by the adaptive
+     modal change); the modal still grows/shrinks with content, capped by
+     max-height, with the body scrolling beyond that. */
+  min-height: 300px;
+  max-height: 46vh;
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  line-height: 1.6;
+  padding: var(--sp-3);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-sm);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  resize: none;
+  margin-bottom: var(--sp-3);
+}
+
+.paste-import__textarea:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+}
+
+/* 「确认导入」核对卡里那三件事（名称 / 来源 / 规模）装进一个浅底方块：
+   三行字直接浮在白底上会跟下面那句说明混成一片，装进方块才一眼看清在核对什么。 */
+.import-confirm__facts {
+  margin-bottom: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--bg-surface-secondary);
+}
+
+/* 方块自己管上下留白（`.wizard__summary` 的 margin-bottom 是给整页排版用的） */
+.import-confirm__facts .wizard__summary {
+  margin-bottom: 0;
+}
+
+/* ── Schema field list（字段区：五个来源共用这一种） ─────────────────────── */
+
+.schema-table__dtype-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+  flex-shrink: 0;
+}
+
+/* Clickable field list (wizard field config, icon + name + muted format hint). */
+.schema-field-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* 字段列表按角色分组（2026-11-19）：标题只是分隔，不是可点的行。 */
+.schema-field-list__group + .schema-field-list__group {
+  margin-top: 6px;
+}
+
+.schema-field-list__group-title {
+  padding: 6px 8px 2px;
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+}
+
+.schema-field-list__row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border: none;
+  background: transparent;
+  border-radius: var(--r-md);
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  transition: background var(--t-fast);
+}
+
+.schema-field-list__row:hover {
+  background: var(--accent-soft-hover);color:var(--sidebar-item-fg);
+}
+
+.schema-field-list__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-body);
+  color: var(--text-primary);
+}
+
+.schema-field-list__format {
+  flex-shrink: 0;
+  font-size: var(--text-callout);
+  color: var(--text-tertiary);
+}
+
+/* ── Data preview table ──────────────────────────────────────────────────── */
+
+.data-preview-scroll {
+  overflow: auto;
+  max-height: 320px;
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-sm);
+}
+
+.wizard__split-col .schema-field-list,
+.wizard__split-col .data-preview-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.wizard__box .schema-field-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--sp-2);
+}
+
+.wizard__box .data-preview-scroll {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  border: none;
+  border-radius: 0;
+}
+
+.wizard__split-col .data-preview-scroll {
+  max-height: none;
+}
+
+/* Collapsible aggregated import warnings. */
+
+.import-config__warnings-chevron {
+  margin-left: auto;
+  color: var(--status-warning);
+}
+
+.import-config__warnings-list {
+  margin-top: var(--sp-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+.import-config__warnings-list .import-config__warning {
+  font-size: var(--text-callout);
+}
+
+/* ─────────────────────────────
+   FIELD FORMAT EDITOR (v2 — reference layout)
+   ───────────────────────────── */
+.fmt-editor {
+  display: flex;
+  flex-direction: column;
+  min-width: 640px;
+  max-width: 720px;
+}
+
+.fmt-editor__hd {
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-4);
+  border-bottom: 1px solid var(--separator-subtle);
+}
+
+.fmt-editor__ico {
+  width: var(--control-h-cta);
+  height: var(--control-h-cta);
+  border-radius: var(--r-md);
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.fmt-editor__title {
+  flex: 1;
+  min-width: 0;
+}
+
+.fmt-editor__title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.fmt-editor__field-name {
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fmt-editor__field-type {
+  color: var(--text-tertiary);
+  font-size: var(--text-callout);
+  white-space: nowrap;
+}
+
+.fmt-editor__edit {
+  border: none;
+  background: transparent;
+  color: var(--text-tertiary);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  padding: 2px 6px;
+  font-size: var(--text-control);
+}
+
+.fmt-editor__edit:hover {
+  background: var(--accent-soft-hover);color:var(--sidebar-item-fg);
+}
+
+.fmt-editor__name-input {
+  flex: 1;
+  min-width: 0;
+  height: var(--control-h-md);
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-sm);
+  background: var(--bg-surface-secondary);
+  color: var(--text-primary);
+  font-size: var(--text-body);
+}
+
+.fmt-editor__edit-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+/* 下拉的盒子（高度 / 边框 / 圆角 / 底色 / 状态）全部交给 `.sel` 原语，
+   这里只留"这一处要多宽、字多大"—— 换原语之后两套盒子叠在一起会互相盖（controls.css 在后）。 */
+.fmt-editor__select {
+  min-width: 180px;
+  font-size: var(--text-callout);
+}
+
+.fmt-editor__type-select {
+  font-size: var(--text-callout);
+}
+
+.fmt-editor__close {
+  border: none;
+  background: transparent;
+  color: var(--text-tertiary);
+  font-size: var(--text-card);
+  width: var(--control-h-lg);
+  height: var(--control-h-lg);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+
+/* ── Category sidebar — constrained by the field dtype ─────────────── */
+
+.fmt-editor__body {
+  display: grid;
+  grid-template-columns: 132px 1fr;
+  min-height: 360px;
+}
+
+.fmt-editor__side {
+  background: var(--bg-surface-secondary);
+  border-right: 1px solid var(--separator-subtle);
+  padding: var(--sp-3) var(--sp-2);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fmt-editor__cat {
+  width: 100%;
+  height: var(--control-h-cta);
+  border: none;
+  background: transparent;
+  text-align: left;
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-md);
+  color: var(--text-secondary);
+  font-size: var(--text-body);
+  cursor: pointer;
+  transition: background var(--t-fast);
+}
+
+.fmt-editor__cat:hover {
+  background: var(--accent-soft-hover);color:var(--sidebar-item-fg);
+}
+
+.fmt-editor__cat--on {
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.fmt-editor__cat:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.fmt-editor__cat:disabled:hover {
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+/* ── Right side: form-row sections ─────────────────────────────────────── */
+
+.fmt-editor__content {
+  display: flex;
+  flex-direction: column;
+  padding: var(--sp-3) var(--sp-5);
+  min-width: 0;
+}
+
+.fmt-editor__sec {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding-bottom: var(--sp-3);
+  margin-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--separator-subtle);
+}
+
+.fmt-editor__sec:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+/* One form row: fixed-width label (left) + controls (right) */
+.fmt-editor__field {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 32px;
+}
+
+.fmt-editor__field-label {
+  flex: 0 0 88px;
+  color: var(--text-secondary);
+  font-size: var(--text-callout);
+  white-space: nowrap;
+}
+
+.fmt-editor__field-ctl {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.fmt-editor__field-ctl .fmt-editor__null-input {
+  flex: 0 0 auto;
+  width: 130px;
+}
+
+.fmt-editor__field-ctl .fmt-editor__text-input {
+  flex: 0 0 auto;
+  width: 180px;
+}
+
+.fmt-editor__hint {
+  font-size: var(--text-callout);
+  color: var(--text-tertiary);
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* ── Shared controls ─────────────────────────────────────────────────────── */
+
+.fmt-editor__seg {
+  display: flex;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.fmt-editor__seg-btn {
+  height: var(--control-h-lg);
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--separator-subtle);
+  background: var(--bg-surface);
+  border-radius: var(--r-md);
+  color: var(--text-secondary);
+  font-size: var(--text-callout);
+  cursor: pointer;
+  transition:
+    background var(--t-fast),
+    border-color var(--t-fast),
+    color var(--t-fast);
+}
+
+.fmt-editor__seg-btn--on {
+  background: var(--accent-soft);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.fmt-editor__step {
+  display: inline-flex;
+  align-self: flex-start;
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+
+.fmt-editor__step button {
+  flex: 0 0 32px;
+  width: 32px;
+  height: var(--control-h-lg);
+  padding: 0;
+  border: none;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: var(--text-body);
+  line-height: var(--control-h-lg);
+  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fmt-editor__step button:hover {
+  background: var(--accent-soft-hover);color:var(--sidebar-item-fg);
+}
+
+/* 数字输入：看起来仍是同一个加减控件，但可以直接敲数字。 */
+.fmt-editor__step-input {
+  flex: 0 0 auto;
+  width: 44px;
+  height: var(--control-h-lg);
+  min-width: 0;
+  padding: 0 6px;
+  border: none;
+  border-left: 1px solid var(--separator-subtle);
+  border-right: 1px solid var(--separator-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.fmt-editor__step-input:focus {
+  outline: none;
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+  box-shadow: inset 0 0 0 1px var(--accent-primary);
+}
+
+/* 「不限」这类语义说明（最大长度为 0 时）。 */
+.fmt-editor__step-hint {
+  align-self: center;
+  margin-left: var(--sp-1);
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+}
+
+.fmt-editor__step b {
+  flex: 0 0 auto;
+  min-width: 44px;
+  padding: 0 6px;
+  text-align: center;
+  line-height: 30px;
+  border-left: 1px solid var(--separator-subtle);
+  border-right: 1px solid var(--separator-subtle);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.fmt-editor__null-input {
+  flex: 1;
+  min-width: 0;
+  height: var(--control-h-md);
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-sm);
+  background: var(--bg-surface-secondary);
+  color: var(--text-primary);
+  font-size: var(--text-callout);
+  font-variant-numeric: tabular-nums;
+}
+
+.fmt-editor__null-input:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+}
+
+.fmt-editor__text-input {
+  width: 100%;
+  height: var(--control-h-md);
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-sm);
+  background: var(--bg-surface-secondary);
+  color: var(--text-primary);
+  font-size: var(--text-callout);
+}
+
+.fmt-editor__text-input:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+}
+
+.fmt-editor__null-presets {
+  display: flex;
+  gap: var(--sp-1);
+  flex-wrap: wrap;
+}
+
+/* 字段角色：三档分段（自动 / 维度 / 度量）。
+   与「空值预设」那一排同高同圆角 —— 同一屏里的两组小选择器不该长得不一样。 */
+.fmt-editor__role {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--r-full);
+  background: var(--bg-surface-secondary);
+}
+
+.fmt-editor__role-btn {
+  height: 20px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-full);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--text-caption);
+  cursor: pointer;
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+}
+
+.fmt-editor__role-btn:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+
+.fmt-editor__role-btn.is-on {
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+  font-weight: 600;
+}
+
+.fmt-editor__null-chip {
+  height: 20px;
+  padding: 0 8px;
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-full);
+  background: var(--bg-surface-secondary);
+  color: var(--text-secondary);
+  font-size: var(--text-caption);
+  cursor: pointer;
+  transition:
+    background var(--t-fast),
+    border-color var(--t-fast),
+    color var(--t-fast);
+}
+
+.fmt-editor__null-chip:hover {
+  background: var(--accent-soft-hover);color:var(--sidebar-item-fg);
+}
+
+.fmt-editor__null-chip--on {
+  background: var(--accent-soft);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+.fmt-editor__col-title {
+  font-size: var(--text-caption);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-secondary);
+}
+
+/* ── Row 3: preview ──────────────────────────────────────────────────────── */
+
+.fmt-editor__preview {
+  width: 100%;
+  min-height: 96px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-lg);
+  background: var(--bg-surface-secondary);
+}
+
+.fmt-editor__preview-value {
+  font-size: var(--text-section);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.fmt-editor__preview--align-left .fmt-editor__preview-value {
+  text-align: left;
+}
+
+.fmt-editor__preview--align-center .fmt-editor__preview-value {
+  text-align: center;
+}
+
+.fmt-editor__preview--align-right .fmt-editor__preview-value {
+  text-align: right;
+}
+
+.fmt-editor__preview--align-center .fmt-editor__bool {
+  justify-content: center;
+}
+
+.fmt-editor__preview--align-right .fmt-editor__bool {
+  justify-content: flex-end;
+}
+
+/* 垂直对齐预览：顶部/底部覆盖默认的 vertically-centered */
+.fmt-editor__preview--valign-top {
+  justify-content: flex-start;
+}
+.fmt-editor__preview--valign-bottom {
+  justify-content: flex-end;
+}
+
+.fmt-editor__note {
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+  margin-top: var(--sp-2);
+}
+
+.fmt-editor__bool {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.fmt-editor__pill {
+  padding: 4px 12px;
+  border-radius: var(--r-full);
+  font-size: var(--text-callout);
+}
+
+.fmt-editor__pill--yes {
+  background: color-mix(in srgb, var(--status-success) 12%, transparent);
+  color: var(--status-success);
+}
+
+.fmt-editor__pill--no {
+  background: color-mix(in srgb, var(--status-error) 12%, transparent);
+  color: var(--status-error);
+}
+
+.fmt-editor__preview-null {
+  margin-top: var(--sp-3);
+  padding-top: var(--sp-2);
+  border-top: 1px dashed var(--separator-subtle);
+  font-size: var(--text-caption);
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-1);
+}
+
+.fmt-editor__preview-null-label {
+  color: var(--text-tertiary);
+}
+
+.fmt-editor__preview-null-value {
+  color: var(--text-tertiary);
+  font-style: italic;
+}
+
+/* ── Footer ──────────────────────────────────────────────────────────────── */
+
+.fmt-editor__error {
+  margin: var(--sp-2) var(--sp-4) 0;
+}
+
+.fmt-editor__type-note {
+  margin: var(--sp-2) var(--sp-4) 0;
+  padding: 6px 10px;
+  font-size: var(--text-callout);
+  line-height: 1.4;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--status-warning) 12%, transparent);
+  color: var(--status-warning);
+}
+
+.fmt-editor__footer {
+  min-height: 56px;
+  border-top: 1px solid var(--separator-subtle);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-4);
+}
+
+.fmt-editor__sp {
+  flex: 1;
+}
+
+/* ─────────────────────────────
+   IMPORT SOURCE MENU (topbar actions dropdown)
+   ───────────────────────────── */
+.import-source-menu {
+  position: relative;
+}
+
+.import-source-menu__dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: var(--z-chrome);
+  min-width: 180px;
+  padding: var(--sp-1);
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-lg);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-lg);
+}
+
+.import-source-menu__dropdown button {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  height: var(--control-h-lg);
+  padding: 0 var(--sp-2);
+  border: none;
+  background: transparent;
+  border-radius: var(--r-md);
+  color: var(--text-secondary);
+  font-size: var(--text-callout);
+  text-align: left;
+  cursor: pointer;
+}
+
+.import-source-menu__dropdown button:hover:not(:disabled) {
+  background: var(--accent-soft-hover);color:var(--sidebar-item-fg);
+}
+
+.import-source-menu__dropdown button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.source-picker__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+}
+
+.source-picker__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-5) var(--sp-3);
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-lg);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition:
+    border-color var(--t-fast),
+    background var(--t-fast);
+}
+
+.source-picker__card:hover:not(:disabled) {
+  border-color: var(--accent-primary);
+  background: var(--accent-soft);
+}
+
+.source-picker__card:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.source-picker__icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-md);
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+  display: grid;
+  place-items: center;
+}
+
+.source-picker__label {
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-medium);
+}
+
+.source-picker__gate {
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+}
+
+/* ── P1: 预览分页与排序 ────────────────────────────────────────────────── */
+/* ── 数据预览：一体化列布局（v4 重构） ─────────────────────────────────── */
+
+.data-preview-wrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+
+/* 预览头部标题（渲染在 pane-title-row 内，与 pane-title 同规格） */
+.preview-header__title {
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+
+.preview-header__controls {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  font-size: var(--text-caption);
+  color: var(--text-secondary);
+}
+
+.preview-ctl {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.preview-ctl__label {
+  color: var(--text-tertiary);
+}
+
+/* Profile 开关（macOS switch） */
+.preview-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  user-select: none;
+}
+
+.preview-toggle__label {
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+/* 滚动区与一体化列 */
+.preview-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  position: relative;
+  scrollbar-width: thin;
+  scrollbar-color: var(--separator-default) transparent;
+}
+
+.preview-scroll::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+.preview-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.preview-scroll::-webkit-scrollbar-thumb {
+  background: var(--separator-default);
+  border-radius: var(--r-sm);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.preview-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--separator-strong);
+  background-clip: content-box;
+  border: 2px solid transparent;
+}
+
+.preview-scroll::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.preview-cols {
+  display: flex;
+  align-items: flex-start;
+  width: max-content;
+  min-width: 100%;
+}
+
+/* 列宽（Data Wrangler：width auto 按内容自适应，最小 96px，上限 300px） */
+.preview-col {
+  /* 列宽 = inline style width 作 flex-basis，flex:1 拉伸铺满预览区（利用全部可视宽度） */
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  border-right: 1px solid var(--separator-subtle);
+}
+
+.preview-col:last-child {
+  border-right: none;
+}
+
+/* 列宽拖拽手柄（右缘 hover 显示，Data Wrangler / react-data-grid 风格） */
+.preview-col-resize {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  width: 5px;
+  height: 100%;
+  z-index: 8;
+  cursor: col-resize;
+  background: transparent;
+}
+
+.preview-col-resize:hover,
+.preview-col:last-child .preview-col-resize {
+  background: transparent;
+}
+
+.preview-col:hover .preview-col-resize {
+  background: linear-gradient(
+    90deg,
+    transparent 3px,
+    var(--separator-subtle) 3px,
+    var(--separator-subtle) 4px,
+    transparent 4px
+  );
+}
+
+/* 列选中（点击列名）：纯浅灰底（与 hover 一致，无蓝色元素） */
+.preview-col--highlight {
+  background: var(--bg-neutral-fill);
+}
+
+/* 列头 identity：图标 + 名称 + 类型 + hover 排序/筛选 */
+/* 列名区：白底（与灰底 Profile 区分）——三层：白(列名) / 灰(Profile) / 白(数据行) */
+.col-identity {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--row-h-md);
+  padding: 0 6px 0 8px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--separator-default);
+  position: sticky;
+  top: 0;
+  z-index: 6;
+}
+
+.col-identity__icon {
+  color: var(--accent-primary);
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.col-identity__name {
+  font-family: var(--font-mono);
+  font-size: var(--text-callout);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+  min-width: 0;
+  color: var(--text-primary);
+  cursor: pointer;
+  border-radius: var(--r-sm);
+  padding: 1px 3px;
+  margin-left: -3px;
+}
+
+/* hover 按钮（字段名右侧）：用 visibility 切换——按钮始终占位，
+   避免 display:none 导致按钮出现瞬间的布局位移（点一下即可命中）。 */
+.col-identity__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  flex-shrink: 0;
+  visibility: hidden;
+}
+
+.preview-col:hover .col-identity__actions,
+.col-identity__actions--open {
+  visibility: visible;
+}
+
+.col-action {
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.col-action:hover {
+  background: var(--accent-soft-hover);color:var(--sidebar-item-fg);
+}
+
+/* 列操作 ⋯ 菜单 / 单元格右键菜单 */
+.col-actions-menu,
+.cell-ctx-menu {
+  /* 位置与层级归 `Menu` 的定位层（portal 到 body）；面板留在文档流里，否则定位层量出 0×0 */
+  position: relative;
+  min-width: 0;
+  background: var(--bg-surface);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-float-soft);
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.cam-item {
+  font: inherit;
+  font-size: var(--text-callout);
+  color: var(--text-secondary);
+  background: transparent;
+  border: none;
+  border-radius: var(--r-sm);
+  padding: 4px 8px;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cam-item:hover {
+  background: var(--accent-soft-hover);color:var(--sidebar-item-fg);
+}
+
+.cam-item--on {
+  color: var(--accent-primary);
+  background: var(--accent-soft);
+}
+
+.cam-sep {
+  height: 1px;
+  background: var(--separator-subtle);
+  margin: 2px 0;
+}
+
+/* 右键菜单（从鼠标处展开） */
+.cell-ctx-menu {
+  width: max-content; /* 贴合内容（复制单元格/整行），不再固定 150px */
+  min-width: 0;
+  max-width: 320px; /* 长字段名/长值仍不撑爆 */
+}
+
+.cell-ctx-menu__head {
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+  padding: 3px 8px 5px;
+  border-bottom: 1px solid var(--separator-subtle);
+  margin-bottom: 2px;
+  white-space: nowrap;
+  max-width: 220px; /* 长字段名截断，不撑宽菜单 */
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 复制成功右下角通知 */
+.preview-copy-toast {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: var(--z-menu);
+  background: var(--bg-elevated, var(--bg-surface));
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-float);
+  padding: 7px 12px;
+  font-size: var(--text-callout);
+  color: var(--text-primary);
+  animation: toast-in var(--t-fast) ease;
+}
+
+/* 列头筛选菜单 */
+.col-filter-menu {
+  /* 位置与层级归 `Menu` 的定位层（portal 到 body）；面板留在文档流里，否则定位层量出 0×0 */
+  position: relative;
+  width: 260px;
+  max-height: 70vh;
+  overflow-y: auto;
+  background: var(--bg-surface);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-float-soft);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cfm-input {
+  width: 100%;
+  font: inherit;
+  font-size: var(--text-callout);
+  color: var(--text-primary);
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-md);
+  padding: 3px 8px;
+  background: var(--bg-surface-secondary);
+}
+
+.cfm-input:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+  background: var(--bg-surface);
+}
+
+/* 列头筛选/排序状态 icon（激活后常驻，与 ⋯ 同风格；排列在 ⋯ 左侧） */
+.col-action--state {
+  visibility: visible;
+}
+
+/* 列头筛选浮层（Data Wrangler：筛选顺序 / Remove filter / Show advanced / Search value + Aa） */
+.cfm-head {
+  font-size: var(--text-callout);
+  color: var(--text-secondary);
+  padding: 1px 2px;
+}
+.cfm-row {
+  font: inherit;
+  font-size: var(--text-callout);
+  color: var(--text-secondary);
+  background: transparent;
+  border: none;
+  border-radius: var(--r-sm);
+  padding: 4px 6px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cfm-row:hover {
+  background: var(--accent-soft-hover);color:var(--sidebar-item-fg);
+}
+.cfm-row--on {
+  color: var(--accent-primary);
+  font-weight: var(--font-weight-semibold);
+}
+.cfm-row--danger:hover {
+  color: var(--status-error);
+}
+.cfm-search {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.cfm-aa {
+  font: inherit;
+  font-size: var(--text-callout);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-tertiary);
+  border: none;
+  background: transparent;
+  border-radius: var(--r-sm);
+  padding: 2px 5px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.cfm-aa:hover {
+  background: var(--accent-soft-hover);color:var(--sidebar-item-fg);
+}
+.cfm-aa--on {
+  color: var(--accent-primary);
+  font-weight: var(--font-weight-bold);
+}
+.cfm-adv {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cfm-adv-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+/* 高级筛选行里的操作符下拉（共享 `Select`）：外观由 `.sel` 提供，这里只把它压到浮层的紧凑档
+   （24px / 12px 字 / 次层底色）。选择器写成两段是**故意**的：`controls.css` 在 `import.css`
+   之后加载，同权重时 `.sel` 会赢。 */
+.cfm-adv-row .cfm-opsel {
+  flex: 0 0 auto;
+  min-width: 88px;
+  height: var(--control-h-sm);
+  font-size: var(--text-callout);
+  padding: 0 6px;
+  background: var(--bg-surface-secondary);
+}
+.cfm-adv-row .cfm-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.cfm-adv-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+/* 主行：左侧 和/或 toggle + 搜索/高级 内容并排 */
+
+/* 和/或（组间连接词）：点击 和↔或；与高级选项图标风格一致 */
+.cfm-logic {
+  flex-shrink: 0;
+  width: 30px;
+  height: var(--control-h-sm);
+  margin-top: 1px;
+  border: none;
+  border-radius: var(--r-sm);
+  background: var(--bg-neutral-fill);
+  color: var(--accent-primary);
+  font: inherit;
+  font-size: var(--text-caption);
+  font-weight: var(--font-weight-semibold);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+}
+.cfm-logic:hover {
+  background: var(--bg-pressed);
+}
+.cfm-logic--or {
+  color: var(--status-warning);
+}
+/* 和/或 同宽占位（首条条件/首个筛选器前无 toggle 时对齐） */
+
+.cfm-add,
+.cfm-del {
+  font: inherit;
+  font-size: var(--text-callout);
+  color: var(--accent-primary);
+  background: transparent;
+  border: none;
+  border-radius: var(--r-sm);
+  padding: 3px 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.cfm-del {
+  color: var(--text-secondary);
+}
+.cfm-add:hover {
+  background: var(--accent-soft-hover);color:var(--sidebar-item-fg);
+}
+.cfm-del:hover {
+  background: var(--accent-soft-hover);
+  color: var(--status-error);
+}
+
+/* ColumnProfile（Data Wrangler 对齐）：栏1（缺少/非重复）+ 分隔线 + 类型区。
+   统一高度，类型区顶部对齐；数值直方图占满，非数值占比图下方留空。 */
+.col-profile {
+  background: var(--bg-surface-secondary);
+  border-bottom: 1px solid var(--separator-default);
+  padding: 5px 8px 6px;
+  position: sticky;
+  top: 32px;
+  z-index: 5;
+  height: 150px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.col-profile--hidden {
+  display: none;
+}
+
+/* 栏1（缺少/非重复）：绝对值 + 占比 */
+.cp-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex-shrink: 0;
+  min-height: 0;
+}
+
+/* 分隔线（栏1 与类型区之间，空一点） */
+.cp-divider {
+  flex: none;
+  height: 1px;
+  background: var(--separator-subtle);
+  margin: 6px 0;
+}
+
+/* 类型区：顶部对齐（直方图 / 占比图同一起点，下方留空） */
+.cp-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 2px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Data Wrangler stats-row：label 左、值右（space-between，半透明次强调） */
+.cp-stat-row {
+  display: flex;
+  flex-flow: row nowrap;
+  gap: var(--sp-3);
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: var(--text-callout);
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  line-height: 1.4;
+}
+
+.cp-stat-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 1;
+}
+
+.cp-stat-row b {
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+/* 占比行：枚举值（左对齐）+ 占比数字（右对齐），无条形图 */
+.cp-toplist {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+}
+
+.cp-pctrow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  font-size: var(--text-callout);
+  line-height: 1.35;
+}
+
+.cp-pctrow__label {
+  flex: 1;
+  min-width: 0;
+  max-width: 24ch; /* 默认展示 24 字符，超出省略号 */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  color: var(--text-secondary);
+}
+
+.cp-pctrow__pct {
+  flex-shrink: 0;
+  text-align: right;
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 直方图 hover 浮层（Highcharts tooltip 风格：区间 + Count）。
+   位置与层级在 `controls/TipLayer.tsx` 的定位层上（`PointTip`），这里只管外观。 */
+.cp-hist-tip {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: var(--bg-surface);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-float-soft);
+  padding: 5px 8px;
+  font-size: var(--text-caption);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.cp-hist-tip__range {
+  color: var(--text-primary);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.cp-hist-tip__count {
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 数值直方图（Data Wrangler 风格）：20 栏连续条为主体、单一强调色、
+   1px 间隙、顶部 1px 圆角；底部刻度行标注 最小/最大。 */
+/* Data Wrangler visualization：74px 高直方图（Eidon Profile 灰底，
+   无白底容器——条直接画在灰底上） */
+.cp-hist {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 1.5px;
+  height: 74px;
+  width: 100%;
+}
+
+/* Highcharts column 对齐：borderRadius 0（直角）、无圆角、最小条高（空桶也显示小条） */
+.cp-hist i {
+  flex: 1;
+  background: var(--accent-primary);
+  opacity: 0.8;
+  border-radius: 0;
+  display: block;
+  min-width: 0;
+  min-height: 3px;
+  transition: opacity var(--t-fast);
+}
+
+.cp-hist i:hover {
+  opacity: 1;
+}
+
+/* 直方图底部刻度：最小（左）→ 最大（右） */
+.cp-hist-axis {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between; /* 最小靠左、最大靠右（两端分布） */
+  gap: 12px;
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cp-hist-axis span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 单元格 */
+.col-cells {
+  flex: 1;
+}
+
+/* 加载遮罩（保留旧数据不闪烁）——内容不再 50% 居中，而是与 `.empty-state`
+   一样把视觉中心提到上部（padding-top 用同一上移比例 clamp(56px,14vh,160px)） */
+/* 预览的表格骨架（翻页 / 换筛选时铺一层行占位，代替原来的三点） */
+.preview-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  width: 100%;
+  max-width: 640px;
+  padding: 0 var(--sp-4);
+}
+
+.skel-preview-row {
+  height: 12px;
+}
+
+.preview-loading {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-panel);
+  background: color-mix(in srgb, var(--bg-surface) 72%, transparent);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: clamp(56px, 14vh, 160px);
+  animation: preview-loading-in 0.22s ease-out;
+}
+
+/* 分页 + 筛选状态 */
+.data-preview-pager {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-top: 1px solid var(--separator-subtle);
+  flex-shrink: 0;
+  background: var(--bg-surface);
+}
+
+.data-preview-pager__label {
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.data-preview-pager__spacer {
+  flex: 1;
+}
+
+/* 引擎/环境 left + 运行 right,同一行,在左栏顶部(与右侧名称/确认同一层级)。
+   拖动缩小时:先缩 运行 与两个选择框之间的间距(auto margin->0),再缩选择框宽度(字变 …)。 */
+.query-import__toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-shrink: 0;
+}
+/* 引擎/环境 标题在框内(标题+下拉一体)。拖动时标题固定、下拉宽可缩(字变 …)。 */
+.query-import__field {
+  flex: 0 1 auto;
+  min-width: 150px;
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-md);
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+.query-import__field-label {
+  flex: 0 0 auto;
+  padding-left: var(--sp-2);
+  color: var(--text-tertiary);
+  font-size: var(--text-body);
+  white-space: nowrap;
+}
+.query-import__field-select,
+.query-import__field-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: var(--text-body);
+  padding: var(--sp-1) var(--sp-2);
+}
+.query-import__run {
+  flex: 0 0 auto;
+  margin-left: 0;
+}
+
+.query-import__sql {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--bg-surface);
+}
+
+/* Right column: 工具条 + 数据区。两者同底色、用发丝线分隔——右列本身不再是
+   卡片集合（主面板已经是那一层容器），避免「卡片套卡片」的割裂感。 */
+.query-import__right {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.query-import__right-top .import-config__label {
+  flex: 0 0 auto;
+}
+
+/* 「新建数据集」弹窗里的工作区**就是弹窗本身的一部分**（用户实测反馈）：
+   上半部分原来被"外边距 + 描边 + 圆角"包成一张卡片，于是工作区看着像嵌在弹窗里的
+   另一个窗口。去掉那层包装——去掉的是**面板外围的空隙与描边**，不是内容的内边距
+   （文件树的头部、工具条、编辑器的行号区各自的内边距原样保留）。
+   相邻面板只共享一条边界：树靠右边线、工具条靠下边线、预览靠那条可拖的 1px 线。 */
+.query-import__mainpanel {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+.query-import__editorside {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-surface);
+}
+.query-import__editorside .query-import__toolbar {
+  border-bottom: 1px solid var(--separator-subtle);
+}
+/* 预览区（查询导入里可拖高）：扁平数据区，不再自带
+   边框+圆角+次级底色——边界交给上方工具条的发丝线和分割条把手。 */
+.query-import__preview {
+  flex: 0 0 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg-surface);
+}
+/* 编辑器区与查询预览之间的边界：可见的是一条 1px 中性线，
+   拖拽交互区仍是 10px（"扩大透明交互区域，而不是把可见线条加粗"）。 */
+/* 预览说明行：一条 caption，不是卡片头——无底色、无分隔线，表格自己的
+   sticky 表头已经提供了视觉分界。 */
+.query-import__preview-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-3);
+  font-size: var(--text-caption);
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+.query-import__preview-title {
+  font-weight: var(--font-weight-normal);
+  color: var(--text-secondary);
+}
+.query-import__preview-count {
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+}
+.query-import__preview-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.query-import__preview-body > .file-import-dialog__error-msg {
+  padding: var(--sp-3);
+}
+/* Step-2 full-download loading pane: three blue dots + live phase text. */
+.query-import__downloading {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  color: var(--text-secondary);
+}
+.query-import__downloading-msg {
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+}
+.query-import__downloading > .file-import-dialog__error-msg {
+  margin: 0;
+}
+
+/* ── 查询工具栏：引擎/环境无边框内联 + 高度 +8px + 按钮浅蓝底蓝字 ── */
+.query-import__editorside .query-import__toolbar {
+  /* 与左侧「搜索文件」行同高，见 --import-subhead-h。 */
+  height: var(--import-subhead-h);
+  padding: 0 var(--sp-4);
+}
+.query-import__toolbar .query-import__field {
+  flex: 0 0 auto;
+  min-width: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  gap: var(--sp-1);
+}
+.query-import__toolbar .query-import__field-label {
+  padding: 0;
+  color: var(--text-tertiary);
+}
+.query-import__toolbar .sel.query-import__field-select {
+  /* 无边框 + 贴合内容：原来是原生 select 自己画了个 chevron 背景图、再用脚本把宽度写成
+     "文字宽 + 22"。换成 `.sel` 原语后，箭头由 `.sel__caret` 出、宽度天然按内容。 */
+  flex: 0 0 auto;
+  min-width: 0;
+  padding: 0 var(--sp-1);
+  border-color: transparent;
+  background: transparent;
+  font-size: var(--text-body);
+}
+.query-import__toolbar .sel.query-import__field-select:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--accent-soft-hover);
+}
+/* 工具栏按钮的颜色/hover/禁用都在共享的 `.btn--tool` 里（见 layout.css）——
+   这里只剩尺寸那一档，别再各写一份"透明底 + hover 浅蓝"。 */
+.query-import__toolbar-divider {
+  width: 1px;
+  height: 18px;
+  background: var(--separator-default);
+  margin: 0 var(--sp-2);
+  flex-shrink: 0;
+}
+
+/* 工具栏 格式化/运行/保存 更紧凑。按元素选：工具栏的直接子按钮就是这三枚
+   （引擎/环境下拉包在 `.query-import__field` 里，不是直接子元素）；Button 的类名是哈希的，写不出 `.btn`。 */
+.query-import__toolbar > button {
+  height: var(--control-h-sm);
+  padding: 0 var(--sp-2);
+  gap: var(--sp-1);
+  font-size: var(--text-caption);
+  border-radius: var(--r-sm);
+}

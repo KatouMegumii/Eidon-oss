@@ -1,0 +1,131 @@
+/* 按钮（`components/controls/Button.tsx`）—— 2026-11-03 从 `styles/controls.css` 归位（§10 B 档）。
+
+   组件只负责生成类名、不接管视觉；样式原本由 D 档收口在这里（基础/primary/secondary/
+   ghost/tool/sm 曾散在 layout.css，danger 在 modals.css，icon 在 pages.css，
+   ghost/sm 的第二版在 import.css）。搬进模块后**值一行没改**。
+
+   类名是哈希的（2026-11-03 起，见 `vite.config.ts`），所以：
+   - 档位只能经 `variant` / `size` / `iconOnly` 拿到；不在枚举里的档写了也挂不上
+     （原来那条没人用的 `.btn--accent-soft` 在 2026-11-03 删掉了）；
+   - 调用方要改位置/尺寸就挂自己的类（`.flist__clear`、`.cred__card-btn`），它所在的层压过这里；
+   - 手写在图标上的 `className="btn__icon"` 照样生效：那是 `controls.css` 里的**全局**类（见下）。
+
+   组件只生成类名，样式只改这里。
+
+   ⚠️ **`.btn__icon`（按钮里的图标）不在这里**，留在 `styles/controls.css`：
+   `localsConvention: 'camelCaseOnly'` 会把 `.btn--icon` 与 `.btn__icon` **同时**映射成
+   `btnIcon`（`--` 与 `__` 被一并吃掉），模块里两者共存必然静默撞名、其中一个取不到。
+   它是"跨模块字面标记类"（13 处组件直接写 `className="btn__icon"`），本来也更适合全局。 */
+
+@layer primitives {
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-3);
+  height: var(--control-h-md);
+  border-radius: var(--r-sm);
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+  transition:
+    background var(--t-fast),
+    color var(--t-fast),
+    border-color var(--t-fast),
+    box-shadow var(--t-fast);
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.btn--primary {
+  background: var(--accent-primary);
+  color: var(--text-on-accent);
+}
+
+.btn--primary:hover {
+  background: var(--accent-hover);
+  box-shadow: none;
+}
+
+.btn--primary:disabled {
+  background: var(--bg-neutral-fill);
+  color: var(--text-tertiary);
+  cursor: not-allowed;
+}
+
+.btn--secondary {
+  background: var(--bg-neutral-fill);
+  color: var(--text-secondary);
+  border: 1px solid transparent;
+}
+
+.btn--secondary:hover {
+  color: var(--text-primary);
+  background: var(--bg-pressed);
+  border-color: transparent;
+}
+
+/* 取当时生效的那版（`import.css` 的：带透明边框 + hover 出现分隔线） */
+.btn--ghost {
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid transparent;
+}
+
+.btn--ghost:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+  border-color: var(--separator-default);
+}
+
+/* 工具栏里的**动作按钮**（查询导入工具栏、复合配置页右上角）：
+   平时无底色灰字，hover 浅蓝底蓝字；禁用半透明 + `cursor: default`，hover 不再上色。 */
+.btn--tool {
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid transparent;
+}
+
+.btn--tool:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+}
+
+.btn--tool:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* 紧凑档：取当时生效的那版（`import.css` 的 padding + `layout.css` 的高度） */
+.btn--sm {
+  height: var(--control-h-sm);
+  padding: var(--sp-1) var(--sp-2);
+  font-size: var(--text-caption);
+}
+
+/* 图标按钮：常规档 28px，平时无底色（hover 由 ghost/tool 决定） */
+.btn--icon {
+  width: 28px;
+  padding: 0;
+}
+
+
+
+.btn--danger {
+  background: var(--status-error);
+  color: var(--text-on-accent);
+}
+
+.btn--danger:hover {
+  background: var(--status-error-hover);
+  box-shadow: none;
+}
+
+.btn--danger:disabled {
+  opacity: 0.55;
+  cursor: default;
+  box-shadow: none;
+}
+}

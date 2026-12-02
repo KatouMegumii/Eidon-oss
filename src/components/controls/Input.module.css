@@ -1,0 +1,32 @@
+/* 文本框的面板档（`<Input variant="panel">` / `<NumberField variant="panel">`）。
+
+   画布检查器 / 工具弹层 / 状态栏里的输入框：30px、11px 字、8px 圆角、占满列宽。
+   这身外观以前写在 `dashboardBuilder.css` 的 `.dash .field-input`（还有一份重复的），
+   由岛按类名盖到原语上；现在收回原语，值原样搬过来，岛里只剩布局上的微调。
+   30px 不在 24/28/32/36 的阶梯上，是画布原设计的行高（同 `controls.css` 的 `.sel--panel`）。
+
+   类名是哈希的（2026-11-03 起，见 `vite.config.ts`）；面板档同时带**全局**基础类 `field-input`（在 `controls.css`），
+   岛里按 `.unit-field .field-input` 这类上下文写的布局规则照常命中，不受哈希影响。 */
+
+@layer primitives {
+.field-input--panel {
+  width: 100%;
+  min-height: 30px;
+  padding: 6px var(--sp-2);
+  font-size: var(--text-caption);
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-sm);
+  outline: none;
+}
+
+.field-input--panel:focus {
+  border-color: var(--accent-soft-active);
+}
+
+.field-input--panel:disabled {
+  color: var(--text-tertiary);
+  background: var(--bg-surface-secondary);
+}
+}

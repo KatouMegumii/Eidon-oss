@@ -1,0 +1,19 @@
+/* 锚定浮层的定位层（`components/controls/AnchoredLayer.tsx`，Base UI 的 Positioner）。
+
+   位置（`position: fixed` + top/left）由 Base UI 写在行内；这里只给默认层级。
+   挂在 `.dash` 里的画布浮层用 `layerClassName` 换自己的层级（写在 products 层，压得过这里）。
+   外观（圆角 / 阴影 / 内边距）在里面那层 Popup 上，由 `Popover` / `Select` 各自的类给。
+
+   `.popup`：Base UI 的 Popup 自带 tabIndex=-1（只为能被程序聚焦，不是可操作的控件）。
+   换底层前浮层不可聚焦、从没有焦点环；这里压掉全局 `:focus-visible` 那圈，免得整块浮层被描一圈蓝边。
+   里面的选项 / 输入框各自的焦点环不受影响。 */
+
+@layer primitives {
+.positioner {
+  z-index: var(--z-modal);
+}
+
+.popup:focus-visible {
+  outline: none;
+}
+}

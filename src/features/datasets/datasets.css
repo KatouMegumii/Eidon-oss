@@ -1,0 +1,687 @@
+/* 数据集（血缘图 + 关系弹窗）
+ *
+ * 2026-10-22 D 档：从 `layout.css` 按归属拆出（29 条规则 / 191 行）。
+ * 只含 `.lineage*`；导入位置紧跟 `layout.css`（原位置），级联不变。
+ */
+/* 血缘图 — HTML/SVG 渲染（与设计草稿一致） */
+.lineage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.lineage__viewport {
+  position: relative;
+  height: 420px;
+  overflow: hidden;
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-lg);
+  background: var(--bg-surface);
+  cursor: grab;
+  touch-action: none;
+}
+.lineage__viewport:active {
+  cursor: grabbing;
+}
+
+.lineage__canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  padding: var(--sp-5);
+  width: max-content;
+  min-width: max-content;
+  transform-origin: 0 0;
+}
+
+.lineage__stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--sp-2);
+  flex-shrink: 0;
+}
+
+/* 紧凑卡片节点（白底 / 极细边框 / 小圆角） */
+.lineage-node {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  min-width: 216px;
+  max-width: 216px;
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--bg-surface);
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-md);
+  transition:
+    background var(--dur-100),
+    border-color var(--dur-100),
+    opacity var(--dur-100),
+    box-shadow var(--dur-100);
+}
+.lineage-node:hover {
+  /* 有选中态（`--selected`）→ hover 只染灰底、不改字色 */
+  background: var(--bg-neutral-fill);
+}
+.lineage-node--dataset {
+  border-color: var(--separator-default);
+}
+/* 焦点块（hover 目标）：accent 边框 + focus ring */
+.lineage-node--selected {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+/* 链路上其他块：轻 accent 边框 */
+.lineage-node--link {
+  border-color: var(--accent-primary);
+}
+.lineage-node--dim {
+  opacity: 0.35;
+}
+.lineage-node--project {
+  cursor: pointer;
+}
+.lineage-node--empty {
+  border-style: dashed;
+}
+
+.lineage-node__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: var(--r-sm);
+  background: var(--bg-elevated);
+}
+.lineage-node__icon--source {
+  color: var(--status-success);
+}
+.lineage-node__icon--dataset {
+  color: var(--accent-primary);
+}
+.lineage-node__icon--project {
+  color: var(--status-purple);
+}
+
+.lineage-node__body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.lineage-node__name {
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lineage-node__meta {
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lineage-node__nav {
+  color: var(--text-tertiary);
+  font-size: var(--text-body);
+  margin-left: auto;
+  align-self: center;
+}
+
+/* 连线：无箭头细线，轻微圆角折线 */
+.lineage__connectors {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.lineage__connectors path {
+  fill: none;
+  stroke: var(--lineage-edge);
+  stroke-width: 1;
+  stroke-linejoin: round;
+  transition:
+    stroke var(--dur-100),
+    opacity var(--dur-100),
+    stroke-width var(--dur-100);
+}
+.lineage__connectors path.hl {
+  stroke: var(--accent-primary);
+  stroke-width: 1.2;
+}
+.lineage__connectors path.dim {
+  opacity: 0.15;
+}
+
+/* 连接点：骑在节点边框中心（线端接入点） */
+.lineage-port {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lineage-port);
+  border: 1.5px solid var(--bg-surface);
+  pointer-events: none;
+  visibility: hidden;
+  z-index: 2;
+  transition: background var(--dur-100);
+}
+.lineage-port.hl {
+  background: var(--accent-primary);
+}
+
+/* Tooltip：完整来源路径 */
+.lineage-tooltip {
+  position: absolute;
+  display: none;
+  max-width: 460px;
+  padding: 6px 10px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-sm);
+  font-size: var(--text-caption);
+  line-height: 1.5;
+  color: var(--text-primary);
+  box-shadow: var(--shadow-card);
+  z-index: 5;
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lineage-tooltip.on {
+  display: block;
+}
+
+/* D 档：从 `layout.css` 按归属拆出的单功能块（数据集详情 / 设置·外观·快捷键） */
+/* Fields pane: search + list (row = icon, name, dtype label, visibility). */
+.dataset-detail-fields {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.dataset-detail-fields__search {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  margin: var(--sp-1) var(--sp-2); /* 顶/底 4px（顶距 8→4：内容整体上移4px）、左右 8px */
+  padding: 0 8px;
+  min-height: var(--control-h-cta); /* 增高：与其他块标题行视觉一致（不再显矮） */
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-md);
+  background: var(--bg-surface);
+  flex-shrink: 0;
+}
+
+.dataset-detail-fields__search-icon {
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+
+.dataset-detail-fields__search-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: var(--text-callout);
+  color: var(--text-primary);
+}
+
+.dataset-detail-fields__search-clear {
+  border: none;
+  background: none;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  padding: 1px;
+  display: inline-flex;
+  border-radius: var(--r-sm);
+}
+
+.dataset-detail-fields__search-clear:hover {
+  color: var(--text-primary);
+}
+
+.dataset-detail-fields__list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--sp-1);
+}
+
+.dataset-detail-field {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 2px var(--sp-1);
+  min-height: 30px;
+  border-radius: var(--r-md);
+}
+
+.dataset-detail-field:hover {
+  background: var(--bg-neutral-fill);
+}
+
+.dataset-detail-field--active {
+  background: var(--accent-soft);
+}
+
+.dataset-detail-field--hidden {
+  opacity: 0.45;
+}
+
+/* 字段栏按角色分组（2026-11-19）：标题只是分隔，不是可点的行。 */
+.dataset-detail-fields__group + .dataset-detail-fields__group {
+  margin-top: var(--sp-2);
+}
+
+.dataset-detail-fields__group-title {
+  padding: var(--sp-2) var(--sp-1) 2px;
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+}
+
+.dataset-detail-field__row {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  background: transparent;
+  border: none;
+  padding: var(--sp-1) var(--sp-1);
+  border-radius: var(--r-md);
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: visible;
+}
+
+.dataset-detail-field__dtype-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+}
+
+.dataset-detail-field__name-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+}
+
+/* Visibility toggle — always present (no hover-only flicker). Hidden fields
+   read as dimmed so it's obvious they're excluded from downstream. */
+.dataset-detail-field__toggle {
+  flex-shrink: 0;
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-sm);
+  color: var(--text-tertiary);
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+}
+
+.dataset-detail-field__toggle:hover {
+  background: var(--accent-soft-hover);color:var(--sidebar-item-fg);
+}
+
+.dataset-detail-field__toggle--off {
+  color: var(--text-tertiary);
+}
+
+.dataset-detail-field--hidden .dataset-detail-field__row {
+  opacity: 0.45;
+}
+
+.dataset-detail-field--hidden .dataset-detail-field__toggle {
+  color: var(--text-tertiary);
+}
+
+/* 选中字段的数据摘要卡（Eidon 风格）：占满整个「字段与类型」框
+   （选中时列表隐藏、摘要 flex: 1 铺满全框），内容超限时自身滚动。 */
+
+/* 分组小标题：数据摘要 / 统计信息 区标题（11px/500 次级色） */
+
+/* 数据摘要标题：「数据摘要」次级色 + 字段名主色，颜色区分可读 */
+
+/* ── Dataset version switcher (clickable badge) ─────────────────────────── */
+
+.version-switcher {
+  position: relative;
+  display: inline-flex;
+}
+
+.version-switcher__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  height: var(--control-h-sm);
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-full);
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+  font-size: var(--text-caption);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  transition: background var(--t-fast);
+  /* Fixed width — a version label should never stretch with the content. */
+  width: 72px;
+  justify-content: center;
+}
+
+.version-switcher__trigger:hover {
+  background: var(--accent-soft-active);
+}
+
+.version-switcher__trigger--static {
+  cursor: default;
+}
+
+/* 位置与层级在 `controls/Menu.tsx` 的定位层上（portal 到 body，贴住版本徽标往下开） */
+.version-switcher__menu {
+  position: relative;
+  width: 260px;
+  max-height: 280px;
+  overflow-y: auto;
+  background: var(--bg-elevated);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-lg);
+  padding: var(--sp-1);
+  display: flex;
+  flex-direction: column;
+}
+
+.version-switcher__item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-2);
+  border-radius: var(--r-md);
+  text-align: left;
+}
+
+.version-switcher__item:hover {
+  background: var(--bg-neutral-fill);
+}
+
+.version-switcher__item--active {
+  background: var(--accent-soft);
+}
+
+.version-switcher__num {
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.version-switcher__meta {
+  flex: 1;
+  font-size: var(--text-callout);
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+
+.dataset-detail-field--active:hover {
+  background: var(--accent-soft);
+}
+
+.version-switcher__item--active:hover {
+  background: var(--accent-soft);
+}
+
+/* D 档：从 `pages.css` 按归属拆出的单功能块 */
+/* ─────────────────────────────
+   PROJECT OVERVIEW (mockup: 最近页面 / 数据集 / 页面)
+   ───────────────────────────── */
+/* 项目概览骨架（2026-10-30）：跟 `.overview-section` 同一形状，两节 + 每节三条行 */
+.overview-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+  padding: var(--sp-5);
+}
+
+.overview-skeleton__rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.overview-section {
+  margin-bottom: var(--sp-8);
+}
+
+.overview-section__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+  margin-bottom: var(--sp-3);
+}
+
+.overview-section__title {
+  font-size: var(--text-section);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+
+.overview-section__count {
+  font-size: var(--text-callout);
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.overview-dataset-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+
+.overview-dataset-row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 60px 60px 60px 72px 32px;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: 44px;
+  padding: 0 var(--sp-3);
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--separator-subtle);
+  cursor: pointer;
+  transition: background var(--t-fast);
+}
+
+.overview-dataset-row:last-child {
+  border-bottom: none;
+}
+
+.overview-dataset-row:hover {
+  background: var(--bg-surface-secondary);
+}
+
+.overview-dataset-row__icon {
+  color: var(--text-tertiary);
+  display: inline-flex;
+  align-items: center;
+}
+
+.overview-dataset-row__name {
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.overview-dataset-row__status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  justify-content: flex-start;
+}
+
+.overview-dataset-row__fields,
+.overview-dataset-row__rows,
+.overview-dataset-row__time {
+  font-size: var(--text-callout);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  text-align: right;
+}
+
+.overview-dataset-row__version {
+  font-size: var(--text-callout);
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.overview-dataset-row__rows,
+.overview-dataset-row__time {
+  font-variant-numeric: tabular-nums;
+}
+
+.overview-dataset-row__unlink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-h-md);
+  height: var(--control-h-md);
+  padding: 0;
+  border-radius: var(--r-sm);
+  color: var(--text-tertiary);
+  background: transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+}
+
+.overview-dataset-row__unlink:hover {
+  background: var(--accent-soft-hover);
+  color: var(--status-error);
+}
+
+/* 空区块：一行"暂无 X" + 蓝色主按钮把人送到真正的创建动作上（不装样子）。 */
+.overview-empty-block {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border: 1px dashed var(--separator-subtle);
+  border-radius: var(--r-lg);
+}
+
+.overview-empty-block__text {
+  color: var(--text-tertiary);
+  font-size: var(--text-callout);
+}
+
+/* 概览里的资源行（一页 / 一份分析）：与数据集行同一套密度，但整行是一个按钮。
+   页面与分析共用一套——它们在这块里的形状本来就是同一个（图标 + 名字 + 时间）。 */
+.overview-list {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-surface);
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+
+.overview-list-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--row-h-lg);
+  padding: 0 var(--sp-3);
+  border: none;
+  background: transparent;
+  text-align: left;
+  color: var(--text-primary);
+  font-size: var(--text-body);
+  transition: background var(--t-fast);
+}
+
+.overview-list-row:not(:last-child) {
+  border-bottom: 1px solid var(--separator-subtle);
+}
+
+.overview-list-row:hover {
+  background: var(--accent-soft-hover);color:var(--sidebar-item-fg);
+}
+
+.overview-list-row__icon {
+  display: inline-flex;
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+
+.overview-list-row__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.overview-list-row__meta {
+  flex-shrink: 0;
+  font-size: var(--text-callout);
+  color: var(--text-tertiary);
+}
+
+.overview-list-row__time {
+  flex-shrink: 0;
+  font-size: var(--text-callout);
+  color: var(--text-tertiary);
+}
+
+/* "查看全部 N 个分析"——文字按钮，不是第二颗主按钮 */
+.overview-linkbtn {
+  align-self: flex-start;
+  margin-top: var(--sp-2);
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--accent-primary);
+  font-size: var(--text-callout);
+  cursor: pointer;
+}
+
+.overview-linkbtn:hover {
+  text-decoration: underline;
+}

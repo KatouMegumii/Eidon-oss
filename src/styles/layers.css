@@ -1,0 +1,14 @@
+/* 全站层序（唯一一份）。后面的层压过前面的层，**与特异性无关**：
+   pages 里一条单类选择器就能覆盖 primitives 里的原语，不用再叠类名抢权重。
+
+   - base       —— tokens.css：变量 + 元素默认（html / button / input / 滚动条）
+   - primitives —— 原语：components/controls/*.module.css、controls / states / modals / tables
+   - layout     —— 外壳网格：layout.css
+   - pages      —— 功能页：features/*、pages.css、import.css
+   - products   —— 子产品（路由级加载）：canvas / agent
+
+   这一行必须是**第一份**被加载的 CSS（`app/main.tsx` 第一条 import）：层序由首次出现决定，
+   原语的 module CSS 会比 `styles/index.css` 先进页面，晚了就会被它们抢先定序。
+   新样式表必须进其中一层；没进层的规则压过所有层，`src/styles/cssLayers.test.ts` 会拦。
+   文件内包 `@layer x { … }` 时块里**不缩进**：不少形态守卫按行首 `\n.selector {` 找规则。 */
+@layer base, primitives, layout, pages, products;

@@ -1,0 +1,76 @@
+/* 徽章（共享件，全站唯一一份）—— 2026-11-03 从 `styles/controls.css` 归位到组件旁边（§10 B 档）：
+   形状（pill / rect）与尺寸（xs 16 / sm 18 / md 20 / lg 22）由原语给，颜色只由 `tone` 给
+   （gray / quiet / blue / green / amber / red / solid）。
+
+   类名是哈希的（2026-11-03 起，见 `vite.config.ts`）：只能经 `<Badge tone>` / `<BadgeButton tone>` 拿到，
+   手拼 `badge badge--gray` 挂不上样式。调用方的 `className` 只补位置（`flex` / `margin`）。 */
+
+@layer primitives {
+.badge {
+  display: inline-flex;
+  white-space: nowrap;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-full);
+  font-size: var(--text-caption);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+}
+
+.badge--blue {
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+}
+
+.badge--green {
+  background: var(--success-soft);
+  color: var(--status-success);
+}
+
+.badge--red {
+  background: color-mix(in srgb, var(--status-error) 12%, transparent);
+  color: var(--status-error);
+}
+
+.badge--gray {
+  background: var(--bg-surface-secondary);
+  color: var(--text-tertiary);
+  border: 1px solid var(--separator-subtle);
+}
+
+.badge--amber {
+  background: color-mix(in srgb, var(--status-warning) 14%, transparent);
+  color: var(--status-warning);
+}
+
+.badge--xs {
+  height: 16px;
+  min-width: 16px;
+  justify-content: center;
+  padding: 0 4px;
+}
+
+.badge--sm {
+  height: 18px;
+}
+
+.badge--lg {
+  height: 22px;
+}
+
+.badge--rect {
+  border-radius: var(--r-sm);
+}
+
+.badge--quiet {
+  background: var(--bg-surface-secondary);
+  color: var(--text-secondary);
+}
+
+.badge--solid {
+  background: var(--accent-primary);
+  color: var(--text-on-accent);
+}
+}

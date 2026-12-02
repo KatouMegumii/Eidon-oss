@@ -1,0 +1,1907 @@
+/* 凭证管理 / 连接中心（凭据页专用）
+ *
+ * 2026-10-22 D 档：从 `layout.css` 按归属拆出（原 3462–5159 那一段，153 条规则 / 1,001 行）。
+ * 只含 `.cred*` 块；导入顺序紧跟在 `layout.css` 之后，保持级联不变。
+ * 以后凭证页的样式只改这里，不要再写回 layout.css。
+ */
+.cred {
+  position: relative;
+  width: 100%;
+  max-width: none;
+  flex: 1 1 auto;
+  min-height: 0;
+  /* Cap the page content to the default 1280×820 window so the two-pane
+     content shrinks when the window shrinks but never grows taller than the
+     default look: 820px window − 48px topbar − 24px×2 frame padding = 724px. */
+  max-height: calc(820px - 48px - var(--sp-6) * 2);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+/* Narrow connection-status card (fixed at the top of the left pane):
+   green dot + "x 个已连接". Aligned to the cards below via the same 3px
+   horizontal inset used by .cred__cards (so the selected ring isn't clipped). */
+.cred__stats {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  /* Same insets as the cards (.cred__cards padding-left/right), so the status
+     card aligns with the card list and leaves the same gutter for the thumb. */
+  margin-inline: 3px 10px;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-md);
+  background: var(--bg-surface);
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+}
+.cred__stats-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--status-success);
+  flex-shrink: 0;
+}
+.cred__stats-dot--off {
+  background: var(--text-tertiary);
+}
+
+/* Two-column master-detail layout: left card selector + right detail panel.
+   Fixed-height panes: the left scrolls its cards, the right fills leftover
+   space and never scrolls (its content adjusts to the available height). */
+.cred__layout {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+/* Left pane: fixed-width column holding the narrow status card + the
+   scrollable card list. */
+.cred__left {
+  flex: 0 0 320px;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+/* Scrollable card list (fills the left pane below the status card).
+   The scrollbar is hidden (width 0) so it never reserves layout width — the
+   cards always stay full-width and aligned with the status card / detail
+   panel, with no 5px "shrink" whether or not the list overflows. Scrolling
+   still works (trackpad/wheel/keys). */
+/* Scrollable card list (fills the left pane below the status card) + a custom
+   overlay scrollbar thumb that floats on the right edge (never takes card
+   width). The native scrollbar is hidden (width 0). */
+.cred__cards-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+}
+.cred__cards {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  /* left 3px so the selected ring isn't clipped; right 10px keeps the cards
+     clear of the overlay scrollbar thumb (which sits in that gutter). */
+  padding: 2px 10px 2px 3px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  overflow-y: auto;
+}
+.cred__cards::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+/* Overlay scrollbar thumb — absolutely positioned over the right edge. */
+.cred__cards-thumb {
+  position: absolute;
+  top: 0;
+  right: 2px;
+  width: 4px;
+  border-radius: var(--r-full);
+  background: var(--scrollbar-thumb);
+  opacity: 0;
+  transition: opacity var(--dur-120) ease;
+  pointer-events: none;
+}
+.cred__cards-thumb--show {
+  opacity: 1;
+}
+.cred__detail {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+@media (max-width: 760px) {
+  .cred__layout {
+    flex-direction: column;
+  }
+  .cred__left {
+    flex: 0 0 auto;
+  }
+}
+
+/* Cards list (left column, single column). Cards fill the column so the list
+   aligns with the detail drawer (its height is the reference). Each card takes
+   an equal share and centers its content — the layout dynamically adapts to the
+   always-1-selected + 3-unselected mix (selected shows head+buttons, unselected
+   shows the desc badge + 有效期至/上次刷新). */
+.cred__card {
+  padding: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 0; /* equal share → cards span edge-to-edge (aligned) */
+  justify-content: center; /* center content block → symmetric, balanced */
+  cursor: pointer;
+  transition:
+    border-color var(--t-normal) ease,
+    box-shadow var(--t-normal) ease;
+}
+.cred__card:hover {
+  border-color: var(--separator-default);
+}
+.cred__card--selected {
+  flex: 0 0 auto; /* selected card is compact (content-height); the space it frees
+                       is absorbed by the 3 unselected cards (they grow to fill) */
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 1px var(--accent-primary);
+}
+.cred__card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+.cred__card-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.cred__card-badge {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.cred__card-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-md);
+  background: var(--bg-surface-secondary);
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+.cred__card-name {
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--text-body);
+  color: var(--text-primary);
+}
+.cred__card-category {
+  margin-top: 2px;
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+}
+.cred__card-desc {
+  margin-top: var(--sp-2); /* separation above the badge (it sits at the card bottom) */
+  display: block; /* full-width badge — aligns with the card, symmetric side spacing */
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-md);
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-medium);
+}
+/* Warning tone (e.g. logged-out / needs-reauth connection): yellow, warning intent. */
+.cred__card-desc--warn {
+  background: var(--warning-soft);
+  color: var(--status-warning);
+}
+.cred__card-expiry {
+  font-size: var(--text-body);
+  color: var(--text-tertiary);
+}
+/* desc + 有效期至/上次刷新 — collapses when the card is selected (crossfades
+   with the expanding actions), expands when unselected. */
+.cred__card-info {
+  display: grid;
+  grid-template-rows: 1fr; /* expanded (unselected) */
+  transition: grid-template-rows var(--dur-220) cubic-bezier(0.4, 0, 0.2, 1);
+}
+.cred__card--selected .cred__card-info {
+  grid-template-rows: 0fr; /* collapsed (selected) */
+}
+.cred__card-info__inner {
+  overflow: hidden;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  /* fade the info content in/out in sync with the height (grid-template-rows),
+     so it doesn't suddenly pop via the clip on expand/collapse. */
+  opacity: 1;
+  transition: opacity var(--dur-220) cubic-bezier(0.4, 0, 0.2, 1);
+}
+.cred__card--selected .cred__card-info__inner {
+  opacity: 0;
+}
+/* The first item of the info region gets the space below the head (the desc
+   badge now sits at the bottom). */
+.cred__card-info__inner > :first-child {
+  margin-top: var(--sp-3);
+}
+.cred__card-actions-h {
+  display: grid;
+  grid-template-rows: 0fr; /* collapsed */
+  transition: grid-template-rows var(--dur-220) cubic-bezier(0.4, 0, 0.2, 1);
+}
+.cred__card--selected .cred__card-actions-h {
+  grid-template-rows: 1fr; /* expands to natural footer height */
+}
+.cred__card-actions {
+  overflow: hidden;
+  min-height: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--dur-220) cubic-bezier(0.4, 0, 0.2, 1),
+    visibility 0s linear var(--dur-220);
+}
+.cred__card--selected .cred__card-actions {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity var(--dur-220) cubic-bezier(0.4, 0, 0.2, 1),
+    visibility 0s;
+}
+.cred__card-actions-sep {
+  height: 1px;
+  background: var(--separator-subtle);
+  margin-top: var(--sp-3);
+}
+.cred__card-actions-btns {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  /* 12px — same as the separator's top gap, so the divider sits equidistant from
+     the identity info's bottom and the buttons' top. */
+  margin-top: var(--sp-3);
+}
+.cred__card-actions-btns .cred__card-btn {
+  flex: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cred__card-info,
+  .cred__card-info__inner,
+  .cred__card-actions-h,
+  .cred__card-actions {
+    transition: none;
+  }
+}
+
+/* Notice badge for cards whose actions aren't available yet (e.g. a plugin
+   credential that depends on another account being linked first). */
+.cred__card-hint {
+  margin-top: var(--sp-3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--bg-surface-secondary);
+  color: var(--text-secondary);
+  font-size: var(--text-body);
+}
+
+/* Credential action buttons follow the card's selected state:
+   unselected card → soft (translucent bg + opaque colored text);
+   selected card → solid (colored bg + white text). */
+.cred__card-actions-btns .btn--soft-accent {
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+  border: 1px solid transparent;
+}
+.cred__card-actions-btns .btn--soft-accent:hover {
+  background: var(--accent-soft-active);
+  color: var(--accent-primary);
+}
+.cred__card-actions-btns .btn--soft-danger {
+  background: color-mix(in srgb, var(--status-error) 12%, transparent);
+  color: var(--status-error);
+  border: 1px solid transparent;
+}
+.cred__card-actions-btns .btn--soft-danger:hover {
+  background: color-mix(in srgb, var(--status-error) 20%, transparent);
+}
+.cred__card-actions-btns .btn--soft-secondary {
+  background: var(--bg-neutral-fill);
+  color: var(--text-secondary);
+  border: 1px solid transparent;
+}
+.cred__card-actions-btns .btn--soft-secondary:hover {
+  background: var(--bg-pressed);
+  color: var(--text-primary);
+}
+
+.cred__card-actions-btns .btn--solid-accent {
+  background: var(--accent-primary);
+  color: var(--text-on-accent);
+  border: 1px solid transparent;
+}
+.cred__card-actions-btns .btn--solid-accent:hover {
+  background: var(--accent-hover);
+}
+.cred__card-actions-btns .btn--solid-danger {
+  background: var(--status-error);
+  color: var(--text-on-accent);
+  border: 1px solid transparent;
+}
+.cred__card-actions-btns .btn--solid-danger:hover {
+  background: var(--status-error-hover);
+}
+.cred__card-actions-btns .btn--solid-secondary {
+  background: var(--text-tertiary);
+  color: var(--text-on-accent);
+  border: 1px solid transparent;
+}
+.cred__card-actions-btns .btn--solid-secondary:hover {
+  background: var(--text-secondary);
+}
+.cred__card-actions-btns .cred__card-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.cred__icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-h-md);
+  height: var(--control-h-md);
+  border-radius: var(--r-sm);
+  color: var(--text-secondary);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: background var(--t-normal) ease;
+}
+.cred__icon-btn:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+
+/* Right detail panel (permanent, non-dismissible). No internal scroll — it
+   fills the leftover height and its content adjusts to fit (clips if the
+   window is very short; the left card list is the one that scrolls). */
+.cred-drawer {
+  flex: 1;
+  min-height: 0;
+  background: var(--bg-surface);
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-lg);
+  padding: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  overflow: hidden;
+}
+.cred-drawer__head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.cred-drawer__title {
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--text-body);
+  color: var(--text-primary);
+}
+
+/* Divider between overview + permissions. */
+.cred-drawer__hr {
+  height: 1px;
+  background: var(--separator-subtle);
+  margin: var(--sp-2) 0;
+}
+
+/* 连接概览 field row: icon tile + label + value. */
+.cred-field {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) 0;
+}
+.cred-field__fi {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-sm);
+  background: var(--bg-surface-secondary);
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+.cred-field__k {
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+}
+.cred-field__v {
+  margin-left: auto;
+  font-size: var(--text-body);
+  color: var(--text-primary);
+  font-weight: var(--font-weight-medium);
+}
+/* Token value: masked code + copy button, right-aligned. */
+.cred-field__v--token {
+  margin-left: auto;
+  min-width: 0;
+}
+/* API token pill: masked code + copy icon/button inside one rounded box. */
+.cred-token-box {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-3);
+  max-width: 100%;
+  padding: var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-3);
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-lg);
+  background: var(--bg-surface);
+}
+.cred-token-box__code {
+  font-family: var(--font-mono);
+  font-size: var(--text-body);
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.cred-token-box__copy {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  flex-shrink: 0;
+  padding: var(--sp-1);
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--text-body);
+  cursor: pointer;
+  border-radius: var(--r-sm);
+}
+.cred-token-box__copy:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+
+/* 权限范围 check item. */
+.cred-perm {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-1) 0;
+}
+.cred-perm__ck {
+  color: var(--status-success);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.cred-perm b {
+  font-size: var(--text-body);
+  color: var(--text-primary);
+}
+.cred-perm p {
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+  margin-top: 1px;
+}
+
+/* 连接所需配置 (icon front, no state color). */
+.cred-need {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-1) 0;
+}
+.cred-need__txt {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-1);
+  flex-wrap: wrap;
+}
+.cred-need__txt b {
+  font-size: var(--text-body);
+  color: var(--text-primary);
+}
+.cred-need__mk {
+  font-size: var(--text-caption);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-tertiary);
+}
+.cred-need__desc {
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+  flex-basis: 100%;
+}
+
+/* 未连接态: illustration + title + desc. */
+.cred-unconn {
+  text-align: center;
+  padding: var(--sp-2) 0 var(--sp-3);
+}
+.cred-unconn__illu {
+  width: 96px;
+  height: 80px;
+  margin: 0 auto var(--sp-3);
+  border-radius: var(--r-lg);
+  background: var(--accent-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-primary);
+}
+.cred-unconn__title {
+  font-size: var(--text-card);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+.cred-unconn__desc {
+  margin-top: var(--sp-2);
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+  max-width: 250px;
+  margin-inline: auto;
+}
+
+/* Directory-style profile card: avatar + name + secondary id. */
+.cred-profile {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-lg);
+  background: var(--bg-surface);
+}
+.cred-profile__avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-md);
+  flex-shrink: 0;
+  object-fit: cover;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-neutral-fill);
+  color: var(--text-secondary);
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--text-body);
+}
+.cred-profile__meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.cred-profile__name {
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--text-body);
+  color: var(--text-primary);
+}
+.cred-profile__emp {
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+}
+
+/* Subscription / package info card. */
+.cred-plan {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-lg);
+  background: var(--bg-surface);
+}
+.cred-plan__title {
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-secondary);
+}
+.cred-plan__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+.cred-plan__type {
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+}
+.cred-plan__status {
+  font-size: var(--text-caption);
+  font-weight: var(--font-weight-semibold);
+  color: var(--status-success);
+  background: color-mix(in srgb, var(--status-success) 14%, transparent);
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-full);
+}
+.cred-plan__used {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+.cred-plan__used-label {
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+}
+.cred-plan__used-value {
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+.cred-plan__used-value b {
+  font-family: var(--font-mono);
+}
+/* 资源概览：两个桶各一行，行里是"标签 + 计数 + 堆叠比例条"。
+   条的样子与「套餐与用量」那条一致（6px、胶囊、浅底），只是这里用**两段**表示报表/看板构成。 */
+.cred-res {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+/* 一行 = "标题 ... 数量" + 下面一条比例条（第一版的排法，用户："感觉第一版比较好看"）。 */
+.cred-res__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.cred-res__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.cred-res__label {
+  font-size: var(--text-body);
+  color: var(--text-primary);
+}
+
+.cred-res__counts {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  font-size: var(--text-callout);
+  color: var(--text-secondary);
+}
+
+/* 计数前面那一小枚色点：与比例条的两段一一对应（颜色不是唯一线索） */
+.cred-res__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--r-full);
+  flex-shrink: 0;
+}
+
+.cred-res__bar {
+  display: flex;
+  height: 6px;
+  border-radius: var(--r-full);
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+
+.cred-res__seg {
+  display: block;
+  height: 100%;
+}
+
+/* 两段的颜色：报表 chart-1（蓝）、看板 **chart-2（浅蓝）**——用户："绿色干脆改成浅蓝色吧"。
+   浅色主题下 chart-2 就是 #64d2ff 这种浅蓝；深色主题下它是调色板第二枚（#00a7a0，偏 teal），
+   两套主题都用同一枚 token，图表那边也是这个顺序。 */
+.cred-res__dot--reports,
+.cred-res__seg--reports {
+  background: var(--chart-1);
+}
+
+.cred-res__dot--dashboards,
+.cred-res__seg--dashboards {
+  background: var(--chart-2);
+}
+
+.cred-res__state {
+  margin: 0;
+  font-size: var(--text-callout);
+  color: var(--text-secondary);
+}
+
+.cred-res__state--error {
+  color: var(--status-error);
+}
+
+.cred-plan__bar {
+  height: 6px;
+  border-radius: var(--r-full);
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+.cred-plan__bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--r-full);
+  transition:
+    width var(--t-normal) ease,
+    background-color var(--t-normal) ease;
+}
+.cred-plan__models {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-md);
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+.cred-plan__models:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+.cred-plan__models-label {
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+}
+.cred-plan__models-value {
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+.cred-plan__models-chev {
+  color: var(--text-tertiary);
+  font-size: var(--text-body);
+  line-height: 1;
+}
+
+.cred-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.cred-section__title {
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-secondary);
+}
+.cred-section__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.cred-section__hint {
+  margin: 0;
+  font-size: var(--text-body);
+  color: var(--text-tertiary);
+}
+.cred-section__hint--error {
+  color: var(--status-error);
+}
+.cred-hint-banner {
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+  font-size: var(--text-body);
+}
+/* MCP tools — one card, divider-separated rows, inline accordion. */
+.cred-tools {
+  margin: 0;
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-lg);
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+.cred-tool + .cred-tool {
+  border-top: 1px solid var(--separator-subtle);
+}
+.cred-tool__head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  min-height: 46px;
+  padding: var(--sp-3) var(--sp-4);
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  transition: background var(--t-normal);
+}
+.cred-tool__head:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+.cred-tool__name {
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+}
+.cred-tool__chev {
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+  transition: transform var(--t-normal);
+}
+.cred-tool--open .cred-tool__chev {
+  transform: rotate(180deg);
+}
+.cred-tool__panel-h {
+  overflow: hidden;
+  max-height: 0; /* collapsed */
+  transition: max-height var(--dur-220) cubic-bezier(0.4, 0, 0.2, 1);
+}
+.cred-tool--open .cred-tool__panel-h {
+  max-height: 420px; /* cap for the reveal; inner panel scrolls */
+}
+.cred-tool__panel {
+  overflow-y: auto;
+  max-height: 320px; /* fixed-height box → scrolls internally */
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-4) var(--sp-4) var(--sp-4);
+  opacity: 0;
+  transition: opacity var(--dur-220) cubic-bezier(0.4, 0, 0.2, 1);
+}
+.cred-tool--open .cred-tool__panel {
+  opacity: 1;
+  background: var(--bg-content); /* a gray slightly lighter than the tool-name row */
+}
+.cred-tool__panel::-webkit-scrollbar {
+  width: 6px;
+}
+.cred-tool__panel::-webkit-scrollbar-thumb {
+  background: var(--separator-strong);
+  border-radius: var(--r-full);
+}
+.cred-tool__panel::-webkit-scrollbar-track {
+  background: transparent;
+}
+.cred-tool__desc {
+  margin: 0;
+  font-size: var(--text-body);
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cred-tool__panel-h,
+  .cred-tool__panel,
+  .cred-tool__chev {
+    transition: none;
+  }
+}
+
+.cred-tool--open:hover .cred-tool__panel {
+  opacity: 1;
+  background: var(--bg-content); /* a gray slightly lighter than the tool-name row */
+}
+
+/* D 档：从 `layout.css` 按归属拆出的单功能块（数据集详情 / 设置·外观·快捷键） */
+/* Models modal (reuses the global .modal-overlay). */
+.models-modal {
+  width: min(520px, calc(100vw - 32px));
+  max-height: min(560px, 80vh);
+  background: var(--bg-elevated);
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-2xl);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: modal-slide-in var(--t-fast) ease;
+}
+
+.models-modal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--separator-subtle);
+}
+
+.models-modal__title {
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+
+.models-modal__body {
+  padding: var(--sp-3) var(--sp-4);
+  overflow-y: auto;
+  min-height: 120px;
+}
+
+.models-modal__state {
+  color: var(--text-secondary);
+  font-size: var(--text-body);
+  text-align: center;
+  padding: var(--sp-4) 0;
+}
+
+.models-modal__state--error {
+  color: var(--status-error);
+}
+
+.models-modal__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.models-modal__item {
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-md);
+  background: var(--bg-surface);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.models-modal__name {
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 密级 badge — higher M-number = more sensitive, escalating color. */
+.models-modal__level {
+  flex-shrink: 0;
+  font-size: var(--text-caption);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-full);
+}
+
+.models-modal__level--1 {
+  background: color-mix(in srgb, var(--status-success) 16%, transparent);
+  color: var(--status-success);
+}
+
+.models-modal__level--2 {
+  background: color-mix(in srgb, var(--accent-primary) 16%, transparent);
+  color: var(--accent-primary);
+}
+
+.models-modal__level--3 {
+  background: color-mix(in srgb, var(--status-warning) 16%, transparent);
+  color: var(--status-warning);
+}
+
+.models-modal__level--4 {
+  background: color-mix(in srgb, var(--status-error) 16%, transparent);
+  color: var(--status-error);
+}
+
+.models-modal__prices {
+  margin-left: auto;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  font-size: var(--text-caption);
+  color: var(--text-secondary);
+}
+
+.models-modal__col b {
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+}
+
+.ap-theme-card {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-3);
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-lg);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background var(--t-fast),
+    border-color var(--t-fast);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.ap-theme-card:hover {
+  border-color: var(--separator-default);
+}
+
+.ap-theme-card--active {
+  background: var(--accent-soft);
+  border-color: var(--accent-primary);
+}
+
+.ap-theme-card__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-sm);
+  /* 未选中：浅蓝图标底 */
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+  flex-shrink: 0;
+}
+
+.ap-theme-card--active .ap-theme-card__icon {
+  /* 选中：底改用当前明暗对应的表面色（浅色→白、深色→深灰） */
+  background: var(--bg-surface);
+  color: var(--accent-primary);
+}
+
+.ap-theme-card__text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+.ap-theme-card__label {
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+}
+
+.ap-theme-card__desc {
+  font-size: var(--text-caption);
+  color: var(--text-secondary);
+}
+
+.ap-theme-card__radio {
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--separator-strong);
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.ap-theme-card__radio--active {
+  border-color: var(--accent-primary);
+  background: radial-gradient(circle at center, var(--accent-primary) 0 4.5px, transparent 5px);
+}
+
+.kb-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.kb-search__icon {
+  position: absolute;
+  left: var(--sp-3);
+  color: var(--text-placeholder);
+  pointer-events: none;
+}
+
+.kb-search__input {
+  width: 100%;
+  height: var(--control-h-cta);
+  padding: 0 var(--sp-8) 0 calc(var(--sp-3) + 22px);
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-md);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-body);
+}
+
+.kb-search__input::placeholder {
+  color: var(--text-placeholder);
+}
+
+.kb-search__input:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+.kb-search__clear {
+  position: absolute;
+  right: var(--sp-2);
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+}
+
+.kb-search__clear:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+
+.kb-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-4);
+}
+
+.kb-row + .kb-row {
+  border-top: 1px solid var(--separator-subtle);
+}
+
+.kb-row__labels {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.kb-row__title {
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+
+.kb-row__desc {
+  font-size: var(--text-caption);
+  color: var(--text-secondary);
+}
+
+.kb-row__right {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-shrink: 0;
+}
+
+.kb-row__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.ap-theme-card--active:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent-primary);
+}
+
+.ap-theme-card--active:hover .ap-theme-card__icon {
+  /* 选中：底改用当前明暗对应的表面色（浅色→白、深色→深灰） */
+  background: var(--bg-surface);
+  color: var(--accent-primary);
+}
+
+.ap-theme-card__radio--active:hover {
+  border-color: var(--accent-primary);
+  background: radial-gradient(circle at center, var(--accent-primary) 0 4.5px, transparent 5px);
+}
+
+/* 设置 · 记忆（2026-11-16，2026-11-16 改版）。
+   两件事分两块：上面「自动记忆」用 `.ap-rows` 的卡片壳装那一行开关，下面「已记住」
+   是这一页的主体 —— 条数 / 搜索 / 全部展开 + 一条一条。
+
+   一行的形态照主流 agent 的「保存的记忆」（ChatGPT 的 Saved memories / Windsurf 的
+   Memories / Claude 的项目记忆）：**展开箭头 + 首行标题 + 来源标记 + 时间 + 编辑 / 删除**，
+   展开才看全文。用户 2026-11-16 给的参考图就是这个结构。 */
+.mem-card {
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  background: var(--bg-surface);
+}
+
+/* 卡片里那一行工具（左侧范围 + 条数，右侧搜索 + 全部展开/收起）。 */
+.mem-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 40px;
+  padding: var(--sp-2) var(--sp-3);
+  border-bottom: 1px solid var(--separator-subtle);
+}
+
+.mem-toolbar__scope {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+}
+
+/* 条数：与侧栏「18 天前」那一档（等宽数字 + 三级色），不抢标题。 */
+.mem-toolbar__count {
+  padding: 0 6px;
+  border-radius: var(--r-xs);
+  background: var(--bg-neutral-fill);
+  color: var(--text-tertiary);
+  font-size: var(--text-caption);
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mem-toolbar__right {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-left: auto;
+}
+
+/* 搜索：紧凑一档（`--control-h-sm`），与「全部展开」同一行高。
+   焦点只靠光标（用户 2026-11-05：输入框不要蓝色边框 / 焦点环）。 */
+.mem-search {
+  width: 160px;
+  height: var(--control-h-sm);
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-sm);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-caption);
+}
+
+.mem-search::placeholder {
+  color: var(--text-placeholder);
+}
+
+.mem-search:focus {
+  outline: none;
+}
+
+/* 「全部展开 / 全部收起」：文字按钮（动作行那一档：hover 浅蓝底 + 强调色）。 */
+.mem-toolbtn {
+  height: var(--control-h-sm);
+  padding: 0 var(--sp-2);
+  border: none;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--accent-primary);
+  font: inherit;
+  font-size: var(--text-caption);
+  cursor: pointer;
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+}
+
+.mem-toolbtn:hover:not(:disabled) {
+  background: var(--accent-soft-hover);
+}
+
+.mem-toolbtn:disabled {
+  color: var(--text-tertiary);
+  cursor: default;
+}
+
+.mem-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.mem-item + .mem-item {
+  border-top: 1px solid var(--separator-subtle);
+}
+
+.mem-item__head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  transition: background var(--t-fast);
+}
+
+.mem-item__head:hover {
+  background: var(--row-hover);
+}
+
+/* 标题那截是按钮（行里还有编辑 / 删除），按钮不许套按钮。 */
+.mem-item__toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex: 1;
+  min-width: 0;
+  height: var(--control-h-md);
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mem-item__chevron {
+  flex: none;
+  color: var(--text-tertiary);
+  transition: transform var(--t-fast);
+}
+
+.mem-item--open .mem-item__chevron {
+  transform: rotate(90deg);
+}
+
+.mem-item__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+}
+
+.mem-item__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex: none;
+  font-size: var(--text-caption);
+}
+
+.mem-item__tag {
+  padding: 0 5px;
+  border-radius: var(--r-xs);
+  background: var(--bg-neutral-fill);
+  color: var(--text-tertiary);
+  line-height: 16px;
+}
+
+.mem-item__time {
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.mem-item__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+
+/* 展开出来的正文：与标题同一条竖线（chevron 14 + gap 8）。 */
+.mem-item__body {
+  padding: 0 var(--sp-3) var(--sp-3) calc(var(--sp-3) + 22px);
+}
+
+.mem-item__text {
+  margin: 0;
+  font-size: var(--text-body);
+  line-height: 22px;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mem-item__editor {
+  width: 100%;
+  min-height: 76px;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-md);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-body);
+  line-height: 22px;
+  resize: vertical;
+}
+
+.mem-item__editor:focus {
+  outline: none;
+}
+
+.mem-item__editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+
+.mem-empty {
+  padding: var(--sp-4);
+  color: var(--text-tertiary);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+
+/* ─────────────────────────────────────
+   设置 → 统计与凭证 · 个人信息（2026-11-17 用户："第一个圆角矩形，标题是个人信息，
+   下面第一个放登录账户……然后下面一行放这样的 token 统计"）
+   账户一行 + Token 活动热力图（每日 / 每周 / 累计，四档蓝）。
+   ───────────────────────────────────── */
+.info-token-row {
+  display: block;
+}
+.info-account {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+.info-account__avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-full);
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.info-account__meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.info-account__name {
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ap-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-shrink: 0;
+}
+/* 退出登录：红字常在（不是只在 hover 时变红）—— 用户："注意颜色"。 */
+.ap-danger {
+  color: var(--status-error);
+}
+.ap-danger:hover:not(:disabled) {
+  background: var(--error-soft-active);
+  color: var(--status-error);
+}
+
+/* ── 套餐管理（2026-11-18） ─────────────────────────────────
+   套餐用量（右对齐条形）/ 可用模型（点开下拉）/ API信息（Token + 有效期 + 上次刷新）。 */
+.quota-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  min-width: 220px;
+  max-width: 100%;
+}
+.quota-bar__meta {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-4);
+  font-size: var(--text-control);
+  color: var(--text-secondary);
+}
+.quota-bar__meta b {
+  color: var(--text-primary);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+.quota-bar__bar {
+  width: 240px;
+  max-width: 100%;
+  height: 6px;
+  border-radius: var(--r-full);
+  background: var(--bg-neutral-fill);
+  overflow: hidden;
+}
+.quota-bar__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent-primary);
+}
+.quota-bar__fill--warn {
+  background: var(--status-warning);
+}
+.quota-bar__fill--full {
+  background: var(--status-error);
+}
+.settings-state {
+  font-size: var(--text-control);
+  color: var(--text-tertiary);
+}
+.settings-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  border: none;
+  background: none;
+  padding: 2px 0;
+  font: inherit;
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.settings-toggle:hover:not(:disabled) {
+  color: var(--accent-primary);
+}
+.settings-toggle:disabled {
+  color: var(--text-tertiary);
+  cursor: default;
+}
+.settings-toggle svg {
+  transition: transform var(--dur-120) ease;
+}
+.settings-toggle--open svg {
+  transform: rotate(180deg);
+}
+/* 展开的模型清单：外层仍是 `.ap-row`，所以上和下各保留一条行分割线
+   （用户："两行之间的还是要有的"）；清单内部不再画线，用内嵌底色分块。 */
+.settings-subpanel-row {
+  display: block;
+}
+/* 展开的子清单（模型 / 工具）= 一块内嵌面板（整块宽行），内部不再画分割线。 */
+.settings-subpanel {
+  display: flex;
+  flex-direction: column;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--bg-neutral-fill);
+}
+.model-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40px 100px 100px;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: 6px 0;
+  font-size: var(--text-body);
+  min-width: 0;
+}
+.model-line__name {
+  min-width: 0;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.model-line__level {
+  justify-self: start;
+  padding: 1px 6px;
+  border-radius: var(--r-full);
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+  font-size: var(--text-caption);
+}
+.model-line__price {
+  text-align: right;
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.settings-info {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-2);
+}
+.settings-info__rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.settings-info__row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-width: 0;
+  /* 子行同一高度：Token 那行有输入框，别让它比另外几行高一截。 */
+  min-height: var(--control-h-md);
+}
+.settings-info__key {
+  flex: 0 0 auto;
+  min-width: 96px;
+  text-align: left;
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.settings-info__val {
+  margin-left: auto;
+  font-size: var(--text-body);
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.settings-info__row .cred-token-box {
+  margin-left: auto;
+}
+.settings-info .cred-token-box__copy:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Token 活动：一周 7 行、12 个月一排；格子随内容列宽等比缩放。 */
+.token {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.token__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.token__title {
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+.token__tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.token__tab {
+  position: relative;
+  border: none;
+  background: none;
+  padding: 2px 0 5px;
+  font: inherit;
+  font-size: var(--text-control);
+  color: var(--text-tertiary);
+  cursor: pointer;
+  transition: color var(--dur-120) ease;
+}
+.token__tab:hover {
+  color: var(--text-secondary);
+}
+/* 选中 = 蓝色 navigator（用户给的小图：蓝字 + 同宽下划线），不是黑字加粗。 */
+.token__tab--on {
+  color: var(--accent-primary);
+  font-weight: var(--font-weight-medium);
+}
+.token__tab--on::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: var(--r-full);
+  background: var(--accent-primary);
+}
+.token__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.token__grid {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+}
+.token__cell {
+  aspect-ratio: 1;
+  border-radius: var(--r-xs);
+  background: var(--bg-neutral-fill);
+  transform-origin: center;
+  transition: transform var(--dur-120) ease;
+}
+/* hover 到哪一格要看得出来：**放大一点点**（用户："干脆给选中的放大 1px 这样子"），
+   不画贴边环（那枚环跟这套方块样式不搭）。z-index 保证放大后压住邻格。 */
+.token__cell--live:hover {
+  position: relative;
+  z-index: 1;
+  transform: scale(1.18);
+}
+.token__cell--1 {
+  background: color-mix(in srgb, var(--accent-primary) 22%, var(--bg-surface));
+}
+.token__cell--2 {
+  background: color-mix(in srgb, var(--accent-primary) 48%, var(--bg-surface));
+}
+.token__cell--3 {
+  background: color-mix(in srgb, var(--accent-primary) 74%, var(--bg-surface));
+}
+.token__cell--4 {
+  background: var(--accent-primary);
+}
+.token__months {
+  display: grid;
+  gap: 4px;
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  color: var(--text-tertiary);
+}
+.token__month {
+  grid-row: 1;
+  white-space: nowrap;
+}
+.token__empty,
+.token__note {
+  margin: 0;
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  color: var(--text-tertiary);
+}
+.token__note--error {
+  color: var(--status-error);
+}
+
+/* 嵌进设置页的凭证区：整页可滚，凭证自己留一块固定高度（左右两栏仍各管各的滚动）。 */
+
+/* ─────────────────────────────────────
+   设置 → 模型 API · 端点行（OS-04）
+   左边三行（名称 / 协议·地址 / 模型数·Key），右边操作；地址太长截断，悬停看全。
+   ───────────────────────────────────── */
+.endpoint-row .ap-row__desc {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 连接编辑器（设置 → 数据接入，OS-04b）：主机 + 端口这类短字段并排；文件路径后面跟一个选择按钮。 */
+.conn-editor__pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--sp-3);
+}
+.conn-editor__pair--host {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+}
+.conn-editor__file {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.conn-editor__file > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 设置页的「块」（账户 / 模型 / 数据 / 用量，`SettingsSection`）：分块靠版式 ——
+   块标题比卡内分组标题大一档，块与块之间留足距离；块里的分组（插件卡）标题降一档。 */
+.settings-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.settings-block__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-height: var(--control-h-lg);
+  padding: 0 var(--sp-1);
+}
+.settings-block__title {
+  margin: 0;
+  font-size: var(--text-card);
+  line-height: var(--lh-card);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+.settings-block .ap-section {
+  gap: var(--sp-2);
+}
+.settings-block .ap-section-head {
+  padding: 0 var(--sp-1);
+}
+.settings-block .ap-section-title {
+  font-size: var(--text-control);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-secondary);
+}
+/* 空列表那一行本身就是「添加」（动作行配方：浅蓝底 + 强调色字）。 */
+.settings-empty-add {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  padding: var(--sp-4);
+  border: none;
+  background: none;
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    background var(--dur-120) ease,
+    color var(--dur-120) ease;
+}
+.settings-empty-add:hover {
+  background: var(--accent-soft-hover);
+  color: var(--accent-primary);
+}
+.settings-empty-add:active {
+  background: var(--bg-pressed);
+}
+.settings-empty-add:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: -2px;
+}
+
+/* 密钥退回本机文件时那一行（`SecretStorageRow`）：状态色 + 图标，不靠颜色单独表意。 */
+.secret-storage-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--text-body);
+  color: var(--status-warning);
+}
+
+/* 设置 → 用量 · 按模型的合计（最近 30 天）：名字 / tokens / 费用三列，数字等宽右对齐。 */
+.usage-model {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px 72px;
+  gap: var(--sp-3);
+}
+.usage-model__name {
+  min-width: 0;
+  font-size: var(--text-body);
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.usage-model__num {
+  text-align: right;
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.usage-model__cost {
+  color: var(--text-tertiary);
+}
+
+/* 本机资料（OS-05）：首字母头像与原先占位头像同一档字号。 */
+.info-account__avatar.profile-avatar {
+  font-size: var(--text-body);
+}

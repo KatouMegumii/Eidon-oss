@@ -1,0 +1,379 @@
+/* ─────────────────────────────
+   MODAL overlay + container
+   ───────────────────────────── */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--overlay-scrim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: var(--z-modal);
+  padding: var(--sp-4);
+  animation: modal-fade-in var(--t-fast) ease;
+}
+
+@keyframes modal-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.modal {
+  background: var(--bg-elevated);
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-2xl);
+  box-shadow: var(--shadow-lg);
+  width: 100%;
+  max-width: 440px;
+  animation: modal-slide-in var(--t-fast) ease;
+}
+
+/* Wide variant for the field-format editor (sidebar + controls need room). */
+.modal--field-format {
+  max-width: min(720px, calc(100vw - 32px));
+}
+
+/* 「确认导入」核对卡：内容是那三行摘要（名称/来源/规模），比默认宽一点读得舒服，
+   但仍是一张小核对卡——再宽就成"整页弹窗"了。 */
+.modal--import-confirm {
+  max-width: min(480px, calc(100vw - 32px));
+}
+
+@keyframes modal-slide-in {
+  from {
+    transform: translateY(-8px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--sp-4) var(--sp-5);
+  border-bottom: 1px solid var(--separator-subtle);
+}
+
+.modal__title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+
+.modal__title-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: inherit;
+}
+
+.modal__close {
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-sm);
+  color: var(--text-tertiary);
+  font-size: var(--text-caption);
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+}
+
+.modal__body {
+  padding: var(--sp-5);
+}
+
+/* ─────────────────────────────
+   MODAL FORM
+   ───────────────────────────── */
+.modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.modal-form__hint {
+  font-size: var(--text-callout);
+  color: var(--text-secondary);
+  line-height: var(--line-height-normal);
+}
+
+.modal-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+/* 一行"标签 + 说明 / 右侧开关"（导出项目这类选项） */
+.modal-form__switch-row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+}
+
+.modal-form__labels {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.modal-form__label {
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-secondary);
+}
+
+.modal-form__input {
+  height: var(--control-h-cta);
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-md);
+  font-size: var(--text-body);
+  width: 100%;
+}
+
+.modal-form__error {
+  font-size: var(--text-callout);
+  color: var(--status-error);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--error-soft);
+  border-radius: var(--r-md);
+}
+
+.modal-form__warn {
+  color: var(--status-warning);
+}
+
+/* 图表的「自定义字段」弹窗：计算方式 + 来源字段并排（两个短下拉，不各占一行） */
+.chart-calc__pair {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.chart-calc__pair > * {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 删除靠左、取消/保存靠右：一个破坏性动作不跟主行动并排 */
+.chart-calc__delete {
+  margin-right: auto;
+}
+
+.modal-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  padding-top: var(--sp-2);
+}
+
+/* ─────────────────────────────
+   CONFIRM DIALOG
+   ───────────────────────────── */
+.modal-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+
+
+
+.modal-confirm__message {
+  font-size: var(--text-body);
+  color: var(--text-primary);
+  line-height: var(--line-height-normal);
+}
+
+.modal-confirm__warning {
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+  line-height: var(--line-height-normal);
+}
+
+/* ─────────────────────────────
+   DANGER BUTTON
+   ───────────────────────────── */
+
+
+
+/* ─────────────────────────────
+   ADD-DATASET PICKER (project overview)
+   Dynamic-height modal: grows with content up to a cap, then the list
+   scrolls. Search + create button are separate rows.
+   ───────────────────────────── */
+.add-dataset-modal {
+  width: min(560px, 92vw);
+  max-width: min(560px, 92vw);
+  max-height: min(560px, 80vh);
+  display: flex;
+  flex-direction: column;
+}
+
+.add-dataset-modal .modal__body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.add-dataset-modal__search-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-shrink: 0;
+}
+
+.add-dataset-modal__search {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: var(--control-h-lg);
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-md);
+  background: var(--bg-surface-secondary);
+  flex: 1;
+  min-width: 0;
+}
+
+.add-dataset-modal__search:focus-within {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+.add-dataset-modal__search-icon {
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+
+.add-dataset-modal__search-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: var(--text-body);
+  color: var(--text-primary);
+  outline: none;
+}
+
+.add-dataset-modal__search-input::placeholder {
+  color: var(--text-placeholder);
+}
+
+.add-dataset-modal__list {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: var(--sp-1);
+}
+
+/* Self-contained icon buttons (no .btn classes, so no cascade fights) —
+   26px slot, 16px icons. */
+.add-dataset-modal__icon-btn {
+  width: var(--control-h-md);
+  height: var(--control-h-md);
+  padding: 0;
+  border: none;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-sm);
+  flex-shrink: 0;
+  cursor: pointer;
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+}
+
+.add-dataset-modal__icon-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.add-dataset-modal__icon-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.add-dataset-modal__icon-btn--add {
+  color: var(--text-secondary);
+}
+
+.add-dataset-modal__icon-btn--add:hover:not(:disabled) {
+  background: var(--accent-soft-hover);color:var(--sidebar-item-fg);
+}
+
+.add-dataset-modal__icon-btn--undo {
+  color: var(--status-success);
+}
+
+.add-dataset-modal__icon-btn--undo:hover:not(:disabled) {
+  background: var(--accent-soft-hover);color:var(--sidebar-item-fg);
+}
+
+/* Dataset preview overlay inside the reference picker. */
+.add-dataset-preview-modal {
+  width: min(760px, 92vw);
+  max-width: min(760px, 92vw);
+  display: flex;
+  flex-direction: column;
+}
+
+.add-dataset-preview-modal__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.add-dataset-preview-modal__box {
+  width: 100%;
+  height: 420px;
+  max-height: 60vh;
+  overflow: auto;
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-lg);
+}
+
+/* 预览头部（标题 + 控件）固定在预览区顶部 */
+.add-dataset-preview-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: 6px var(--sp-3);
+  border-bottom: 1px solid var(--separator-subtle);
+  position: sticky;
+  top: 0;
+  background: var(--bg-surface);
+  z-index: 5;
+  flex-shrink: 0;
+}
+
+/* The preview table's own scroll wrapper is capped at 320px; inside this
+   fixed-height box we let it fill the whole box so the table area reaches
+   the bottom (no dead gap) and only the box scrolls. */
+.add-dataset-preview-modal__box .data-preview-scroll {
+  max-height: none;
+  height: 100%;
+  border: none;
+  border-radius: 0;
+}

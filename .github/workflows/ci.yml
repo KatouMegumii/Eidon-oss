@@ -1,0 +1,85 @@
+# 前端门禁（Eidon）：每次 push / PR 跑与本地同一套
+#
+# 只跑前端（type-check / lint / format / unit / build / size / e2e，外加一遍公开版构建）。Rust 侧仍是本地
+# `cargo check && cargo clippy && cargo test`，发布由 build.yml 在 tag 上做。
+#
+# 为什么单独一条：在 2026-10-23 之前，仓库只有打 tag 才构建，1,844 条用例和
+# 17 个样式守卫全靠本地自觉——格式漂移到 199 个文件也一直没人发现。
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+        with:
+          # 与本地一致（pnpm-lock.yaml lockfileVersion 9.0）
+          version: 11.18.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # 先跑最快、最容易修的，失败信息也更直接
+      - name: Type-check
+        run: pnpm type-check
+
+      - name: Lint
+        run: pnpm lint
+
+      # 值守卫（颜色 / 阴影 / 字体 / 交互时长 / 子产品圆角字号）—— 规则在 stylelint.config.mjs，
+      # 与 `src/styles/stylelintGate.test.ts` 跑的是同一份配置。
+      - name: Style values
+        run: pnpm lint:css
+
+      # 依赖图（层间方向 / 运行时环 / 产品边界 / IPC import）—— 规则在 .dependency-cruiser.cjs
+      - name: Architecture
+        run: pnpm arch
+
+      - name: Format
+        run: pnpm format:check
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
+
+      # ④ 的两条出口必须在这里跑，否则"只在本机成立"——本地门禁不进 CI，
+      # 三个月后一定衰减（2026-10-29 复核时发现的缺口）。
+      - name: Size budget
+        run: pnpm size
+
+      # 本机用系统 Chrome（不下载）；CI 没有 Chrome，装 Playwright 自带的 chromium。
+      # 配置里 `channel` 在 CI 下为 undefined，正好回落到这个 chromium。
+      - name: Install Playwright chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: E2E smoke
+        run: pnpm e2e
+
+      # 公开版（OS-05）：设了 EIDON_PUBLIC=1 时 `@eidon/connectors` 指空注册
+      # （`connectors.config.ts`），内部连接器的测试也不跑 —— 等于导出后的公开仓库。
+      # 放在最后：它会覆盖 dist/。首屏预算两种构建都要过。
+      - name: Public build (no internal connectors)
+        run: pnpm type-check && pnpm test && pnpm build && pnpm size
+        env:
+          EIDON_PUBLIC: "1"

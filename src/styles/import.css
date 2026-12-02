@@ -1,0 +1,965 @@
+
+
+/* ── Import jobs panel ───────────────────────────────────────────────────── */
+
+.import-panel {
+  margin-top: var(--sp-4);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-md);
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+
+.import-panel__empty {
+  padding: var(--sp-4);
+  font-size: var(--text-body);
+  color: var(--text-tertiary);
+  text-align: center;
+}
+
+/* ── Button variants ─────────────────────────────────────────────────────── */
+
+/* ── Dataset table action column ─────────────────────────────────────────── */
+
+/* ── File import dialog ──────────────────────────────────────────────────── */
+
+.modal--wide {
+  width: min(1080px, 96vw);
+  max-width: min(1080px, 96vw);
+  max-height: min(680px, 88vh);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Larger modal for the dataset lineage (usage) graph. */
+.modal--lineage {
+  width: min(1080px, 96vw);
+  max-width: min(1080px, 96vw);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Unified create-dataset wizard (Step 4) ─────────────────────────────── */
+
+.wizard__steps {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--separator-subtle);
+  flex-shrink: 0;
+}
+
+.wizard__step {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+}
+
+.wizard__step--active {
+  color: var(--text-primary);
+  font-weight: var(--font-weight-medium);
+}
+
+.wizard__step--done {
+  color: var(--accent-primary);
+}
+
+.wizard__step:not(:last-child)::after {
+  content: '→';
+  margin-left: var(--sp-2);
+  color: var(--text-tertiary);
+}
+
+.wizard__step-num {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--r-full);
+  background: var(--bg-surface);
+  border: 1px solid var(--separator-default);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-caption);
+  font-weight: var(--font-weight-semibold);
+}
+
+.wizard__step--active .wizard__step-num {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: var(--text-on-accent);
+}
+
+.wizard__step--done .wizard__step-num {
+  background: var(--accent-soft);
+  border-color: transparent;
+  color: var(--accent-primary);
+}
+
+.wizard__summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-4);
+}
+
+.wizard__summary-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.wizard__summary-label {
+  width: 96px;
+  flex-shrink: 0;
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+}
+
+.wizard__summary-value {
+  font-size: var(--text-body);
+  color: var(--text-primary);
+}
+
+/* 一行里罗列好几条（核对卡上的「来源」：复合数据集有多份来源）——与
+   .wizard__summary-value 同号字色，只是换行排列，不要项目符号。 */
+.wizard__summary-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+  font-size: var(--text-body);
+  color: var(--text-primary);
+  line-height: var(--line-height-normal);
+  /* 长数据集名/路径要能断，但不能把 `报表 · 【华东区】…` 这种带空格的句子
+     在还能按空格折行的地方硬拆（那是 break-all 的毛病）。 */
+  overflow-wrap: anywhere;
+}
+
+.wizard__done-actions {
+  display: flex;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+  justify-content: center;
+}
+
+.file-import-dialog {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  --import-head-h: calc(var(--sp-2) * 2 + 28px + 1px);
+  /* 第二行：查询导入左树是「搜索文件」、右侧是「引擎/环境」工具栏，同样必须等高
+     （之前 31px vs 37px，差了 6px，分隔线看着就是没齐）。 */
+  --import-subhead-h: calc(var(--sp-1) * 2 + 28px + 1px);
+}
+
+.file-import-dialog__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--sp-4);
+}
+
+.file-import-dialog__body--center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-4);
+  text-align: center;
+}
+
+.file-import-dialog__drop-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  padding: var(--sp-8);
+  margin-bottom: var(--sp-3);
+  border: 2px dashed var(--separator-default);
+  border-radius: var(--r-md);
+}
+
+/* File-info card shown after picking a file — Finder / Numbers style:
+   type icon + name + size / modified / sheet summary + change button. */
+.file-info {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  margin-bottom: var(--sp-3);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-md);
+  background: var(--bg-surface);
+}
+
+.file-info__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--accent-primary) 10%, transparent);
+  color: var(--accent-primary);
+  flex-shrink: 0;
+}
+
+.file-info__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.file-info__name {
+  font-size: var(--text-card);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-info__meta {
+  font-size: var(--text-caption);
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-import-dialog__icon {
+  color: var(--text-tertiary);
+}
+
+.file-import-dialog__hint {
+  font-size: var(--text-body);
+  color: var(--text-tertiary);
+  margin: 0;
+}
+
+.file-import-dialog__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+}
+
+.file-import-dialog__filename {
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+}
+
+.file-import-dialog__rowcount {
+  color: var(--text-tertiary);
+  font-size: var(--text-caption);
+}
+
+.file-import-dialog__rowcount--warn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: 24px;
+  padding: 0 var(--sp-2);
+  border: 1px solid color-mix(in srgb, var(--status-warning) 35%, transparent);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--status-warning) 10%, transparent);
+  color: var(--status-warning);
+  font-size: var(--text-callout);
+  cursor: pointer;
+  transition: background var(--t-fast);
+}
+
+.file-import-dialog__rowcount--warn:hover {
+  background: color-mix(in srgb, var(--status-warning) 16%, transparent);
+}
+
+.file-import-dialog__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  border-top: 1px solid var(--separator-default);
+  flex-shrink: 0;
+}
+
+.file-import-dialog__done-icon {
+  color: var(--status-success);
+}
+
+.file-import-dialog__error-msg {
+  font-size: var(--text-body);
+  color: var(--status-error);
+  max-width: 480px;
+  word-break: break-word;
+}
+
+.data-preview-table {
+  /* 表头契约变量（tables.css 统一消费）：本族 = default */
+  --table-th-pad: var(--sp-2) var(--sp-3);
+  --table-th-bg: var(--bg-elevated);
+  --table-th-border: 1px solid var(--separator-default);
+  --table-th-font: var(--text-caption);
+  --table-th-weight: var(--font-weight-semibold);
+  --table-th-color: var(--text-primary);
+  --table-th-position: sticky;
+  --table-th-top: 0;
+
+  border-collapse: collapse;
+  font-size: var(--text-caption);
+  white-space: nowrap;
+  width: 100%;
+}
+
+.data-preview-table th {
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--separator-default);
+  text-align: left;
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  position: sticky;
+  top: 0;
+}
+
+.data-preview-table td {
+  padding: var(--sp-2) var(--sp-3);
+  border-bottom: 1px solid var(--separator-default);
+  color: var(--text-secondary);
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.data-preview-table tr:last-child td {
+  border-bottom: none;
+}
+
+.data-preview-table__null {
+  color: var(--text-tertiary);
+}
+
+/* Wrapped text cells override the single-line ellipsis default. */
+.data-preview-table__wrap {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  word-break: break-word;
+  line-height: 1.45;
+}
+
+/* Ancestor prefix bumps specificity so these also override the header's
+   `text-align: left` (`.data-preview-table th`). */
+.data-preview-table .data-preview-table__align-left {
+  text-align: left;
+}
+
+.data-preview-table .data-preview-table__align-center {
+  text-align: center;
+}
+
+.data-preview-table .data-preview-table__align-right {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 垂直对齐（表格 td；默认居中，显式 top/center/bottom 覆盖） */
+.data-preview-table td.data-preview-table__valign-top {
+  vertical-align: top;
+}
+.data-preview-table td.data-preview-table__valign-center {
+  vertical-align: middle;
+}
+.data-preview-table td.data-preview-table__valign-bottom {
+  vertical-align: bottom;
+}
+
+.preview-empty {
+  font-size: var(--text-body);
+  color: var(--text-tertiary);
+  padding: var(--sp-4);
+  text-align: center;
+}
+
+/* ── Preview panel (post-import data view) ───────────────────────────────── */
+
+/* ── Global task center (Step 5) ────────────────────────────────────────── */
+
+.task-center {
+  border-color: var(--separator-default);
+}
+
+/* 计数气泡：本体走共享 `.badge`（size=xs / tone=solid），这里只剩位置与字重 */
+.task-center__badge {
+  margin-left: 4px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.task-center__group-label {
+  padding: var(--sp-2) var(--sp-4);
+  font-size: var(--text-caption);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: var(--bg-surface);
+}
+
+/* Empty-state hint for the task center when there are only pre-session
+   ("更早的历史") jobs — a light, centered note instead of a lone heading. */
+.task-center__hint {
+  padding: var(--sp-4);
+  font-size: var(--text-body);
+  color: var(--text-tertiary);
+  text-align: center;
+}
+
+/* ── Global toast notifications (bottom-right) ─────────────────────────── */
+
+.toast-viewport {
+  position: fixed;
+  right: var(--sp-5);
+  bottom: var(--sp-5);
+  z-index: var(--z-toast);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  max-width: 360px;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  background: var(--bg-elevated);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-lg);
+  padding: var(--sp-3) var(--sp-4);
+  pointer-events: auto;
+  animation: toast-in var(--t-fast) ease;
+}
+
+@keyframes toast-in {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.toast--success .toast__icon {
+  color: var(--status-success);
+}
+
+.toast--error .toast__icon {
+  color: var(--status-error);
+}
+
+.toast__icon {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.toast__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.toast__title {
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+}
+
+.toast__message {
+  font-size: var(--text-caption);
+  color: var(--text-secondary);
+  margin-top: 2px;
+  word-break: break-word;
+}
+
+.toast__action {
+  margin-top: var(--sp-1);
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-size: var(--text-caption);
+  font-weight: var(--font-weight-medium);
+  color: var(--accent-primary);
+  cursor: pointer;
+}
+
+.toast__action:hover {
+  text-decoration: underline;
+}
+
+.toast__close {
+  flex-shrink: 0;
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+}
+
+.toast__close:hover {
+  background: var(--accent-soft-hover);
+  color: var(--text-primary);
+}
+
+.wizard__split {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(400px, 2fr);
+  gap: var(--sp-4);
+  min-height: 0;
+  flex: 1;
+}
+
+.wizard__split-col {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.wizard__box {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-lg);
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+
+.wizard__box-title {
+  flex-shrink: 0;
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--text-callout);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--separator-subtle);
+  background: var(--bg-surface-secondary);
+}
+
+.wizard__config {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+/* ─────────────────────────────
+   SOURCE PICKER (empty-state modal)
+   ───────────────────────────── */
+.modal--source-picker {
+  max-width: 480px;
+}
+
+/* 单元格（Data Wrangler 对齐）：
+   hover 浅灰；选中单元格所在行整行浅灰（row-selected #f3f2f1）；
+   选中的单元格用蓝色框（outline）高亮，非蓝底。 */
+.cell:hover {
+  background: var(--bg-neutral-fill);
+}
+
+.cell--row-sel,
+.cell--row-sel:hover {
+  background: var(--accent-soft-hover);
+}
+
+.cell--selected,
+.cell--selected:hover {
+  background: var(--accent-soft-hover);
+  outline: 2px solid var(--accent-primary);
+  outline-offset: -2px;
+  z-index: 1;
+  position: relative;
+}
+
+/* 复制反馈（rdg-cell-copied）：短暂蓝紫高亮 */
+.cell--copied {
+  background: var(--accent-soft);
+  animation: cell-copied-flash 0.9s ease-out;
+}
+
+@keyframes cell-copied-flash {
+  from {
+    background: var(--accent-soft-active);
+  }
+  to {
+    background: var(--accent-soft);
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.cell {
+  height: 27px;
+  line-height: 19px;
+  padding: 0 8px;
+  font-size: var(--text-caption);
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--separator-subtle);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.cell--num {
+  text-align: right;
+}
+
+.cell--center {
+  text-align: center;
+}
+
+.cell--null {
+  color: var(--text-tertiary);
+  font-style: italic;
+}
+
+/* 自动换行（display_wrap）：列宽不变，单元格内换行、行高随内容增高（仅该列应用） */
+.cell.data-preview-table__wrap {
+  white-space: normal;
+  height: auto;
+  min-height: 27px;
+  overflow: visible;
+  text-overflow: clip;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+/* 垂直对齐（一体列 .cell）：默认顶部（块级，内容在顶）。居中/底部用 flex 纵排 +
+   justify-content，配合 align-items:stretch 让水平 text-align 仍生效。 */
+.cell.data-preview-table__valign-center,
+.cell.data-preview-table__valign-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.cell.data-preview-table__valign-center {
+  justify-content: center;
+}
+.cell.data-preview-table__valign-bottom {
+  justify-content: flex-end;
+}
+
+@keyframes preview-loading-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ── Query import (two-column: SQL IDE + result preview) ──────────────────── */
+
+/* 弹窗四边各预留 30px(随窗口大小保持 30px 不变,不随窗口缩放)。 */
+/* 查询导入 / 复合数据集这类"工作区式"导入弹窗要近乎整屏。
+   两条选择器是**同一件事的两半**：
+   - `.modal--wizard` 由页面显式挂上——弹窗内容还没渲染出来（懒加载）时 `:has()` 匹配不到，
+     那一瞬间弹窗会退回 `.modal--wide` 的 1080×680，先看见一个空的灰条、然后再"跳"成全屏；
+   - `:has()` 兜底，防止有人漏挂类。 */
+.modal--wizard,
+.modal:has(.query-import),
+.modal:has(.composite-import) {
+  position: fixed;
+  inset: 30px;
+  width: auto;
+  max-width: none;
+  height: auto;
+  max-height: none;
+}
+
+/* 查找悬浮窗按钮统一 22×22。Eidon 全局 `* { box-sizing:border-box }` 会把 Monaco 的
+   .button（16 + padding3×2 = 22 的 content-box 设计）压成 16×16，导致 ↑↓× 比 ≡ 选区按钮
+   （22×22）小一圈、hover 圆角底不一样大。这里显式把 find/replace 动作区的按钮都统一到 22×22。 */
+/* ── 输入法（IME）组合期：让"原生输入区"彻底隐形 ──────────────────────────
+   Monaco 的设计是：组合一开始就把那个隐藏的 <textarea> 变成**可见的有色方块**
+   （`.inputarea.ime-input`：z-index 10 + 主题背景色 + 前景色），用它盖住编辑器自己画的
+   那份组合文本，改成由浏览器画原生的、带下划线的组合字。在 Chrome 里这是"一层盖一层"，
+   但在 macOS 的 WKWebView（Tauri 用的就是它）里原生组合字是另外一层，盖不住 ——
+   于是拼音/组合字被画两遍，用户看到的就是"重影"。
+   （实测：组合期原生输入区 bg=rgb(30,30,30)、color=rgb(212,212,212)、z=10，宽 402px，
+   同一条线上的编辑器文字也在画同样的内容。）
+   这里改成反过来：**原生那层全透明**，只让 Monaco 画。组合文本本来就已经在 model 里
+   （实测"组合期 model 含拼音字母"），所以用户照样看得见自己在打什么。 */
+.monaco-editor .inputarea.ime-input {
+  background-color: transparent !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  caret-color: transparent !important;
+}
+
+.monaco-editor .find-widget .find-actions .button,
+.monaco-editor .find-widget .replace-actions .button,
+.monaco-editor .find-widget .codicon-find-selection {
+  width: 22px !important;
+  height: 22px !important;
+  box-sizing: border-box !important;
+}
+
+/* 关闭按钮已移入 .find-actions，.find-part/.replace-part 右侧原本给绝对定位关闭按钮
+   预留的 25px 空白不再需要，收窄到 4px，消除悬浮框右侧 ~30px 的留白。 */
+.monaco-editor .find-widget > .find-part,
+.monaco-editor .find-widget > .replace-part {
+  margin: 3px 4px 0 17px !important;
+}
+
+/* 导入向导里「左树头部 / 右侧第一行」的统一高度：两侧各画一条 border-bottom，
+   高度不一致就会出现两条错位的分隔线（之前报表导入左右差了 2px）。
+   高度 = 上下 padding(8×2) + 控件高(28) + 下边框(1) = 45px，两侧算得一样。
+   注意**不要**给工具条加 overflow：筛选候选值弹层是绝对定位的，会被裁掉。 */
+
+/* 配置页那张预览表：查询导入 / 复合数据集**几个配置页共用同一组规则**
+   （第三个选择器是复合配置页的 `.cwork__preview-table`）——斑马纹、发丝线、
+   28px 吸附表头、值原样左对齐。用户的要求就是"格式统一掉"，所以这里宁可在一条规则上
+   挂三个选择器，也不给复合再写一份像样的表（复制出来的样式迟早会漂）。 */
+.query-import__table-wrap,
+.cwork__preview-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--bg-surface);
+}
+
+.query-import__table,
+.cwork__preview-table {
+  /* 表头契约变量（tables.css 统一消费）：本族 = compact */
+  --table-th-pad: var(--sp-1) var(--sp-2);
+  --table-th-bg: var(--bg-surface-secondary);
+  --table-th-border: 1px solid var(--separator-subtle);
+  --table-th-font: var(--text-body);
+  --table-th-weight: var(--font-weight-semibold);
+  --table-th-color: var(--text-primary);
+  --table-th-h: 28px;
+  --table-th-lh: 20px;
+  --table-th-position: sticky;
+  --table-th-top: calc(var(--hdr-row, 0) * var(--table-header-row-h));
+  --table-th-z: 1;
+
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--text-body);
+}
+.query-import__table th,
+.query-import__table td,
+.cwork__preview-table th,
+.cwork__preview-table td {
+  text-align: left;
+  padding: var(--sp-1) var(--sp-2);
+  white-space: nowrap;
+}
+/* 表头行可以有多层（报表的分组导出），每行都要各自吸附在上一行的下沿：
+   行高固定为 --table-header-row-h，组件按行序下发 --hdr-row（0,1,2…）。
+   若所有行都 top:0，滚动时第 2 行会盖住第 1 行、分组名直接消失。 */
+.query-import__table th,
+.cwork__preview-table th {
+  --table-header-row-h: 28px;
+  position: sticky;
+  top: calc(var(--hdr-row, 0) * var(--table-header-row-h));
+  height: var(--table-header-row-h);
+  line-height: 20px;
+  background: var(--bg-surface-secondary);
+  border-right: 1px solid var(--separator-subtle);
+  border-bottom: 1px solid var(--separator-subtle);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  z-index: 1;
+}
+.query-import__table th:last-child,
+.cwork__preview-table th:last-child {
+  border-right: none;
+}
+.query-import__table tbody tr:nth-child(odd),
+.cwork__preview-table tbody tr:nth-child(odd) {
+  background: var(--bg-surface);
+}
+.query-import__table tbody tr:nth-child(even),
+.cwork__preview-table tbody tr:nth-child(even) {
+  background: var(--bg-surface-secondary);
+}
+
+@keyframes sqlw-tab-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  15% {
+    transform: translateX(-5px);
+  }
+  30% {
+    transform: translateX(5px);
+  }
+  45% {
+    transform: translateX(-4px);
+  }
+  60% {
+    transform: translateX(4px);
+  }
+  75% {
+    transform: translateX(-2px);
+  }
+  90% {
+    transform: translateX(2px);
+  }
+}
+
+/* ── 校验问题 / 失败提示（复合数据集的 SQL 面板在用；原来在 analysis.css） ── */
+.aerror {
+  margin: 0;
+  padding: var(--sp-3);
+  font-size: var(--text-body);
+  color: var(--status-error);
+}
+
+.aissues {
+  margin: var(--sp-3);
+  padding: var(--sp-3);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-md);
+  background: var(--bg-surface-secondary);
+}
+
+.aissues__title {
+  margin-bottom: var(--sp-2);
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+
+.aissues ul {
+  margin: 0;
+  padding-left: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+}
+
+.aissues code {
+  margin-right: var(--sp-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+}
+
+/* ─────────────────────────────────
+   Query import step 1 — files + editor in ONE rounded rect (vertical line), tabs →
+   toolbar → editor (horizontal lines); preview as a separate rounded rect.
+   ───────────────────────────────── */
+.query-import__content,
+.composite-import__content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  /* 工作区贴齐弹窗边界：布局容器不再留白（内容各自的内边距照旧）。 */
+  padding: 0;
+  overflow: hidden;
+}
+
+/* ─────────────────────────────────
+   Create-dataset wizard — 3 rows: step header + prominent close | content | footer
+   ───────────────────────────────── */
+.wizard__header {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--separator-subtle);
+  flex-shrink: 0;
+}
+.wizard__head-title {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: var(--text-card);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+.wizard__header .wizard__steps {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border-bottom: none;
+  background: none;
+}
+.wizard__header .wizard__steps .wizard__step {
+  white-space: nowrap;
+}
+/* 关闭：浅红底 + 红叉，更醒目 */
+.wizard__close {
+  width: var(--control-h-lg);
+  height: var(--control-h-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--r-sm);
+  background: var(--error-soft);
+  color: var(--status-error);
+  font-size: var(--text-card);
+  cursor: pointer;
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+  flex-shrink: 0;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.wizard__close:hover {
+  background: var(--error-soft-active);
+}
+
+/* ── 选中态在 hover 时保持不变 ────────────────────────────────────────
+   用户 2026-10-21：选中了就不该再退化成 hover 态（灰底）。
+   `:hover` 挂在**带选中态的那一段**上（`.active .icon` 这类后代规则不会被误挂到后代）。
+   放在文件末尾，保证压过同权重的 `:hover` 灰底。
+   ─────────────────────────────────────────────────────────────── */
+.wizard__step--active:hover .wizard__step-num {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: var(--text-on-accent);
+}

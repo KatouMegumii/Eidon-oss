@@ -1,0 +1,55 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+src-tauri/target/
+# 沙箱/CI 里给 cargo 用的独立 CARGO_HOME（本机不需要，见 scripts/clean-rust-target.sh 的说明）
+.cargo-home/
+*.tsbuildinfo
+vite.config.js
+vite.config.d.ts
+
+# Environment secrets
+# ⚠️ 原来只忽略 `.env.local` / `.env.*.local` —— 但 Vite 会**依次加载** `.env`、`.env.local`、
+# `.env.[mode]`、`.env.[mode].local`，所以裸 `.env` 与 `.env.production` 这些**一直是没被忽略的**：
+# 谁按 `.env.example` 的说法建一个 `.env`，密钥就会被提交（密钥规则见 docs/ENGINEERING.md §3）。
+# 除了示例文件本身，其余 `.env*` 一律忽略。
+.env
+.env.*
+!.env.example
+
+# Editor
+.vscode/
+.idea/
+*.swp
+
+# Agent / tooling 的本地设置（`settings.local.json` 按约定就是"本机"的，不进仓库）。
+# 注意：本机是**靠全局** gitignore（`~/.config/git/ignore`）挡住的 —— 换台机器 clone
+# 就会冒出来变成 untracked，所以在仓库里也写一条（2026-10-14 审计发现）。
+.claude/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Design reference scratch (not source)
+viz/
+
+# Import test data (not source)
+testdata/
+icon-draft/
+
+# Session upload scratch (agent harness)
+.dsh-uploads/
+
+# Tauri CLI 生成的 capability / ACL schema（**不是源码**）。
+# 证据（2026-10-14 实测）：删掉整个目录后 `cargo check`（会跑 tauri-build 的 build script）
+# 会把它重新生成出来，且与提交的版本**逐字节一致**；`windows-schema.json` 在 macOS 上不生成，
+# 是平台相关产物（2026-07-31 被早期提交带进来的）。
+src-tauri/gen/schemas/
+
+# Playwright 运行产物（.last-run.json 曾误入库；运行一次就变，不该提交）
+test-results/
+playwright-report/

@@ -1,0 +1,479 @@
+/* Eidon 规范控件：自定义下拉（替代浏览器默认 <select>） */
+
+.sel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  padding: 0 var(--sp-2) 0 var(--sp-3);
+  font-size: var(--text-control);
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-md);
+  text-align: left;
+}
+
+.sel--sm {
+  height: var(--control-h-sm);
+}
+
+.sel--md {
+  height: var(--control-h-md);
+}
+
+/* 面板档（`variant="panel"`）：画布检查器 / 工具弹层里的下拉，与 `Input.module.css` 的
+   `.field-input--panel` 同一身。值原样搬自 `.dash .field-select`（以前从岛里盖上来）。
+   30px 不在 24/28/32/36 的阶梯上：是画布原设计的行高，写成 `min-height` 是为了压过
+   `.sel--md` 的 28px；要不要并到 28 / 32 是视觉决定，不在这次搬家里做。
+   竖向内边距为 0：触发器是定高的 inline-flex，竖向 padding 不影响居中。 */
+/* **图标触发器**（2026-11-10）：只做**几何与 reset** —— 吃掉 `.sel` 自己的白底 / 边框 / 内边距，
+   其余（尺寸 / 字色 / hover / 展开态）**全部交给落点自己的图标按钮规则**：画布那边传
+   `className="icon-button"`，于是它就是一枚标准图标按钮（30 见方、hover 灰底、点亮用 `.active`）。
+   这里**不许再写一套 hover** —— 用户 2026-11-11 指着它说"这个按钮 hover 的样式怎么是自己造的？
+   没按规范来"（当时这里写了 `--accent-soft` + 强调色，跟旁边那枚锁的灰底对不上）。 */
+.sel--icon {
+  /* 尺寸与同一行里那些图标按钮一致（`--control-h-md` 见方、`--r-sm`）：
+     原来写 `--control-h-sm`（24），比旁边 30 的锁小一号（用户 2026-11-11："间隔、大小跟旁边
+     那个锁的按钮不协调"）。边框**去掉**而不是染色 —— `.sel` 那条 1px 会把 30 撑成 32。 */
+  width: var(--control-h-md);
+  min-width: var(--control-h-md);
+  height: var(--control-h-md);
+  padding: 0;
+  justify-content: center;
+  background: none;
+  border: 0;
+  border-radius: var(--r-sm);
+}
+
+/* 展开时点亮 = `--accent-soft` + 强调色（与 `.icon-button.active` 同一对 token）。
+   这一条**只能留在原语里**：`[aria-expanded]` 是 Select 自己的状态，岛里写 `.dash .sel…` 会被
+   `workbenchControls` / `productBoundary` 那几条守卫挡下来（状态归原语）。
+   收起时的 hover **不在这里造** —— 落点自己的图标按钮给（画布那枚传 `className="icon-button"`，
+   hover 就是 `.icon-button:hover` 的中性灰，用户 2026-11-11："这个按钮 hover 的样式怎么是自己造的？"）。 */
+.sel--icon[aria-expanded='true'] {
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+}
+
+.sel--panel {
+  width: 100%;
+  min-height: 30px;
+  padding: 0 var(--sp-2);
+  font-size: var(--text-caption);
+  border-radius: var(--r-sm);
+}
+
+/* 字段面板档（`variant="panel-lg"`）：32px / 13px。图表右栏「数据源」那一枚用 ——
+   它下面是 30 高的字段 chip（12px 字），下拉按 11px 会比 chip 还小一号，整块字阶倒过来。
+   行首图标（`leadingIcon`）住在值前面，颜色与尺寸归调用方（岛里给 14px）。 */
+.sel--panel-lg {
+  width: 100%;
+  min-height: var(--control-h-lg);
+  padding: 0 var(--sp-2) 0 var(--sp-3);
+  font-size: var(--text-control);
+  border-radius: var(--r-sm);
+}
+
+.sel.sel--panel-lg:focus {
+  border-color: var(--accent-soft-active);
+}
+
+.sel--panel-lg:disabled {
+  color: var(--text-tertiary);
+  background: var(--bg-surface-secondary);
+  border-color: var(--separator-default);
+}
+
+.sel__leading {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  color: var(--text-tertiary);
+}
+
+/* 键盘焦点时不吃 hover：`:hover:not(:disabled)` 是 (0,3,0)，压过下面的 `:focus-visible` (0,2,0)，
+   鼠标停在已聚焦的下拉上焦点边框就变回灰（style:diff 强制伪类时看到的）。`:not(a, b)` 取最大一项，特异性不变 */
+.sel:hover:not(:disabled, :focus-visible) {
+  border-color: var(--separator-strong);
+}
+
+.sel:active:not(:disabled) {
+  background: var(--bg-pressed);
+}
+
+.sel:focus-visible {
+  outline: none;
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.sel:disabled {
+  color: var(--text-disabled);
+  border-color: var(--separator-subtle);
+}
+
+/* 面板档的焦点 / 禁用：比上面通用档淡一级。焦点写成 `.sel.sel--panel` (0,3,0) 并排在 hover 后面，
+   于是"聚焦 + 鼠标停着"时仍是焦点边框（与 `.sel:hover:not(…, :focus-visible)` 同特异性，后者先写）。 */
+.sel.sel--panel:focus {
+  border-color: var(--accent-soft-active);
+}
+
+.sel--panel:disabled {
+  color: var(--text-tertiary);
+  background: var(--bg-surface-secondary);
+  border-color: var(--separator-default);
+}
+
+.sel__value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sel__value--empty {
+  color: var(--text-placeholder);
+}
+
+.sel__hint {
+  flex-shrink: 0;
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+}
+
+.sel__caret {
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+}
+
+/* ── 浮层：Level 2（10px 圆角 + 阴影）。定位与层级在外面的 Positioner 上（`AnchoredLayer`） ── */
+.sel__pop {
+  display: flex;
+  flex-direction: column;
+  /* **宽度随内容**：选项文字是 `flex:1 + min-width:0 + 省略号`，所以只要不给浮层一个"由内容算出的
+     宽度"，它就会退化成"和触发器一样宽"——88px 的操作符下拉里，「大于或等于」就被截成「大于…」
+     （用户截图）。上界由行内的 `max-width`（容器边界）兜住，真放不下时才省略。 */
+  width: max-content;
+  max-height: 280px;
+  padding: var(--sp-1);
+  background: var(--bg-surface);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-md);
+}
+
+/* 浮层里的每一行（搜索框 / 选项）都**不许被压缩**：弹层是"定高的 flex 列 + 列表自己滚"，
+   但 flex 子项默认 `flex-shrink: 1`——行数一多，浏览器不是让列表滚动，而是把所有行一起压扁：
+   实测 12 行时 24px 的行变成 18px、搜索框也从 24px 变 18px（用户报的就是这个"还是 18px"，
+   而且行数少的时候量不出来，正好躲过了骨架探针）。`flex: 0 0 auto` = 高度不被压缩，
+   内容超出就交给 `.sel__list` 的 `overflow-y: auto` 滚动。 */
+.sel__search {
+  flex: 0 0 auto;
+  height: var(--control-h-md);
+  margin: 0 0 var(--sp-1);
+  padding: 0 var(--sp-2);
+  font-size: var(--text-control);
+  color: var(--text-primary);
+  background: var(--bg-surface-secondary);
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-sm);
+}
+
+.sel__search:focus-visible {
+  outline: none;
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.sel__list {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  /* 2px：与模型菜单同一口径 —— 只留 1px 时，选中项（蓝底）与相邻 hover 底几乎贴死。 */
+  gap: 2px;
+  overflow-y: auto;
+  min-height: 0;
+  /* **别预留滚动条槽**（`scrollbar-gutter: auto`）：短列表（尺寸预设、两三个筛选项……）根本不滚，
+     预留的那 5–15px 会变成每行右边**一条空列**（用户 2026-11-10："右侧有一列空的，找到根因修掉"）。
+     长列表真要滚时，`measureContent()` 那 16px 的余量已经把宽度备出来了，文字不会被挤成省略号。 */
+  scrollbar-gutter: auto;
+}
+
+.sel__opt {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: var(--sp-2);
+  height: var(--control-h-md);
+  padding: 0 var(--sp-2);
+  font-size: var(--text-control);
+  /* 菜单行是控件档 13/20（DSH 的 `._item_4ub78`），不是正文的 14 */
+  line-height: var(--lh-control);
+  color: var(--text-secondary);
+  background: transparent;
+  border: none;
+  border-radius: var(--r-sm);
+  text-align: left;
+}
+
+/* 悬停与键盘高亮同一套视觉：只有浅底，不加边框/加粗（规范：单一强调色） */
+/* 选项之间的分隔线（`SelectOption.dividerBefore`）：列表是 `gap: 1px` 的纵向 flex，
+   所以它自己是 1px 高，再上下各留 4px 呼吸。 */
+.sel__sep {
+  flex: 0 0 auto;
+  height: 1px;
+  margin: var(--sp-1) 0;
+  background: var(--separator-subtle);
+}
+
+.sel__opt--active {
+  /* 菜单行有选中态（`--selected`）→ hover 灰底、不改字色 */
+  background: var(--row-hover);
+}
+
+.sel__opt--selected {
+  /* 选中 = 蓝底蓝字 */
+  background: var(--accent-soft);
+  color: var(--sidebar-item-fg);
+}
+
+/* 选项行 hover = 灰底；选中 = 蓝底（选中不被 hover 吃掉）；动作行（--add）走蓝底 */
+.sel__opt:hover:not(:disabled):not(.sel__opt--selected):not(.sel__opt--add) {
+  background: var(--row-hover);
+}
+
+.sel__opt--selected:hover {
+  background: var(--accent-soft);
+  color: var(--sidebar-item-fg);
+}
+
+.sel__opt:disabled {
+  color: var(--text-disabled);
+}
+
+/* ── 菜单行的共享修饰（2026-10-22 菜单收口）───────────────────────────────
+   picker（模型 / 项目 / 自主档位）与单选下拉共用 `.sel__opt` 这一套行，
+   差别只有下面三小块，都是**修饰**而不是另写一套行。 */
+/* picker 面板里的列表：文字用主色（DSH 的菜单项是 `color: inherit`）、与面板 padding 叠一点呼吸 */
+.sel__list--menu {
+  padding: 2px 0 var(--sp-1);
+}
+
+.sel__list--menu .sel__opt {
+  color: var(--text-primary);
+}
+
+/* 列表基准色（2 个类）不能压过选中行（原规则只有 1 个类）：
+   两者同权重，必须写在其后；否则浅蓝底 + 蓝勾，字却是主文字灰。 */
+.sel__list--menu .sel__opt--selected {
+  color: var(--sidebar-item-fg);
+}
+
+/* 行首图标（项目那枚文件夹） */
+.sel__opt-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  color: inherit;
+}
+
+/* 行尾的"当前值"勾（只有 picker 画） */
+.sel__opt-check {
+  flex: none;
+  color: var(--accent-primary);
+}
+
+/* 动作行（「新建项目…」那类）：比选项弱一档，hover 才回到主色 */
+.sel__opt--add,
+.sel__list--menu .sel__opt--add {
+  color: var(--text-secondary);
+}
+
+.sel__opt--add:hover,
+.sel__list--menu .sel__opt--add:hover {
+  /* 动作行（没有选中态）→ 蓝底蓝字，跟 `.iconbtn:hover` 同一配方 */
+  background: var(--accent-soft-hover);
+  color: var(--accent-primary);
+}
+
+/* 选项左边那枚勾：**只给复选列表用**（`CompositeSourcePicker` 那种"点一下加入/移除"的列表，
+   勾就是它的选中态）。单选的 `Select` 不画勾——当前值已经在控件上写着了，
+   见 `Select.tsx` 顶部那条规矩。 */
+.sel__check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  flex-shrink: 0;
+  color: var(--accent-primary);
+}
+
+.sel__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sel__empty {
+  flex: 0 0 auto;
+  padding: var(--sp-2);
+  /* 空态是"菜单里的一句话"，跟菜单行同档：12/18（不是正文 14） */
+  font-size: var(--text-callout);
+  line-height: var(--lh-callout);
+  color: var(--text-tertiary);
+  text-align: center;
+}
+
+/* 拖动条本体的 1px 缝 / 11px 命中带 / hover 染色都在
+   `components/controls/Splitter.module.css`（2026-11-03 §10 B 档归位，类名不变）；
+   这里只剩**整窗拖动锁** —— 它挂在 `<body>` 上，画布拖动 / 图层拖行 / AI 浮窗 /
+   数字框拖值都不一定渲染 Splitter，所以必须留在全局。 */
+
+/* 拖动进行中：整个窗口禁选文字、光标锁成对应的 resize。
+   不加这两条的话：拖到夹取边界后继续拖会**选中底下的文字**，而且鼠标移出拖动条之后
+   光标会变回文本/箭头，看着像"拖丢了"。 */
+body.is-dragging-row,
+body.is-dragging-row * {
+  user-select: none;
+  cursor: row-resize !important;
+}
+
+body.is-dragging-col,
+body.is-dragging-col * {
+  user-select: none;
+  cursor: col-resize !important;
+}
+
+/* 关联画布：拖画布/拖节点时同样禁选 + 抓手（同一份锁，见 lib/splitterDrag.ts） */
+body.is-dragging-canvas,
+body.is-dragging-canvas * {
+  user-select: none;
+  cursor: grabbing !important;
+}
+
+/* 图层树拖行（整组换优先级）：同样禁选 + 抓手 */
+body.is-dragging-layer,
+body.is-dragging-layer * {
+  user-select: none;
+  cursor: grabbing !important;
+}
+
+/* 拖 AI 浮窗（挪位置 / 改大小）：同样禁选 + 抓手 */
+body.is-dragging-window,
+body.is-dragging-window * {
+  user-select: none;
+  cursor: grabbing !important;
+}
+
+/* 数字框拖动调值（Scrubbable Number Input）：禁选 + 左右箭头 */
+body.is-dragging-scrub,
+body.is-dragging-scrub * {
+  user-select: none;
+  cursor: ew-resize !important;
+}
+
+/* legacy 弹窗关闭键的红底红字（`.modal__close` / `.fmt-editor__close` / `.sqlw-tab__close`）：
+   与 `.iconbtn--danger` 同一配方，但**必须留在全局** —— 它们的宿主（Modal / FormatEditor /
+   EditorTabs）不一定 import IconButton，跟着进 module 会让那三枚 ✕ 在真机上丢掉红底红字。
+   `.iconbtn` 本体与 `--danger` 档已归位到 `components/controls/IconButton.module.css`。 */
+.modal__close:hover,
+.fmt-editor__close:hover {
+  background: var(--error-soft-active);
+  color: var(--status-error);
+}
+
+/* 按钮内部的图标（`.btn__icon`，13 处组件按字面类名挂在 <svg> 上）。
+   **故意留在全局**：`localsConvention: 'camelCaseOnly'` 会把 `.btn--icon` 与 `.btn__icon`
+   都映射成 `btnIcon`，放进 module 会静默撞名。它是跨模块的标记类，不是某个档位的样式。 */
+.btn__icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+/* ── 下拉的**菜单档**（`Select variant="menu"`，2026-11-10）────────────────────────
+   画布「对齐参考」那枚下拉要与**左侧栏那份单选菜单**（`layout.css` 的 `.ws-proj-menu`）长得
+   一模一样 —— 用户连着几轮："这个下拉框和侧边栏的拉齐、字号、字色、边距、视觉效果、选中的样式"
+   → "边距、间距，这些也不一样" → "icon 不要，纯文字就行" → "跟上面的框宽度对齐"。
+
+   写在**原语自己的类**里（不是 `.dash` 作用域）：浮层 portal 到 body，`.dash .sel__pop` 那种
+   选择器命中不了；更糟的是它一旦存在（3 个类）就会压过这里的 2 个类 —— 上一轮"选中的行又变回
+   蓝底、字号又变回去"就是它干的。画布作用域里那份**已整段删掉**，这一档只此一份。
+
+   度量逐条照 `.ws-proj-menu`：`--sp-1` 内边距 + `--bg-elevated` + `--r-md`；行 14px +
+   `--sp-2`/`--sp-3`、行贴行、**纯文字无行首图标**；hover = 浅蓝底 + 蓝字（选择器和基类一样
+   是 5 个类，否则被压成 `--row-hover` 灰底）；**选中不铺底、不换字色，只在行尾落一枚强调色勾**。
+
+   **宽度不在这里定**：由 `Select` 取触发器的宽度（`min` = `max` = 那个数），于是浮层与上面
+   那枚 chip 左右缘齐平。侧栏那份菜单写死 200 是因为里面是长句子；这一档只有两行四个字，
+   钉 200 会在勾后面留一大片空白，按内容算又会和 chip 一宽一窄（用户 2026-11-10：“为什么
+   这右边有这么多留空”“把这个下拉框跟上面的框宽度对齐”）。 */
+.sel__pop--menu {
+  /* 面板：与侧栏 `.ws-proj-menu` 同一个框（底色 / 圆角都取它那一档） */
+  background: var(--bg-elevated);
+  border-radius: var(--r-md);
+}
+
+.sel__list--menu-dense {
+  /* 行贴行：呼吸全在行自己的上下内边距里（侧栏那份菜单也是这么排的） */
+  padding: 0;
+  gap: 0;
+}
+
+.sel__pop--menu .sel__opt {
+  /* 行高不写死：`--sp-2` 上下 + `--lh-body` 自然撑，与侧栏那一行同一个算法 */
+  height: auto;
+  min-height: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-sm);
+  font-size: var(--text-body);
+  line-height: var(--lh-body);
+  color: var(--text-primary);
+}
+
+/* hover / 键盘高亮 = 浅蓝底 + 蓝字（`.ws-proj-menu__item:hover` 同一配方）。
+   **选择器要 5 个类**：基类那条 `.sel__opt:hover:not(:disabled):not(.sel__opt--selected):not(.sel__opt--add)`
+   是 5 个，写成 4 个会被它压成灰底（实测 hover 是 `--row-hover` 灰 + 蓝字，一半一半）。 */
+.sel__pop--menu .sel__list .sel__opt:hover:not(:disabled),
+.sel__pop--menu .sel__opt--active:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+}
+
+/* 选中：**不铺底、不改字色**，只有行尾那枚勾（= `.ws-proj-menu__check`）。
+   特异性低于上面那条 hover / `--active`，所以点到当前项时照样给浅蓝底。 */
+.sel__pop--menu .sel__opt--selected {
+  background: transparent;
+  color: var(--text-primary);
+}
+
+.sel__pop--menu .sel__opt-check {
+  margin-left: auto;
+  color: var(--accent-primary);
+}
+
+/* ── 拖动虚影（2026-11-06 收编：侧栏 / 画布图层树 / 数据集详情共用这一份） ──
+   由 `lib/dragGhost.ts` 克隆被拖的元素挂进 body 下的 `.drag-ghost__layer`：
+   `position: fixed` + 指针坐标，所以它浮在所有内容之上、不参与布局。
+   偏移 6px 是为了不挡住指针本身（否则拖到哪儿都看不到落点）。 */
+.drag-ghost__layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: var(--z-menu);
+}
+
+.drag-ghost {
+  position: fixed;
+  pointer-events: none;
+  /* 半透明 + 抬起：一眼分得出"这是被拖的那一份"，又不是新的一行。 */
+  opacity: 0.92;
+  background: var(--bg-surface);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-pop-lg);
+  transform: translate(6px, 6px);
+}

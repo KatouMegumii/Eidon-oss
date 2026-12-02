@@ -1,0 +1,148 @@
+@layer pages {
+  /* ---------------------------------------------------------------------------
+   * 设置 → 工作区 → 工作区自检（2026-11-17 改版）
+   *
+   * 整块 = 一个标题 + 一张 `.ap-rows` 卡；卡里全是 `.ap-row`（左标签 / 右控件）。
+   * 这里只补"行里那些东西"的样式：胶囊、统计、问题标签与路径。
+   * ------------------------------------------------------------------------- */
+
+  /* 结论胶囊：绿 = 没事 / 红 = 有事。淡底 + 描边，文字用正文色（淡底上的纯绿字发虚）。 */
+  .wsh__badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    flex-shrink: 0;
+    padding: 2px var(--sp-2);
+    border: 1px solid transparent;
+    border-radius: var(--r-full);
+    font-size: var(--text-control);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--lh-control);
+    color: var(--text-primary);
+  }
+
+  .wsh__badge--ok {
+    background: var(--success-soft);
+    border-color: color-mix(in srgb, var(--status-success) 26%, transparent);
+  }
+
+  .wsh__badge--ok svg {
+    color: var(--status-success);
+  }
+
+  .wsh__badge--bad {
+    background: var(--error-soft);
+    border-color: color-mix(in srgb, var(--status-error) 26%, transparent);
+  }
+
+  .wsh__badge--bad svg {
+    color: var(--status-error);
+  }
+
+  /* 规模：一行五个"数字 + 名字"，中间用 · 隔开。 */
+  .wsh__stats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--sp-1) var(--sp-3);
+  }
+
+  .wsh__stat {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 2px;
+    white-space: nowrap;
+  }
+
+  .wsh__stat + .wsh__stat::before {
+    content: '·';
+    margin-right: var(--sp-3);
+    color: var(--text-tertiary);
+  }
+
+  .wsh__stat-value {
+    font-size: var(--text-body);
+    font-weight: var(--font-weight-semibold);
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wsh__stat-label {
+    font-size: var(--text-caption);
+    color: var(--text-tertiary);
+  }
+
+  /* 问题：一个 role=list 的容器，里面的每一行仍然是 `.ap-row`。
+     容器自己补上"和上一行之间的那条线"，因为 `.ap-row + .ap-row` 不跨容器。 */
+  .wsh__issues {
+    border-top: 1px solid var(--separator-subtle);
+  }
+
+  .wsh__issues > * + * {
+    border-top: 1px solid var(--separator-subtle);
+  }
+
+  .wsh__issue {
+    align-items: flex-start;
+    gap: var(--sp-3);
+    justify-content: flex-start;
+  }
+
+  /* 问题标签：默认黄（可自愈 / 要看一眼），清单与数据库那两类是红（启动层面的硬问题）。 */
+  .wsh__tag {
+    flex-shrink: 0;
+    padding: 0 var(--sp-2);
+    border-radius: var(--r-sm);
+    background: var(--warning-soft);
+    font-size: var(--text-caption);
+    color: var(--status-warning);
+    line-height: var(--lh-caption);
+  }
+
+  .wsh__tag--database,
+  .wsh__tag--manifest {
+    background: var(--error-soft);
+    color: var(--status-error);
+  }
+
+  .wsh__issue-main {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .wsh__path {
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    color: var(--text-tertiary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .wsh__more {
+    justify-content: flex-start;
+  }
+
+  /* 第一行右侧：上次检查时间（小字）→ 结论胶囊 → 重新检查（图标）。 */
+  .wsh__result {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    flex-shrink: 0;
+  }
+
+  .wsh__checked {
+    font-size: var(--text-caption);
+    color: var(--text-tertiary);
+    white-space: nowrap;
+  }
+
+  .wsh__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    flex-shrink: 0;
+  }
+}

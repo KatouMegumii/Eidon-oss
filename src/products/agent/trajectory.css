@@ -1,0 +1,1131 @@
+/**
+ * 轨迹（照 DSH 的事件账本）。
+ *
+ * 这份样式表**不再手写**：整份从轨迹设计稿原样搬过来
+ * （用户 2026-10-29：「这个事 html，直接放进去就好了啊，旧的删掉就行」）。
+ * 所以这里的几何值就是设计稿里的值，别按"Eidon 档位"再改一档 ——
+ * 之前就是把 20px 的按钮写成 24、10px 的标签写成 11、84px 的事件列写成 104，
+ * 每处都"合理"，合起来就成了另一套设计（那张截图的由头）。
+ *
+ * 只做两件设计稿没有的事：① 类名保持不变（本来就 `.agent-traj*` 作用域）；
+ * ② 补上设计稿演示数据用不到的几块内容层（pre / 图片 / 工具清单 / 拖宽把手）。
+ */
+
+@layer products {
+  .agent-traj {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+  }
+
+  /* ── 工具栏 ───────────────────────────────────────────────
+   2026-11-16 用户："改成黑色字体" + "这三的逻辑不是三选一（navigator 判断失误）"：
+   三枚是**独立开关**（时长 = 实际时长 / 等宽；轮次 / 调用 = 全部收起），不是页签，
+   所以不用「选中 + 底部 2px」那套（那套表示"三选一、现在在第几个"）。
+   在 Eidon 框架里跟"开关点亮"同一个配方：`.topbar-icon-btn--on` / `.dash .icon-button.active`
+   —— 常态黑字、hover 浅蓝底 + 强调色、按下 = `--accent-soft` 浅蓝底 + 强调色字（不加边框不加粗）。
+   整条与右侧产物栏那一行「1 个页面」等高（46），两块并排时上下沿齐平。 */
+  .agent-traj__bar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--sp-3);
+    height: 46px;
+    padding: 0 var(--sp-3);
+    border-bottom: 1px solid var(--separator-default);
+  }
+
+  .agent-traj__actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--sp-1);
+  }
+
+  .agent-traj__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-1);
+    height: var(--control-h-lg);
+    padding: 0 var(--sp-2);
+    border: 0;
+    border-radius: var(--r-sm);
+    background: transparent;
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: var(--text-body);
+    font-weight: var(--font-weight-medium);
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background var(--t-fast),
+      color var(--t-fast);
+  }
+
+  .agent-traj__toggle:hover {
+    background: var(--accent-soft-hover);
+    color: var(--accent-primary);
+  }
+
+  /* 按下（生效）的那一枚：浅蓝底 + 强调色字 —— 全是独立开关，不做"选中一条"的下划线。 */
+  .agent-traj__toggle[aria-pressed='true'] {
+    background: var(--accent-soft);
+    color: var(--accent-primary);
+  }
+
+  .agent-traj__toggle-icon {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    stroke: currentColor;
+    stroke-width: 1.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .agent-traj__action {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-1);
+    height: var(--control-h-lg);
+    padding: 0 var(--sp-2);
+    border: 0;
+    border-radius: var(--r-sm);
+    background: transparent;
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: var(--text-body);
+    font-weight: var(--font-weight-medium);
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background var(--t-fast),
+      color var(--t-fast);
+  }
+
+  .agent-traj__action:hover {
+    background: var(--accent-soft-hover);
+    color: var(--accent-primary);
+  }
+
+  .agent-traj__action[aria-pressed='true'] {
+    background: var(--accent-soft);
+    color: var(--accent-primary);
+  }
+
+  /* 那两枚 ⊞ / ⊟ 跟着文字一起变色（原来自己钉成三级色，按下时也不会变）。 */
+  .agent-traj__action-icon {
+    color: inherit;
+    font: var(--text-control) / 14px var(--font-mono);
+  }
+
+  .agent-traj__action:focus-visible,
+  .agent-traj__toggle:focus-visible {
+    outline: 1px solid var(--focus-ring);
+    outline-offset: -1px;
+  }
+
+  /* 搜索：与右侧产物栏那枚搜索同一套（同高、同圆角、同底色、同字号档）。
+   焦点只靠光标，不画强调色边框（用户 2026-11-05：输入框不要蓝色边框 / 焦点环）。 */
+  .agent-traj__search {
+    display: flex;
+    flex: none;
+    align-self: center;
+    width: 220px;
+    align-items: center;
+    gap: var(--sp-2);
+    height: var(--control-h-cta);
+    margin-left: auto;
+    padding: 0 var(--sp-3);
+    border: 1px solid var(--separator-default);
+    border-radius: var(--r-md);
+    background: var(--bg-surface);
+    color: var(--text-tertiary);
+  }
+
+  .agent-traj__search-icon {
+    flex: none;
+  }
+
+  /* 框由外面那层 `.agent-traj__search` 画：把 `Input` 原语的默认框（padding / border /
+   背景 / 圆角）在这一档里全部打掉，否则会出现"外框 + 内框"。与产物栏那枚搜索
+   （`.ws-artifacts__head-row .ws-artifacts__search-input`）是同一段口径 ——
+   尺寸只差字号那一档（这里按用户 2026-11-16 的要求用主文字档 14）。 */
+  .agent-traj__search-input {
+    flex: 1;
+    min-width: 0;
+    /* 吃满那一格：整块都能点、字真正垂直居中（原来是 17px 高的一条）。 */
+    height: 100%;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: var(--text-body);
+    line-height: normal;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .agent-traj__search-input:focus {
+    outline: none;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .agent-traj__search-input::placeholder {
+    color: var(--text-tertiary);
+  }
+
+  .agent-traj__search-input::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  .agent-traj__search-clear {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-xs);
+    background: transparent;
+    color: var(--text-tertiary);
+    cursor: pointer;
+  }
+
+  .agent-traj__search-clear:hover {
+    color: var(--text-primary);
+    background: var(--row-hover);
+  }
+
+  /* ── 时间概览 ───────────────────────────────────────────── */
+  .agent-traj__tl {
+    flex: none;
+    border-bottom: 1px solid var(--separator-default);
+    user-select: none;
+  }
+
+  .agent-traj__tl-plot {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    height: 50px;
+    overflow: hidden;
+    background: var(--bg-surface-secondary);
+  }
+
+  .agent-traj__tl-labels {
+    position: relative;
+    border-right: 1px solid var(--separator-subtle);
+    color: var(--text-tertiary);
+    font-size: var(--text-2xs);
+    line-height: 1;
+  }
+
+  .agent-traj__tl-labels span {
+    position: absolute;
+    right: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    height: 8px;
+  }
+
+  .agent-traj__tl-labels span:nth-child(1) {
+    top: 7px;
+  }
+
+  .agent-traj__tl-labels span:nth-child(2) {
+    top: 21px;
+  }
+
+  .agent-traj__tl-labels span:nth-child(3) {
+    top: 35px;
+  }
+
+  .agent-traj__tl-track {
+    position: relative;
+    overflow: hidden;
+    cursor: crosshair;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .agent-traj__tl-empty {
+    position: absolute;
+    top: 50%;
+    right: 10px;
+    color: var(--text-tertiary);
+    font-size: var(--text-2xs);
+    transform: translateY(-50%);
+  }
+
+  .agent-traj__tl-lanes {
+    position: absolute;
+    top: 7px;
+    bottom: 7px;
+    left: var(--tl-domain-left, 0%);
+    width: var(--tl-domain-width, 100%);
+  }
+
+  .agent-traj__tl-hover {
+    position: absolute;
+    z-index: 4;
+    top: 0;
+    bottom: 0;
+    left: clamp(0px, calc(var(--hover-left, 0%) - 1px), calc(100% - 2px));
+    width: 2px;
+    background: var(--accent-primary);
+    pointer-events: none;
+  }
+
+  .agent-traj__tl-span {
+    position: absolute;
+    top: calc(var(--lane) * 14px);
+    left: calc(var(--left) + 1px);
+    width: max(2px, calc(var(--width) - 2px));
+    height: 8px;
+    min-width: 2px;
+    border-radius: calc(var(--r-xs) / 2);
+    background: var(--text-tertiary);
+    opacity: 0.78;
+  }
+
+  .agent-traj__tl-span[data-timeline-span='user'] {
+    background: var(--accent-primary);
+  }
+
+  .agent-traj__tl-span[data-timeline-span='assistant'] {
+    --traj-decode: color-mix(in srgb, var(--status-purple) 82%, var(--text-primary));
+    --traj-ttft: color-mix(in srgb, var(--status-purple) 38%, var(--bg-surface-secondary));
+    background: linear-gradient(
+      to right,
+      var(--traj-ttft) 0 var(--ttft, 0%),
+      var(--traj-decode) var(--ttft, 0%) 100%
+    );
+    opacity: 1;
+  }
+
+  .agent-traj__tl-span[data-timeline-span='tool'] {
+    background: var(--status-warning);
+    opacity: 1;
+  }
+
+  .agent-traj__tl-span[data-error='true'] {
+    background: var(--status-error);
+  }
+
+  .agent-traj__tl-span[data-selected='false'] {
+    opacity: 0.2;
+  }
+
+  .agent-traj__tl-span[data-search-match='false'] {
+    opacity: 0.14;
+  }
+
+  .agent-traj__tl-span[data-hovered='true']:not([data-current='true']) {
+    z-index: 3;
+    opacity: 1;
+    box-shadow:
+      0 0 0 1px var(--bg-surface-secondary),
+      0 0 0 2px color-mix(in srgb, var(--accent-primary) 80%, transparent);
+  }
+
+  .agent-traj__tl-span[data-current='true'] {
+    z-index: 3;
+    opacity: 1;
+    box-shadow:
+      0 0 0 1px var(--bg-surface-secondary),
+      0 0 0 2px var(--accent-primary);
+  }
+
+  .agent-traj__tl-track[data-panning='true'] {
+    cursor: grabbing;
+  }
+
+  .agent-traj__tl-boundaries {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--tl-domain-left, 0%);
+    width: var(--tl-domain-width, 100%);
+    pointer-events: none;
+  }
+
+  .agent-traj__tl-boundary {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 0.5px;
+    background: var(--separator-default);
+  }
+
+  .agent-traj__tl-sel {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    bottom: 0;
+    background: color-mix(in srgb, var(--accent-primary) 12%, transparent);
+    /* 选区外整体遮盖：DSH 用 ±100vw 的 box-shadow 做的。 */
+    box-shadow:
+      -100vw 0 0 100vw color-mix(in srgb, var(--bg-surface) 58%, transparent),
+      100vw 0 0 100vw color-mix(in srgb, var(--bg-surface) 58%, transparent);
+    pointer-events: none;
+  }
+
+  .agent-traj__tl-sel[data-dragging='true'] {
+    background: color-mix(in srgb, var(--accent-primary) 18%, transparent);
+  }
+
+  .agent-traj__tl-edges {
+    position: absolute;
+    z-index: 4;
+    top: 0;
+    bottom: 0;
+    min-width: 1px;
+    pointer-events: none;
+  }
+
+  .agent-traj__tl-edges::before,
+  .agent-traj__tl-edges::after {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--accent-primary);
+    content: '';
+  }
+
+  .agent-traj__tl-edges::before {
+    left: 0;
+  }
+
+  .agent-traj__tl-edges::after {
+    right: 0;
+  }
+
+  /* 位置与层级在 `controls/TipLayer.tsx` 的定位层上（`PointTip`，挂 body）。设计稿用 `data-on`
+   切 opacity 淡入；React 版一直是出现即挂上 `data-on`、收起即卸载，实际从没淡过，换底层时去掉了。 */
+  .agent-traj__tl-tip {
+    max-width: 280px;
+    padding: 4px 8px;
+    border: 1px solid var(--separator-default);
+    border-radius: var(--r-xs);
+    background: var(--bg-elevated);
+    box-shadow: var(--shadow-card-sm);
+    color: var(--text-primary);
+    font: var(--text-caption) / 16px var(--font-mono);
+    white-space: pre-line;
+  }
+
+  /* ── 账本 ───────────────────────────────────────────────── */
+  .agent-traj__ledger {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .agent-traj__split {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .agent-traj__pane {
+    flex: 1;
+    min-width: 0;
+    overflow: auto;
+    container-type: inline-size;
+  }
+
+  .agent-traj__table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    /* 2026-11-16 用户："这下面的字体也用主用的那个（订单经营看板那档），现在有点小了"
+       —— 账本正文用主文字档（原来比全仓小两档）。 */
+    font-size: var(--text-body);
+  }
+
+  .agent-traj__col-event {
+    /* 「第 N 轮」角标那一列 44（与时间概览的标签列同宽）+ 右端 44 的 kind 槽位。
+       原来 84 是按 36 的左内边距配的，角标压到 44 之后要在它右边留出位置。 */
+    width: 88px;
+  }
+
+  .agent-traj__table td {
+    box-sizing: border-box;
+    height: 32px;
+    padding: 0 8px;
+    overflow: hidden;
+    border-bottom: 0.5px solid var(--separator-subtle);
+    text-overflow: ellipsis;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  .agent-traj__row {
+    height: 32px;
+    cursor: default;
+    outline: none;
+    transition:
+      background-color var(--dur-120) ease,
+      opacity var(--dur-120) ease;
+  }
+
+  .agent-traj__row:hover:not([data-selected='true']) {
+    background: var(--row-hover);
+  }
+
+  .agent-traj__row[data-selected='true'] {
+    background: var(--accent-soft);
+  }
+
+  .agent-traj__row[data-focus='outside'] {
+    opacity: 0.24;
+  }
+
+  .agent-traj__row[data-focus='current'] td {
+    background: color-mix(in srgb, var(--accent-primary) 7%, transparent);
+  }
+
+  .agent-traj__row[data-collapsed-summary] {
+    height: 22px;
+  }
+
+  .agent-traj__row[data-collapsed-summary] td {
+    height: 22px;
+  }
+
+  /* 折叠行的摘要 */
+  .agent-traj__fold {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    color: var(--text-secondary);
+    font-size: var(--text-control);
+    line-height: 16px;
+  }
+
+  .agent-traj__fold-ellipsis {
+    flex: none;
+    margin-right: 6px;
+    color: var(--text-tertiary);
+    font-weight: 600;
+    user-select: none;
+  }
+
+  .agent-traj__fold-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .agent-traj__table td.agent-traj__event {
+    position: relative;
+    padding-right: 4px;
+    /* 44 = 轮次角标那一列的宽（角标右缘压在时间概览那条线上，不跟 kind 牌打架）。 */
+    padding-left: 44px;
+    overflow: visible;
+  }
+
+  /* 轮首那条比行线更重的分隔线 */
+  .agent-traj__row[data-turn-start='true'] td {
+    position: relative;
+    overflow: visible;
+  }
+
+  .agent-traj__row[data-turn-start='true']:not(:first-child) td::before {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 2px;
+    background: var(--separator-default);
+    content: '';
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  .agent-traj__turn {
+    position: absolute;
+    z-index: 3;
+    top: 0;
+    left: 0;
+    /* 与时间概览那列标签**同宽**（`.agent-traj__tl-plot` 的第一列 44px）：
+       右缘压在同一个 x 上，上下两条线才接得起来（用户 2026-11-16："宽度可以压一压，
+       跟上面这个输入这些的线压齐"）。原来是 max-width: 64，比那列宽、伸出去一截。 */
+    box-sizing: border-box;
+    width: 44px;
+    max-width: none;
+    overflow: hidden;
+    padding: 1px 2px;
+    /* 角标是**标签**，不跟正文一起放大：11px 的「第 1 轮」在这 44px 里放不下
+       （会被裁掉最后一笔），10px + 右对齐才既压得进那一列、又贴着那条线。 */
+    text-align: right;
+    border-radius: 0 0 calc(var(--r-xs) / 2);
+    background: var(--bg-sidebar);
+    color: var(--text-tertiary);
+    font: var(--text-2xs) / 12px var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  .agent-traj__turn-compact {
+    display: none;
+  }
+
+  /* 竖轨压在小牌之上（DSH: rail z=4 > turnLabel z=3），否则小牌把行头"盖住" */
+  .agent-traj__rail {
+    position: absolute;
+    z-index: 4;
+    top: -1px;
+    bottom: -1px;
+    left: 0;
+    width: 2px;
+    background: color-mix(in srgb, var(--accent-primary) 22%, transparent);
+    pointer-events: none;
+  }
+
+  .agent-traj__row[data-turn-end='true'] .agent-traj__rail {
+    bottom: 0;
+  }
+
+  .agent-traj__row[data-error='true'] .agent-traj__rail {
+    background: color-mix(in srgb, var(--status-error) 22%, transparent);
+  }
+
+  .agent-traj__sel {
+    position: absolute;
+    z-index: 5;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 3px;
+    background: var(--accent-primary);
+    pointer-events: none;
+  }
+
+  /* 请求圆点：16×16 热区 + 5px 点，落在行边界上 */
+  .agent-traj__dot {
+    position: absolute;
+    z-index: 6;
+    top: -8px;
+    left: 12px;
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .agent-traj__dot::before {
+    position: absolute;
+    top: 5.5px;
+    left: 5.5px;
+    width: 5px;
+    height: 5px;
+    border-radius: var(--r-full);
+    background: var(--text-tertiary);
+    content: '';
+  }
+
+  .agent-traj__dot:focus-visible {
+    outline: none;
+  }
+
+  .agent-traj__dot:hover::before {
+    background: var(--accent-primary);
+  }
+
+  .agent-traj__dot[aria-pressed='true']::before {
+    background: var(--accent-soft-active);
+    box-shadow: 0 0 0 1.5px var(--accent-primary);
+  }
+
+  .agent-traj__dot[data-request-status='error']::before {
+    background: var(--status-error);
+  }
+
+  /* kind：右对齐的 44px 槽位 */
+  .agent-traj__event-inner {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    height: 100%;
+  }
+
+  .agent-traj__kind-slot {
+    display: flex;
+    flex: none;
+    align-items: flex-end;
+    justify-content: flex-end;
+    width: 44px;
+  }
+
+  .agent-traj__kind {
+    box-sizing: border-box;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    height: 19px;
+    padding: 0 5px;
+    border: 1px solid transparent;
+    border-radius: var(--r-xs);
+    font-size: var(--text-caption);
+    font-weight: 650;
+    letter-spacing: 0.035em;
+    line-height: 16px;
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  .agent-traj__kind-icon {
+    display: none;
+    width: 0;
+    height: 13px;
+    overflow: hidden;
+    opacity: 0;
+  }
+
+  .agent-traj__kind-icon svg {
+    width: 13px;
+    height: 13px;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .agent-traj__kind-label {
+    display: inline-block;
+    max-width: 72px;
+    overflow: hidden;
+    line-height: 16px;
+    white-space: nowrap;
+  }
+
+  .agent-traj__kind--user {
+    color: var(--accent-primary);
+    background: var(--accent-soft);
+  }
+
+  .agent-traj__kind--assistant {
+    color: color-mix(in srgb, var(--status-purple) 78%, var(--text-primary));
+    background: color-mix(in srgb, var(--status-purple) 14%, transparent);
+  }
+
+  .agent-traj__kind--tool {
+    color: var(--status-warning);
+    background: var(--warning-soft);
+  }
+
+  .agent-traj__table td.agent-traj__content {
+    padding-right: 8px;
+    padding-left: 4px;
+  }
+
+  .agent-traj__text {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .agent-traj__tool-only {
+    color: var(--text-tertiary);
+  }
+
+  /* 工具行：`名字 参数` 一栏 + `→ 结果` 一栏 */
+  .agent-traj__result {
+    display: grid;
+    grid-template-columns: clamp(180px, calc(36cqw - 56px), 480px) minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font-family: var(--font-mono);
+    /* 等宽在同样字号下比正文显大，这里取 13 与正文视觉齐平。 */
+    font-size: var(--text-control);
+  }
+
+  .agent-traj__result-req {
+    display: flex;
+    gap: 7px;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .agent-traj__tool-name {
+    overflow: hidden;
+    color: var(--text-primary);
+    text-overflow: ellipsis;
+  }
+
+  .agent-traj__tool-args {
+    overflow: hidden;
+    color: var(--text-secondary);
+    text-overflow: ellipsis;
+  }
+
+  .agent-traj__tool-res {
+    display: flex;
+    min-width: 0;
+    color: var(--text-secondary);
+  }
+
+  .agent-traj__arrow {
+    flex: none;
+    margin-right: 8px;
+    color: var(--text-tertiary);
+  }
+
+  .agent-traj__tool-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .agent-traj__tool-text[data-error='true'] {
+    color: var(--status-error);
+  }
+
+  .agent-traj__empty {
+    margin: 0;
+    padding: 12px;
+    color: var(--text-tertiary);
+    font-size: var(--text-callout);
+  }
+
+  @container (max-width: 620px) {
+    .agent-traj__col-event {
+      width: 50px;
+    }
+
+    .agent-traj__table td.agent-traj__event {
+      padding-right: 3px;
+      padding-left: 28px;
+    }
+
+    .agent-traj__dot {
+      left: 6px;
+    }
+
+    .agent-traj__kind-slot {
+      width: 19px;
+    }
+
+    .agent-traj__kind {
+      justify-content: center;
+      width: 19px;
+      padding-right: 0;
+      padding-left: 0;
+    }
+
+    .agent-traj__kind-icon {
+      display: inline-flex;
+      width: 13px;
+      opacity: 1;
+    }
+
+    .agent-traj__kind-label {
+      display: none;
+    }
+
+    .agent-traj__turn-full {
+      display: none;
+    }
+
+    .agent-traj__turn-compact {
+      display: inline;
+    }
+  }
+
+  /* ── 检查器 ─────────────────────────────────────────────── */
+  .agent-traj__details {
+    display: flex;
+    flex: none;
+    /* **行**：分割条（1px 宽）与内容并排 —— 只有行方向它能撑满高、画出那条竖线。 */
+    flex-direction: row;
+    width: clamp(320px, 38%, 440px);
+    max-width: calc(100% - 280px);
+    min-height: 0;
+    background: var(--bg-surface);
+  }
+
+  /* 细节面板的主体列（原来 aside 自己就是这个列）。 */
+  .agent-traj__details-inner {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .agent-traj__details-header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    height: 42px;
+    padding: 0 8px 0 12px;
+    border-bottom: 0.5px solid var(--separator-default);
+  }
+
+  .agent-traj__details-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .agent-traj__location {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-tertiary);
+    font: var(--text-caption) / 16px var(--font-mono);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .agent-traj__request-dot {
+    flex: none;
+    width: 5px;
+    height: 5px;
+    border-radius: var(--r-full);
+    background: var(--text-secondary);
+  }
+
+  .agent-traj__request-name {
+    flex: none;
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: var(--text-callout);
+    font-weight: 500;
+  }
+
+  .agent-traj__tabs {
+    display: flex;
+    flex: none;
+    gap: 1px;
+    height: 34px;
+    padding: 0 8px;
+    overflow-x: auto;
+    border-bottom: 0.5px solid var(--separator-default);
+    scrollbar-width: none;
+  }
+
+  .agent-traj__tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .agent-traj__tab {
+    position: relative;
+    flex: none;
+    padding: 0 8px;
+    border: 0;
+    background: transparent;
+    color: var(--text-tertiary);
+    font-family: inherit;
+    font-size: var(--text-control);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .agent-traj__tab:hover {
+    color: var(--text-primary);
+    background: var(--row-hover);
+  }
+
+  .agent-traj__tab[aria-selected='true'] {
+    color: var(--accent-primary);
+  }
+
+  .agent-traj__tab[aria-selected='true']::after {
+    position: absolute;
+    right: 8px;
+    bottom: 0;
+    left: 8px;
+    height: 2px;
+    background: var(--accent-primary);
+    content: '';
+  }
+
+  .agent-traj__body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .agent-traj__overview {
+    margin: 0;
+    padding: 8px 0;
+    font-size: var(--text-control);
+  }
+
+  .agent-traj__overview > div {
+    display: grid;
+    grid-template-columns: 94px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    min-height: 22px;
+    padding: 0 14px;
+  }
+
+  .agent-traj__overview dt {
+    color: var(--text-tertiary);
+  }
+
+  .agent-traj__overview dd {
+    margin: 0;
+    overflow: hidden;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .agent-traj__usage {
+    padding: 4px 0 10px;
+  }
+
+  .agent-traj__usage-group + .agent-traj__usage-group {
+    margin-top: 8px;
+  }
+
+  .agent-traj__usage-heading {
+    margin: 0;
+    padding: 4px 14px 1px;
+    color: var(--text-secondary);
+    font-size: var(--text-control);
+    font-weight: 500;
+    user-select: none;
+  }
+
+  .agent-traj__usage-group .agent-traj__overview {
+    padding: 0;
+  }
+
+  .agent-traj__md {
+    padding: 10px 14px;
+    font-size: var(--text-body);
+    line-height: 22px;
+  }
+
+  .agent-traj__md--compact {
+    color: var(--text-secondary);
+    font-size: var(--text-callout);
+  }
+
+  .agent-traj__payload {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 10px 14px;
+    color: var(--text-primary);
+    font: var(--text-control) / 20px var(--font-mono);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .agent-traj__payload--error {
+    color: var(--status-error);
+  }
+
+  .agent-traj__images {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0 14px 10px;
+  }
+
+  .agent-traj__thumb {
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--separator-subtle);
+    border-radius: var(--r-sm);
+    background: var(--bg-surface-secondary);
+    cursor: zoom-in;
+  }
+
+  .agent-traj__thumb img {
+    display: block;
+    width: 96px;
+    height: 96px;
+    object-fit: cover;
+  }
+
+  .agent-traj__tools {
+    margin: 0;
+    padding: 6px 0;
+    list-style: none;
+  }
+
+  .agent-traj__tools-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+    gap: 8px;
+    width: 100%;
+    padding: 5px 14px;
+    border: 0;
+    background: transparent;
+    color: var(--text-primary);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .agent-traj__tools-row:hover {
+    background: var(--row-hover);
+  }
+
+  .agent-traj__meta {
+    color: var(--text-tertiary);
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 窄窗口：详情改抽屉（800×600 下否则账本被挤成一条缝） */
+  @media (max-width: 900px) {
+    .agent-traj__details {
+      position: absolute;
+      z-index: 20;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(360px, calc(100% - 120px));
+      max-width: none;
+      box-shadow: var(--shadow-float-soft);
+    }
+
+    .agent-traj__split {
+      position: relative;
+    }
+
+    /* 抽屉铺在内容上面，这条缝没有意义。
+     （2026-11-03 之前写的是 `.agent-traj__split > .splitbar`：分割条其实在 `<aside>` 里、不是
+     `__split` 的直接子元素，这条从来没匹配上；类名哈希以后改挂调用方自己的类。） */
+    .agent-traj__details-splitter {
+      display: none;
+    }
+  }
+}

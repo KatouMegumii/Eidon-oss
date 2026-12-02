@@ -1,0 +1,5123 @@
+/* 仪表盘工作台（页面编辑器）的样式 —— **从设计稿 1:1 移植**。
+   设计稿自带一套视觉语言：Inter 字体栈、#3965e9 蓝、10–12px 小字、4–7px 圆角、11/13/15/17px 间距 ——
+   跟仓库 Apple 风格 token 体系不是一套。这里把它的值原样搬进来（"1:1"是这一轮的标准），
+   并整体限定在 `.dash` 之下，不污染其它页面。
+
+   注意几个刻意的取舍：
+   - 变量名沿用设计稿自己的（--ink/--muted/--line/--soft/--blue/--blue-soft），只是作用域在 `.dash` 里；
+   - 设计稿的 `.icon` 类保留（我们的 <DbIcon> 就渲染 class="icon"，尺寸/描边由下面那条规则给）；
+   - 深色主题设计稿没有，末尾给了一份映射（值按语义对过去，不是逐像素）。
+   - 设计稿里的响应式断点（@media）这一轮没有搬：我们的外壳已经是 WorkspaceShell，宽度由侧栏/栏宽决定。 */
+
+@layer products {
+.dash {
+  --ink: var(--text-primary);
+  --muted: var(--text-secondary);
+  --line: var(--separator-subtle);
+  --soft: var(--bg-neutral-fill);
+  --blue: var(--accent-primary);
+  --blue-soft: var(--accent-soft);
+  /* 开关不再在岛内改色：共享 `.switch` 直接用全局 `--toggle-*`。 */
+  /* ── 岛内 token（3.3a：语义映射到全局 token，不再保留设计稿色值）──
+     画布只保留密度档 / 材质（paper / grid / selection / shadow）；
+     颜色、分隔线、文字层级一律走全局语义 token。 */
+  --dash-surface: var(--bg-surface); /* 面板 / 画布纸 / 弹层底 */
+  --dash-on-accent: var(--text-on-accent); /* 彩色底上的字与图标 */
+  --dash-line: var(--separator-default); /* 发丝线 / 棋盘格暗格 */
+  --dash-line-soft: var(--separator-subtle); /* 更淡的分隔线 */
+  --dash-ink-2: var(--text-secondary); /* 次级文字 */
+  --dash-ink-3: var(--text-tertiary); /* 三级文字 */
+  --dash-ink-3b: var(--text-tertiary); /* 三级文字的另一档，3.3a 合并 */
+  --dash-line-strong: var(--separator-default); /* 卡片 / 表格描边 */
+  --dash-fill: var(--separator-default); /* 标尺刻度 / 中性实底 */
+  --dash-surface-2: var(--bg-surface-secondary); /* 次一级面板底 */
+  --dash-shadow: var(--canvas-shadow); /* 画布材质：浮层投影，3.6 再收 */
+  font-family: var(--font-sans);
+  font-size: var(--text-control);
+  color: var(--ink);
+}
+
+.dash * {
+  box-sizing: border-box;
+}
+
+/* 岛内元素 reset（button / input 的 font、color、底色、禁用态、焦点框）在 `styles/tokens.css`
+   的 base 层：写在这里（products 层）会整层压过共享件，见那边的注释。
+   面板档输入框 / 下拉的外观在原语里（`<Input variant="panel">` / `<Select variant="panel">`），
+   岛里不再按类名盖它们。
+   **输入框不画焦点环**（用户 2026-11-05 / 2026-11-10 两次点名："输入框 只有光标、不画蓝色边框"、
+   "输入框按规范，不应该有这个聚焦蓝框的"）：光标本身就是焦点提示，蓝环在点击进入时也照样出现
+   （Chrome 对文本输入恒匹配 `:focus-visible`），看着像控件被选中了。所以 `input` / `textarea`
+   一律不给 `outline`；`select` 是值选择器，键盘焦点仍要看得见，留一条。 */
+.dash select:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.dash .icon {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: middle;
+}
+
+.dash svg {
+  pointer-events: none;
+}
+
+.dash ::selection {
+  background: var(--blue-soft);
+}
+
+.dash * {
+  box-sizing:border-box;
+}
+
+.dash button svg {
+  pointer-events:none;
+}
+
+.dash ::selection {
+  background:var(--blue-soft);
+}
+
+.dash ::-webkit-scrollbar {
+  height:7px;width:7px;
+}
+
+.dash ::-webkit-scrollbar-thumb {
+  background:var(--dash-fill);border:2px solid transparent;background-clip:padding-box;border-radius:var(--r-sm);
+}
+
+.dash ::-webkit-scrollbar-track {
+  background:transparent;
+}
+
+.dash .button {
+  height:31px;padding:0 11px;border-radius:var(--r-sm);border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--dash-surface);white-space:nowrap;font-size: var(--text-callout);
+}
+
+.dash .button:hover {
+  /* 全站同一套：浅蓝底 + 蓝字（用户 2026-10-21）。primary 有自己的实心底，见下一条。 */
+  background:var(--blue-soft);color:var(--blue);border-color:transparent;
+}
+
+.dash .button.primary {
+  background:var(--canvas-dark);color:var(--dash-on-accent);border-color:var(--text-tertiary);
+}
+
+.dash .button.primary:hover {
+  background:var(--canvas-dark);
+}
+
+.dash .button.blue {
+  background:var(--blue);border-color:var(--blue);color:var(--dash-on-accent);
+}
+
+.dash .button .icon {
+  width:15px;height:15px;
+}
+
+.dash .icon-button {
+  height:30px;min-width:30px;display:inline-flex;align-items:center;justify-content:center;gap:5px;border-radius:var(--r-sm);color:var(--dash-ink-2);padding:0 7px;
+}
+
+.dash .icon-button:hover {
+  /* 有选中态的 icon-button：hover 灰底、不改色；选中蓝底蓝字（2026-10-21）。
+     无选中态的动作（layer-row / align-grid / inspector-head）另行覆盖为蓝底蓝字。
+     危险档 `.icon-button--danger:hover` 写在文件后面、同权重 → 仍然是**红底红字**。 */
+  background:var(--soft);
+}
+
+.dash .icon-button.active {
+  background:var(--blue-soft);color:var(--blue);
+}
+
+
+.dash .icon-button .icon {
+  width:16px;height:16px;
+}
+
+.dash .toolbar {
+  grid-area: toolbar;display:flex;align-items:center;gap:5px;padding:0 16px;border-bottom:1px solid var(--line);z-index:24;background:var(--dash-surface);min-width:0;
+}
+
+.dash .tool-sep {
+  width:1px;height:20px;background:var(--line);margin:0 7px;flex-shrink:0;
+}
+
+.dash .tool-label {
+  display:inline-flex;align-items:center;gap:7px;font-size: var(--text-callout);padding:0 8px;height:30px;border-radius:var(--r-sm);white-space:nowrap;
+}
+
+.dash .tool-label:hover {
+  background:var(--soft);
+}
+
+.dash .tool-label .icon:last-child {
+  width:12px;
+}
+
+.dash .tool-label.active {
+  /* 选中 = 蓝底蓝字（用户 2026-10-21 的统一口径） */
+  background:var(--blue-soft);color:var(--blue);
+}
+
+.dash .toolbar .spacer {
+  flex:1;
+}
+
+/* 工具栏右半边那组页面设置（2026-10-10 从右栏搬来）：
+   开关类 = icon only + `.active` 选中态；值类 = **直接输入框**（不再点开浮层）。 */
+/* 值类按钮：打开中 = **蓝边框**（不是浅蓝底 —— 那留给开关的"选中态"，两者要区分得开） */
+.dash .toolbar .tool-pop {
+  position:relative;display:inline-flex;
+}
+.dash .toolbar .tool-pop__btn {
+  font-variant-numeric:tabular-nums;
+}
+.dash .toolbar .tool-pop__text {
+  font-size: var(--text-caption);color:var(--dash-ink-2);
+}
+.dash .toolbar .tool-pop__btn--open,
+.dash .toolbar .tool-pop__btn--open:hover {
+  box-shadow:inset 0 0 0 1px var(--blue);
+  color:var(--blue);
+  background:var(--dash-surface);
+}
+.dash .toolbar .tool-pop__btn--open .tool-pop__text {
+  color:var(--blue);
+}
+/* 下拉面板（2026-11-03 起走 `AnchoredLayer`）：位置由 Base UI 的定位层给（fixed + transform），
+   面板自己**留在文档流里**撑开定位层 —— 所以这里用三个类把下面 `.dash .dropdown { position:fixed }`
+   压回 relative（同权重时后写的赢，踩过一次）。fixed 会让面板脱流、定位层量出 0×0，翻面 / 夹边全错。
+   面板挂在**产品根**上（不在 `.toolbar` 里，2026-11-04），所以第三个类用面板自己的 `.dropdown`，
+   不用 `.toolbar` 祖先。宽度**贴着内容**（"注意下弹窗宽度，现在空太多了"）。 */
+.dash .dropdown.tool-pop__panel {
+  position:relative;
+  /* 外观（用户 2026-11-10："分割线，字体颜色、小标题样式、视觉宽度、行与行之间的间距，这些的拉齐"）：
+     跟菜单基准档同一张面 —— 浮起底 + 1px 发丝线 + `--r-md` + `--shadow-md`。
+     四边内边距也归 4（与「新增组件」同一个框），控件再各吃 8 → 落在 12（2026-10-13 那条口径不变）。 */
+  background:var(--bg-elevated);border:1px solid var(--separator-default);border-radius:var(--r-md);
+  box-shadow:var(--shadow-md);
+}
+/* ── 两个下拉（网格与视图 / 画布尺寸）────────────────────────────────────────
+   用户 2026-10-13："把图 2 这些整合成图 1 的一个下拉框……栏上只做展示"。
+   触发器沿用设计稿 `.tool-label` 的长相（图标/文字 + chevron），面板用 `.dropdown`。
+   字号（用户 2026-11-10："先改这个 top bar 的字号，字号也跟侧边栏的拉齐，必要的时候可以
+   拓宽组件"）：设计稿那档是 13（`--text-callout`），现在跟侧栏导航行 / 「新会话」同一档
+   `--text-body`(14)。按钮是 inline-flex + `nowrap`，字号一变它自己就横向长出去（不用写死宽度）；
+   高度仍是 30（14px 行盒 21 + 上下各 4.5 的呼吸，够用，不必跟着长）。
+   颜色（用户 2026-11-10："这俩颜色也改黑色" → 试过之后："不行，感觉还是这些字的颜色都改成灰色吧"）：
+   三条触发器的字与图标都是**次级灰** `--text-secondary`（图标继承 `currentColor`，chevron 不再
+   单独给三级灰）。「新增组件」那枚也一样灰 —— 它靠浮起底 + 0.5px 描边表示"主行动"，不靠字色。
+   深色不再单独补 —— 这一条吃主题变量，浅深自动对。 */
+.dash .toolbar .tool-menu__btn {
+  display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 8px;border-radius:var(--r-sm);
+  font-size: var(--text-body);color:var(--text-secondary);white-space:nowrap;
+}
+.dash .toolbar .tool-menu__btn:hover {
+  background:var(--soft);
+}
+/* 打开中 = **蓝边框**（跟"选中态"的浅蓝底区分开，用户 2026-10-10 定的） */
+.dash .toolbar .tool-menu__btn--open,
+.dash .toolbar .tool-menu__btn--open:hover {
+  /* 展开 = 选中态：**蓝底 + 蓝字**，不描边（用户 2026-10-21："这个怎么有个边框？…
+     不符合我定下的逻辑"） */
+  background:var(--blue-soft);
+  color:var(--blue);
+}
+/* 图标/文字自己有 color，得单独压一条 —— 但只给**打开态**，
+   hover 只染底（用户 2026-10-21："有选中态的，hover 时字/icon 不用变蓝"）。 */
+.dash .toolbar .tool-menu__btn--open .icon,
+.dash .toolbar .tool-menu__btn--open .tool-menu__text {
+  color:var(--blue);
+}
+.dash .toolbar .tool-menu__text {
+  font-variant-numeric:tabular-nums;
+}
+/* 触发器里的图标（chevron / 左侧那枚）跟字同色：不写 `color` 就继承 `currentColor`
+   （用户 2026-11-10："这俩颜色也改黑色" —— 之前这里单独给三级灰，字黑 chevron 灰是半截）。
+   打开态 / accent 那两档各有自己的图标规则，照样盖得住。 */
+.dash .toolbar .tool-menu__btn .icon {
+  width:12px;height:12px;
+}
+.dash .toolbar .tool-menu__swatch {
+  width:14px;height:14px;border-radius:var(--r-xs);border:1px solid var(--dash-line);background:var(--dash-surface);
+}
+.dash .toolbar .tool-menu__swatch.is-transparent {
+  /* 透明 = 棋盘格（跟取色盘里那枚透明块同一读法） */
+  background:
+    linear-gradient(45deg,var(--dash-line-soft) 25%,transparent 25%,transparent 75%,var(--dash-line-soft) 75%),
+    linear-gradient(45deg,var(--dash-line-soft) 25%,transparent 25%,transparent 75%,var(--dash-line-soft) 75%);
+  background-size:8px 8px;background-position:0 0,4px 4px;
+}
+/* 下拉里的"小标题行"（网格步长 / 尺寸预设 这类只有控件没有开关的行） */
+/* 面板内部：**四边 4 由面板给**（与「新增组件」同一张框），**控件再各吃 8** ——
+   于是控件落在 12，与 2026-10-13 那条"控件到上下边界的距离一致"是同一个数。
+   分隔线因此能像侧栏那样**通栏**（负外边距吃掉这 4）。
+   ⚠️ 这里必须**三个类**：`.dash .dropdown`（设计稿那条）里有
+   `padding:6px;min-width:195px`，与 `.dash .tool-pop__panel`（2 个类）**权重相同**，
+   而它写在后面 → 后写的赢。所以 2 类版本里的 padding 一直没生效（用户连续两轮报
+   "四边边距还是没改"，2026-10-13）。`position/background/border/shadow` 当初就写在
+   3 类里，所以那几条一直是好的 —— 同一个坑只记了 position，padding 忘了。
+   宽度 200 起（与菜单基准档同一个起宽，用户 2026-11-10："视觉宽度…拉齐"）。 */
+.dash .dropdown.tool-pop__panel {
+  padding:var(--sp-1);display:flex;flex-direction:column;gap:0;min-width:200px;
+}
+/* 组：**行与行之间 8**（用户 2026-11-10："行与行之间的间距…拉齐"）——
+   与菜单行那 8+8 的内边距同一个呼吸；左右 8 让控件落在 12。组与组之间靠分隔线撑开。 */
+/* 面板里的分组与**菜单那份同一条**：行贴行（`gap:0`、分组不要内外边距），
+   呼吸全在行自己的 `--sp-2 --sp-3` 里 —— 用户 2026-11-10 拿着「新增组件」那份菜单比：
+   "你新增组件那个就做的很好啊，为什么这里反而不会了呢？"。原来这里 `gap:8` + `padding:0 8`，
+   于是每一行都比「网格步长」那一行矮一头、还往里缩 8。 */
+.dash .tool-pop__panel .menu-group {
+  display:flex;flex-direction:column;gap:0;padding:0;
+}
+/* 小标题（网格步长 / 尺寸预设 / 边距设置）：字号跟行同一档（`--text-body`）、**字色也取主色**
+   （用户 2026-11-10："字号也改" + "尺寸预设、边距设置，都变成黑色字"）—— 层级只剩上下那 4/2 的呼吸，
+   不再靠灰一档区分。`--menu` 那份（新增组件）仍写 caption + 三级色，它与侧栏分组标签同一档；
+   那条在文件更后面，不受这里影响。 */
+/* 小标题（网格步长 / 尺寸预设 / 边距设置）：字色与行同为 `--text-primary`，
+   **左右与行同一条 12**（原来写 0，分组边距收掉后它就比下面的行靠左 8）；
+   上下沿用基准档的 4 / 2 呼吸。 */
+.dash .tool-pop__panel .menu-field-label {
+  font-size: var(--text-body);color:var(--text-primary);
+  padding:var(--sp-1) var(--sp-3) 2px;margin:0;
+}
+/* 「标题 + 右侧动作」一行（如「尺寸预设」右侧那枚锁定比例的 icon only）。
+   不加这条，`.menu-field-head` 只是个普通 div，标签与按钮会各占一行。 */
+.dash .tool-pop__panel .menu-field-head {
+  display:flex;align-items:center;gap:var(--sp-2);
+}
+.dash .tool-pop__panel .menu-field-head .menu-field-label {
+  flex:1;min-width:0;
+}
+/* 「标签 + 控件」的行：字号 / 字色跟菜单行同一档（`--text-body` / `--text-primary`，原来是 11 + 次级灰），
+   高度对齐菜单行的节奏 —— 行 28 + 组内 gap 8 = 36（菜单行 37，肉眼同一档）。
+   字色由行拥有、图标与开关继承（状态配方：颜色由行拥有）。 */
+/* 行度量 = 菜单行（`--sp-2 --sp-3` + `--r-sm`，自然高 37）：与「网格步长」那一行、与「新增组件」
+   二级菜单、与侧栏「排序方式」菜单**逐项一致**。原来这里是 28 高的表单行。 */
+.dash .tool-pop__panel .field-row-label {
+  padding:var(--sp-2) var(--sp-3);margin:0;min-height:0;
+  border-radius:var(--r-sm);
+  color:var(--text-primary);font-size:var(--text-body);
+}
+/* 标签列在这里**不固定 68px**（那是右栏那些行的口径）：下拉面板里的标签最长是「吸附到网格」，
+   14px 下比 68 宽；这些面板的控件都靠 `space-between` 贴右缘，放开宽度不影响对齐。 */
+.dash .tool-pop__panel .field-row-label > span:first-child {
+  width:auto;
+}
+/* 下拉里的行：**只有「新增组件」那块有**，它走菜单基准档（`.tool-pop__panel--menu .menu-item`：
+   `width:100%`、不留负外边距）。原来这里那条 `width:auto; margin:0 -9px`（"高亮底外扩到内容盒外面"）
+   是给旧版 12px 内边距 + 9px 行内边距配的，2026-11-10 面板四边收成 `--sp-1`、行 12 之后
+   已经没有任何面板用得上，删掉免得跟菜单那份打架（设计稿那条 `width:100%` 本身是对的）。 */
+/* 控件网格那一行与其它行**同一条内边距**（`--sp-2 --sp-3`）：分组的内边距收掉之后，
+   宽/高、上右下左那两排控件原本贴着面板左缘（离边 5），而上面的标签内缩 12 —— 一并补齐。 */
+.dash .tool-pop__panel .field-grid--inline {
+  padding:var(--sp-2) var(--sp-3);gap:var(--sp-2);margin:0;
+}
+/* 面板**最后一行是控件网格**时要补 `--sp-1`（画布尺寸的 宽/高、上右下左）：输入框贴着盒底，
+   不像开关行那样自带上下居中留白 —— 不补的话面板的上下边距差 4px
+   （用户 2026-11-10："这个的上下边距怎么感觉不是一样的？"）。 */
+/* （原来这里给"最后一行是控件网格"单独补过 `--sp-1` 的底边距；现在网格自己就带
+   `--sp-2` 的上下内边距，那条特例不再需要 —— 2026-11-10） */
+/* 面板里的输入框与下拉**同高**（用户 2026-10-13："图 1 的高度改成跟图 2 一样"）：
+   输入框写死 30px、去掉竖向内边距。下拉现在是 `<Select variant="panel">`，原语里就是 30px。 */
+.dash .dropdown.tool-pop__panel .field-input,
+.dash .dropdown.tool-pop__panel .number-field input {
+  height:30px;min-height:0;padding-top:0;padding-bottom:0;
+}
+/* 内嵌的 宽/高 标签与 px 后缀改成**垂直居中**：高度怎么调都不会歪 */
+.dash .dropdown.tool-pop__panel .number-field label,
+.dash .dropdown.tool-pop__panel .number-field .suffix {
+  top:50%;transform:translateY(-50%);
+}
+.dash .tool-pop__panel .menu-hint {
+  padding:0;
+}
+/* 主标题的**唯一一处规格**：右栏两个大类的标题（位置与尺寸 / 对齐参考）用它。
+   三个工具栏下拉**都不画大标题**了（用户 2026-11-10："主标题不要了"）—— 面板名字由触发器与
+   `aria-label` 表达，所以那条 `.tool-pop__panel .menu-title` 的合并选择器已经删掉。
+   状态栏缩放档位里那行"缩放为"仍走基类 `.dash .menu-title`。 */
+.dash .group-title {
+  /* 右栏那两个大类的主标题（位置与尺寸 / 对齐参考）。字号**与侧栏那一档一致**（14）：
+     2026-11-10 用户先把整片 11px 拉到 14，又指着这两枚说"这个的大小没改啊" —— 它们当时还是
+     15（`--text-callout`），比同一栏里所有东西都大半号。层级改由**字重**承担（600 > 行标签 400）。 */
+  font-size: var(--text-body);font-weight:600;color:var(--ink);padding:0;
+}
+/* 二级标题的**唯一一处规格**：位置 / 尺寸 / 水平 / 垂直 / 分散 / 统一尺寸 六行的行标签共用。
+   字号 = 主文字档 14（与「N 个图层」/ 侧栏那些行同一档，用户 2026-11-10："字体都改成跟其他
+   侧边栏一样大的"）；**字色也走主文字色**（用户 2026-11-10："下面垂直、那些四个字色改黑"）。
+   两级层次于是只剩**字重**这一条：主标题 550、行标签 400 —— 与侧栏"标题 600 / 行 400"同一个判据。
+   （行标签直接命中 span，父行 `.field-row-label` 的字号颜色只是继承，不会跟这里打架。） */
+.dash .group-subtitle {
+  font-size: var(--text-body);font-weight:400;color:var(--ink);padding:0;
+}
+/* 组间分割线 = 侧栏 `.ws-proj-menu__sep` / 菜单面板同一档：发丝线 + **通栏**
+   （面板四边 `--sp-1`，负外边距正好吃掉），上下各 8 与行距同一条呼吸。
+   2026-10-13 那版是"内容盒满宽、离两边各 12"，2026-11-10 用户要求跟侧栏拉齐 → 改成通栏。 */
+.dash .dropdown.tool-pop__panel .menu-divider {
+  display:block;width:auto;height:1px;background:var(--separator-subtle);
+  margin:var(--sp-2) calc(-1 * var(--sp-1));
+}
+/* 「网格步长」那排 8/16/24/32 方片已删（2026-11-10 改成一行 + 二级侧边菜单，见 `.grid-step`）。 */
+/* 提示文案已删（用户 2026-10-13："这个 wording 不要了"） */
+/* 面板内容：设计稿 `.dropdown` 自己带背景/边框/圆角/阴影/内边距，这里只补宽度档位
+   （`.dropdown` 默认 min-width:195px，成对的两个输入框要宽一点） */
+.dash .dropdown.tool-pop__panel--wide {
+  min-width:220px;
+}
+
+/* ── 「新增组件」这类**纯菜单**面板（`variant="menu"`）────────────────────────────
+   用户 2026-11-10："首先把新增组件的大主标题删掉，然后小标题样式，分割线，边距（四边）字号、
+   icon大小、hover样式，下拉菜单的宽度视觉效果，都要拉齐" —— 对齐对象是侧栏下拉菜单
+   （`.ws-proj-menu`），与右键菜单同一档（菜单基准档）。
+   「网格与视图 / 画布尺寸」是**表单型**面板（里面是控件），不走这一档：它们的 12px 四边内边距
+   是给控件留的，标题也留着（那是一块设置面板的名字）。
+   ⚠️ 顺序有两处讲究：
+   ① 这些规则要排在 `.dash .tool-pop__panel .menu-item`（-9 的负外边距）之后 —— 菜单面板里
+      行是 `width:100%`、不留负外边距（侧栏那两条就是这样）；
+   ② 又要排在共用的 `:hover` / `:disabled`（文件后段）**之前** —— 那两态要能盖住行色。
+   分隔线用 4 个类，压过表单面板那条 4 类的 `.menu-divider`（内容盒满宽 + margin 0）。 */
+.dash .dropdown.tool-pop__panel--menu {
+  /* 四边与侧栏一致：面板 `--sp-1`，行自己 `--sp-3`（文字落在 16）、小标题 `--sp-2`（落在 12）。 */
+  padding:var(--sp-1);
+  gap:0;
+  min-width:200px;
+  background:var(--bg-elevated);
+  border:1px solid var(--separator-default);
+  border-radius:var(--r-md);
+  box-shadow:var(--shadow-md);
+}
+
+/* 行：与侧栏 `.ws-proj-menu__item` / 右键菜单逐条同一档（字号 / 字色 / 内边距 / 圆角 / 图文间距） */
+.dash .tool-pop__panel--menu .menu-item {
+  width:100%;
+  margin:0;
+  padding:var(--sp-2) var(--sp-3);
+  border-radius:var(--r-sm);
+  gap:var(--sp-2);
+  color:var(--text-primary);
+  font-size:var(--text-body);
+}
+
+/* 组内行贴行：间距全在行自己的上下内边距里（侧栏也是这么排的）。
+   同时把表单面板那条 `padding:0 --sp-2` 清掉 —— 菜单面板的内缩由面板自己的 `--sp-1` 给。 */
+.dash .tool-pop__panel--menu .menu-group {
+  gap:0;
+  padding:0;
+}
+
+/* 小标题 = 侧栏 `.ws-proj-menu__group`：11px 三级色，`--sp-1 --sp-2 2px`（文字距面板左缘 12） */
+.dash .tool-pop__panel--menu .menu-field-label {
+  padding:var(--sp-1) var(--sp-2) 2px;
+  color:var(--text-tertiary);
+  font-size:var(--text-caption);
+}
+
+/* 分隔线 = 侧栏 `.ws-proj-menu__sep`：发丝线 + 通栏（面板四边 `--sp-1` 用负外边距吃掉） */
+.dash .dropdown.tool-pop__panel--menu .menu-divider {
+  height:1px;
+  background:var(--separator-subtle);
+  margin:var(--sp-1) calc(-1 * var(--sp-1));
+}
+/* 「新增」挂在工具栏**最左**：从左缘往右展开 —— 由 `ToolMenu align="start"` 交给定位层，不在这里写偏移。 */
+/* 「新增组件」= 侧栏「新会话」同一套外壳（用户 2026-10-21："改成和侧边栏新会话那个样式
+   一样（里面的字体、icon 大小不变）"）：**浮起底 + 0.5px 真边框**，
+   hover 变深（`button-elevated-hover`，跟新会话同向）。字号 2026-11-10 起跟侧栏同一档
+   （`--text-body`，见上一条）；图标仍是工具栏自己的 12px，没有跟着放大。
+   **字色不在这里写**：跟另两条触发器同一档（`--text-secondary`）—— 用户 2026-11-10 试过
+   主文字色之后："不行，感觉还是这些字的颜色都改成灰色吧"。这枚的主行动地位由浮起底 + 描边表达。
+   两个要点（都是踩过的）：
+   ① 细边必须是**真 border** —— `box-shadow: inset 0 0 0 .5px` 在 1x 屏按亚像素落，
+      上边那条会直接消失（用户 2026-10-21："浅色下上面的线不见了"）；
+   ② 按钮高 30px，圆角取 `--r-sm`(8)：跟新会话 38px / `--r-md`(12) 同一比例，
+      用 12 会变成药丸（深色截图里就是一枚药丸）。
+   每条都 ≥4 个类，才压得过基类 `.tool-menu__btn:hover`。 */
+.dash .toolbar .tool-menu__btn--accent {
+  background:var(--bg-button-elevated);
+  border:0.5px solid var(--button-elevated-border);
+  border-radius:var(--r-sm);
+}
+.dash .toolbar .tool-menu__btn--accent:hover {
+  background:var(--button-elevated-hover);
+}
+/* 展开中：底色照旧，只叠一圈蓝框 —— 这是"打开着"的唯一提示。 */
+.dash .toolbar .tool-menu__btn--accent.tool-menu__btn--open,
+.dash .toolbar .tool-menu__btn--accent.tool-menu__btn--open:hover {
+  /* 展开 = 选中：蓝底蓝字（跟其它下拉同一个口径，不叠蓝框） */
+  background:var(--blue-soft);
+  color:var(--blue);
+}
+.dash .toolbar .tool-menu__btn--accent.tool-menu__btn--open .icon,
+.dash .toolbar .tool-menu__btn--accent.tool-menu__btn--open .tool-menu__text {
+  color:var(--blue);
+}
+.dash .color-picker {
+  position:relative;display:inline-flex;
+}
+
+/* ── 头部那一行（照 Figma 取色盘：当前色块 → 记法 → 不透明度 → 吸管）──────────
+   用户 2026-10-14："能不能统一帮我写一套颜色控件？……你帮我看看 figma 是啥样的，复刻一下吧" */
+.dash .color-picker__head {
+  display:flex;align-items:center;gap:6px;margin-bottom:8px;
+}
+.dash .color-picker__preview {
+  width:22px;height:22px;border-radius:var(--r-sm);border:1px solid var(--line);flex-shrink:0;
+}
+.dash .color-picker__preview--none {
+  background:
+    linear-gradient(45deg,var(--dash-line) 25%,transparent 25%,transparent 75%,var(--dash-line) 75%),
+    linear-gradient(45deg,var(--dash-line) 25%,var(--dash-surface) 25%,var(--dash-surface) 75%,var(--dash-line) 75%);
+  background-size:8px 8px;background-position:0 0,4px 4px;
+}
+.dash .color-picker__head .color-picker__hex {
+  flex:1;min-width:0;height:26px;font-size: var(--text-caption);
+}
+.dash .color-picker__opacity {
+  display:inline-flex;align-items:center;gap:2px;flex-shrink:0;color:var(--dash-ink-3b);font-size: var(--text-caption);
+}
+.dash .color-picker__pct {
+  width:38px;height:26px;font-size: var(--text-caption);text-align:right;padding:0 4px;
+}
+/* 原生吸管按钮：没有 `EyeDropper` 时组件根本不渲染它（不许"看着能点"） */
+.dash .color-picker__eyedropper {
+  width:26px;min-width:26px;height:26px;flex-shrink:0;
+}
+.dash .color-picker__dropper {
+  width:12px;height:12px;border-radius:var(--r-xs);
+  border:1.5px solid currentColor;border-top-color:transparent;
+  transform:rotate(-45deg);
+}
+/* 工具栏上**不再有裸输入框**（都收进下拉了），所以这里不再限定宽度 —— 之前那条
+   `.dash .toolbar .field-input{width:56px}` 会连带命中**面板里**的输入框与 select，
+   把"尺寸预设"压成"自定…"（用户 2026-10-13 截图报的）。 */
+/* 置灰：不显示网格时的「吸附」（点了也不会有事发生，就别让它看着能点） */
+.dash .icon-button:disabled {
+  color:var(--text-disabled);
+  background:transparent;
+  cursor:not-allowed;
+}
+.dash .icon-button:disabled:hover {
+  background:transparent;color:var(--text-disabled);
+}
+
+/* ── 工具栏右半边那组**页面设置**（2026-10-10 从右栏搬过来）─────────────────
+   开关类 = icon only + `.active` 选中态（跟"选择/平移"同一读法）；
+   值类 = 按钮上带当前值，点开一层小浮层（复用设计稿的 `.dropdown` 外观）。 */
+.dash .color-picker__swatch {
+  width:16px;height:16px;border-radius:var(--r-xs);border:1px solid var(--line);display:block;
+}
+.dash .color-picker__swatch--none,
+.dash .tool-swatch--transparent {
+  background:
+    linear-gradient(45deg,var(--dash-line) 25%,transparent 25%,transparent 75%,var(--dash-line) 75%),
+    linear-gradient(45deg,var(--dash-line) 25%,var(--dash-surface) 25%,var(--dash-surface) 75%,var(--dash-line) 75%);
+  background-size:8px 8px;background-position:0 0,4px 4px;
+}
+/* 预设 / 历史那两排小色块（历史为空时整排不渲染） */
+.dash .color-picker__swatches {
+  display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;
+}
+.dash .color-picker__chip {
+  width:16px;height:16px;border-radius:var(--r-xs);border:1px solid var(--line);padding:0;
+}
+.dash .color-picker__chip:hover {
+  outline:1px solid var(--blue);
+}
+.dash .color-picker__chip.active {
+  outline:2px solid var(--blue);outline-offset:1px;
+}
+.dash .color-picker__row {
+  display:flex;align-items:center;gap:6px;margin-top:8px;
+}
+.dash .color-picker__none {
+  display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 8px;border-radius:var(--r-sm);
+  border:1px solid var(--line);background:var(--dash-surface);color:var(--dash-ink-2);font-size: var(--text-caption);
+}
+.dash .color-picker__none:hover {
+  background:var(--soft);
+}
+.dash .color-picker__none.active {
+  border-color:var(--blue);color:var(--blue);background:var(--blue-soft);
+}
+.dash .color-picker__hex {
+  flex:1;min-width:0;height:26px;font-size: var(--text-caption);
+}
+
+.dash .tool-swatch {
+  width:16px;height:16px;border-radius:var(--r-xs);border:1px solid var(--line);display:block;
+}
+.dash .tool-swatch--white {
+  background:var(--dash-surface);
+}
+.dash .tool-swatch--transparent {
+  background:
+    linear-gradient(45deg,var(--dash-line) 25%,transparent 25%,transparent 75%,var(--dash-line) 75%),
+    linear-gradient(45deg,var(--dash-line) 25%,var(--dash-surface) 25%,var(--dash-surface) 75%,var(--dash-line) 75%);
+  background-size:8px 8px;background-position:0 0,4px 4px;
+}
+.dash .tool-swatches {
+  display:flex;gap:6px;padding:6px 8px 8px;
+}
+.dash .tool-swatch.active {
+  outline:2px solid var(--blue);outline-offset:1px;
+}
+.dash .tool-pop__panel .tool-swatch {
+  width:28px;height:22px;
+}
+
+.dash .segment {
+  display:flex;align-items:center;gap:2px;background:var(--dash-surface-2);padding:3px;border-radius:var(--r-sm);
+}
+
+.dash .segment button {
+  height:25px;padding:0 10px;border-radius:var(--r-xs);font-size: var(--text-callout);color:var(--dash-ink-2);display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;
+}
+
+.dash .segment button.active {
+  background:var(--dash-surface);box-shadow:0 1px 2px var(--canvas-shadow);color:var(--ink);
+}
+
+.dash .segment .icon {
+  height:14px;width:14px;
+}
+
+.dash .tiny-label {
+  font-size: var(--text-caption);letter-spacing:.8px;color:var(--dash-ink-2);font-weight:550;
+}
+
+.dash .left {
+  grid-area: left;background:var(--dash-surface);display:flex;flex-direction:column;min-height:0;z-index:15;
+  /* 面板只有一份、画在右侧「产物」栏里（用户 2026-11-09："把图一这个去掉"）：
+     宽度归那一栏（`.left--pane` 的 `width:100%`），这里只剩结构。 */
+  flex: 1;
+  min-width: 0;
+}
+
+/* 「产物」栏「图层」页签那一份（用户 2026-11-09）。
+   两件事：
+   ① **吃满整栏宽度** —— 左栏那 230 是编辑器里三栏的档，放进右侧那一栏还按 230 排，右边会空一大条；
+   ② **跟左侧栏同一档**（用户 2026-11-09："字号、icon 大小、间隔、搜索框样式都跟左边的 side bar 拉齐"）：
+      行高 `--row-h-sm` + 3px 缝（与侧栏的会话 / 项目行同一个节奏）、圆角 `--r-md` / 正文 `--text-body` /
+      图标 16 / 行内间距 `--sp-2` / 左右留白 `--sp-3`；
+      搜索框按侧栏那一枚（`--control-h-cta` 高、1px 边、`--r-md`、左右 `--sp-3`）。
+      只覆盖这一份变体，编辑器左栏那一份不动。 */
+.dash .left--pane {
+  width: 100%;
+  flex: 1;
+}
+
+.dash .left--pane .left-content {
+  /* 左右 `--sp-3`：与**左侧栏**那条留白同一档（`.ws-sidebar__stage` 的 12px、
+     这一栏栏头的 `.ws-topbar` 也是 12）—— 用户 2026-11-09："这个到两侧的留白，
+     跟左侧的 sidebar 保持一致吧"。原来是 `--sp-1`（4px），搜索框几乎贴着栏边。
+     顶部不留内边距：头那一行要贴到栏头下面，跟编辑器工具栏那一条线对齐（见 `.layer-head`）。 */
+  padding: 0 var(--sp-3) var(--sp-2);
+}
+
+/* 栏内那一行头（用户 2026-11-09："把左边这个头（项目xxx）也 sync 到右边"）：
+   与左侧栏 `.ws-sidebar__project-header` 同一套 —— 左边一行字、右边三枚 24 的图标钮；
+   搜索框**叠在同一格里**，点了原地展开（不是另起一行占高）。
+   值照 layout.css 那一份抄口径：行高 `--row-h-md`、搜索框 `inset: -2px 0`（36 = `--control-h-cta`）、
+   `opacity` + `scaleX(.9)` 从右缘起、`--t-fast` / `--t-normal` 两档时长。 */
+.dash .layer-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  /* 与**编辑器工具栏那一行等高**（`.dash .toolbar` 在 `grid-template-rows` 里是 46，含 1px 底线）：
+     用户 2026-11-09 圈着那条线说"这条线延伸过来吧" —— 两栏的底线于是落在同一个 y（48 + 46 = 94 上方那条）。
+     左右内边距放在**这一行自己身上**，底线才能通栏（贴着栏的左右缘，跟工具栏那条线接得上）。 */
+  height: 46px;
+  margin: 0 calc(-1 * var(--sp-3)) var(--sp-3);
+  padding: 0 var(--sp-3);
+  /* 颜色跟 `.dash .toolbar` 那条一样（它用的是 `--line` = `--separator-subtle`）：
+     两栏接起来看才是**一条线**，深浅不一样会露出断口。 */
+  border-bottom: 1px solid var(--separator-subtle);
+}
+
+.dash .layer-head__headline {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  width: 100%;
+  transform-origin: right center;
+  /* 整条都用 token：`--t-fast` 自带 easing，后面不能再拼 `ease`（拼了整条声明非法，
+     动画会静默失效）。 */
+  transition:
+    opacity var(--t-fast),
+    transform var(--t-fast);
+}
+
+.dash .layer-head__title {
+  /* 与侧栏「项目」同一档：一组东西的标题，不比里面的条目小。
+     字色取**主文字色**（用户 2026-11-10："这个和产物那个，字体都变黑"）—— 二级灰让它读起来像附注，
+     而它其实是这一栏内容的标题。 */
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+
+.dash .layer-head__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+
+/* 三枚图标与侧栏那三枚同一档（14px / 24 盒子），盒子本身走 `.ws-ctrl-btn`（共用那一个类）。 */
+.dash .layer-head__actions .icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* 三枚**常在**（用户 2026-11-09）；没得收 / 没得展的那一枚灰掉，不做成"看着能点"。 */
+.dash .layer-head__actions .ws-ctrl-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.dash .layer-head__search {
+  position: absolute;
+  /* 定高 36（`--control-h-cta`）在 46 高的那一行里垂直居中；左右各让 `--sp-3`，
+     跟上面那行字同一条内边距（整行是通栏的，搜索框不该贴边）。 */
+  top: 50%;
+  left: var(--sp-3);
+  right: var(--sp-3);
+  height: var(--control-h-cta);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-md);
+  background: var(--bg-surface);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%) scaleX(0.9);
+  transform-origin: right center;
+  transition:
+    opacity var(--t-fast),
+    transform var(--t-normal);
+}
+
+.dash .layer-head[data-searching='true'] .layer-head__headline {
+  opacity: 0;
+  pointer-events: none;
+  transform: scaleX(0.9);
+}
+
+.dash .layer-head[data-searching='true'] .layer-head__search {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(-50%);
+}
+
+.dash .layer-head__search-icon {
+  flex: none;
+  color: var(--text-tertiary);
+}
+
+.dash .layer-head__input {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--text-control);
+  color: var(--text-primary);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* 外框由 `.layer-head__search` 画；内层 input 不能再套一圈全局 focus 环。 */
+.dash .layer-head__input:focus {
+  outline: none;
+  border: 0;
+  box-shadow: none;
+}
+
+.dash .layer-head__input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+
+.dash .layer-head__clear {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  border-radius: var(--r-sm);
+  color: var(--text-tertiary);
+}
+
+.dash .layer-head__clear:hover {
+  /* 「关闭」控件一律红底红字（仓库统一配方，见 AGENTS「Icon buttons」） */
+  background: var(--error-soft-active);
+  color: var(--status-error);
+}
+
+/* 这里**不写** `@media (prefers-reduced-motion)`：岛内不许出现 `@media`（`dashboardBuilder.test.ts`
+   的响应式断点禁令）。少动效由 `tokens.css` 那条全局规则兜（reduced-motion 下把
+   所有 transition-duration 压到 `--dur-120`），与岛里其它过渡同一待遇。 */
+
+/* 行距跟左侧栏同一档（用户 2026-11-09："间距也调整一下，跟左边一致"）：
+   侧栏的会话 / 项目行是 **30px 行 + 3px 缝**（`.ws-tree-pages__inner` 的 `gap: 3px`），
+   这一份原来是 32px 行、行与行紧贴 —— 选中与 hover 两块底色会连成一整块（截图里
+   「文本3」「组合3」就是连着的），跟左边那种"一颗一颗"的观感不一样。
+   `3px` 是微缝（`docs/ENGINEERING.md` §5.1 允许 ≤3px 的字面量），与侧栏用的是同一个数。
+   `padding-top: 0`：上面那行头的 `margin-bottom` 已经给了 12，和侧栏「项目 → 列表」同一个间隔。 */
+.dash .left--pane .layers-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 0;
+}
+
+.dash .left--pane .layer-row {
+  height: var(--row-h-sm);
+  gap: var(--sp-2);
+  /* 右缘 `--sp-3`：**跟侧栏的行同一个右内边距**（`.ws-tree-page-row` 是 `padding: 0 12px 0 36px`）——
+     它的「18 天前」和行末那枚 `⋯` 都离高亮右缘 12px。2026-11-09 先按"贴边"做过一版，
+     量了侧栏才发现人家是 12（用户那天说"跟左边对齐"，这次说"跟 18 天前样式一样"）。 */
+  padding-right: var(--sp-3);
+  /* 不再外扩：highlight 要和侧栏的行一样，左右各从 12px 那条留白上起
+     （里面那 4px 由 `.left-content` 的 `--sp-3` 给，行自己再加 2px 就变成 14 了）。 */
+  margin: 0;
+  border-radius: var(--r-md);
+  font-size: var(--text-body);
+}
+
+.dash .left--pane .layer-row .icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* 列与左侧栏对齐（用户 2026-11-09）：图标占 **24 的槽**（侧栏那个文件夹槽也是 24），再 8 间距 → 名字。
+   chevron 撤掉之后**不再按层级缩进** —— 所有行的图标一条竖线、名字一条竖线，跟侧栏的项目 / 会话行一样。
+   组合那一枚图标自己就是开关（`.layer-toggle`）：收起画 grid、展开画 list。 */
+.dash .layer-glyph,
+.dash .layer-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  /* 不写圆角：这两枚**没有底色**（跟侧栏 folder 一样），圆角是死属性。 */
+}
+
+/* 与侧栏的 folder **完全一样**（用户 2026-11-09："这个 icon 的样式为什么没跟左边的 folder 那样的 icon 拉齐"）：
+   侧栏那句注释是"文件夹图标不再是按钮：**没有独立底色**，跟着行一起亮" —— 所以我们这两样都不许有：
+   ① 不再给自己铺 hover 底（那层灰压在选中行的蓝色渐变上，就是截图里那块蓝斑）；
+   ② 跟着行亮（hover / 选中都吃强调色，见下面那两条 `.icon` 规则）。 */
+.dash .layer-toggle {
+  cursor: pointer;
+}
+
+.dash .layer-toggle:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* 状态配方与侧栏同一套（用户 2026-11-09："还有什么跟左边不一样的，对齐一哈"）：
+   ① 组合行 = 侧栏「项目」那一行的字重（`--font-weight-medium` 500）—— 原来的 600 是**标题**档，
+      行里用着会"看着比左边大一号"；
+   ② 选中 = 侧栏会话行那一对 token：`--sidebar-item-bg`（带方向的浅蓝**渐变**）+
+      `--sidebar-item-fg`（强调色）+ 500 字重（原来平铺 `--accent-soft`、字重不变，左浅右深）；
+   ③ 类型图标 = 侧栏那个文件夹图标的**三级色**；**只有选中**那一行才提亮成强调色
+      （原来跟正文同色，整列比左边重）。 */
+.dash .left--pane .layer-row.is-group .name {
+  font-weight: var(--font-weight-medium);
+}
+
+.dash .left--pane .layer-row.selected {
+  background: var(--sidebar-item-bg);
+  color: var(--sidebar-item-fg);
+  font-weight: var(--font-weight-medium);
+}
+
+/* 图标（类型图标 / 组合那枚开关）：**15 见方**（侧栏那个文件夹图标就是 lucide 的 15）+
+   三级色。颜色写在**槽里的 svg** 上：开关是 `<button>`，而 `tokens.css` 里未分层的
+   `button { color: inherit }` 会压过 `@layer products` 里任何一条（层级先于特异性）。 */
+.dash .left--pane .layer-glyph .icon,
+.dash .left--pane .layer-toggle .icon {
+  width: 15px;
+  height: 15px;
+  color: var(--text-tertiary);
+}
+
+/* **行 hover 只铺灰、图标不换色**（用户 2026-11-09 图3："hover 整行的时候应该是灰的，
+   选上去才是蓝的"）：侧栏的列表行 hover 就是 `--bg-neutral-fill` 一块灰、字和图标都不动
+   （`--row-hover` 那条配方；只有"动作行"才在 hover 时转强调色 —— 那一档给的是项目行）。
+   所以**不写** `.layer-row:hover .layer-toggle .icon` 这类规则（写 `color: 三级灰` 反而会把
+   锁定那档的蓝压掉：它比 `.is-locked` 那条多一个类）。 */
+.dash .left--pane .layer-row.selected .layer-glyph .icon,
+.dash .left--pane .layer-row.selected .layer-toggle .icon {
+  color: var(--sidebar-item-fg);
+}
+
+/* 但鼠标**真的压在图标那枚开关上**时要给反应（用户 2026-11-09："hover 到 icon 本身的时候，
+   没有变蓝"）：这是"这一下会开合"的反馈，与行 hover 是两件事。
+   用 `--accent-primary`（与行末锁定 / 可视那两枚"按钮自己 hover"同一个强调色）。 */
+.dash .left--pane .layer-toggle:hover .icon {
+  color: var(--accent-primary);
+}
+
+/* 组合行 = 侧栏「项目」行那一档行高（34）：树里"有下属"的那一行跟左栏的文件夹行等高，
+   叶子行才是会话行那档 30。 */
+.dash .left--pane .layer-row.is-group {
+  height: var(--row-h-lg);
+}
+
+/* 选中行的计数跟着文字吃强调色（侧栏选中的时间是 `--sidebar-item-fg` + .72，
+   原来这里还是三级灰，选中后一深一浅）。 */
+.dash .left--pane .layer-row.selected .layer-count {
+  color: var(--sidebar-item-fg);
+  opacity: 0.72;
+}
+
+
+
+.dash .left-content {
+  /* `overflow-x:hidden` 是**必需**的：上面那条"通栏"的分隔线用等量负外边距撑到面板两边，
+     横向会溢出 32px —— 不禁掉就长出一条横向滚动条（用户 2026-10-13 圈出来的那条：
+     "右侧我框起来的这个滑动条……他不应该滑动的"）。左栏是定宽面板，本来也不该横向滚。 */
+  overflow-y:auto;overflow-x:hidden;flex:1;padding:17px 16px;
+}
+
+/* ── 图层树（2026-10-13 第二轮：搜索 + 全部展开/收起 + 组合树）─────────────────
+   用户的要求：数字与行末按钮**一律靠右**；层级靠**缩进**（`4 + depth × 24`，一级一个图标槽）。
+   搜索框与「全部展开 / 收起」在 `LayerHead` 那一行里（与左侧栏「项目」同一套）。 */
+/* 组合的直接子层数量：**贴右缘**（在上下移按钮左边），跟其它行同一列 */
+/* 常态那两枚宽度是 0，但行的 `gap` 仍会留 8px → 计数就比侧栏那句时间多缩 8。
+   收着的时候把这段间距吃掉，hover 展开时再还回去（此时计数已经让位）。 */
+.dash .layer-row:not(:hover) .layer-actions {
+  margin-left: calc(-1 * var(--sp-2));
+}
+
+/* 「N 个组件」= 侧栏那句「18 天前」同一档（用户 2026-11-09）：caption 号 + 三级色 + 等宽数字，靠右；
+   hover 时**让位**给右缘那两枚（侧栏的行就是这么做的）。 */
+.dash .layer-count {
+  flex-shrink:0;margin-left:auto;padding-left:var(--sp-2);
+  color:var(--text-tertiary);font-size: var(--text-caption);
+  font-variant-numeric:tabular-nums;
+}
+.dash .layer-row:hover .layer-count {
+  display:none;
+}
+.dash .layer-row.is-group .name {
+  font-weight:600;
+}
+
+/* 组合的选框（画在节点**下面**）：点成员仍然命中成员，点框内空白才落到框上 ——
+   PowerPoint 就是这个手感。`active` = 现在选中的就是这个组合；`parent` = 钻进去选了
+   子层时，把祖先组合标得更淡（Figma 只读模式那套）。 */
+.dash .group-frame {
+  position:absolute;pointer-events:auto;
+  border:calc(1px * var(--inv-scale, 1)) dashed var(--dash-line);border-radius:calc(2px * var(--inv-scale, 1));
+}
+/* 当前选中的组合：跟普通组件的选中框**同一套长相**（实线强调色 + 8 个把手），
+   用户 2026-10-13："你这个组合的选择框，就跟正常的选择框样式一样就好了"。 */
+.dash .group-frame.is-active {
+  border:calc(1.5px * var(--inv-scale, 1)) solid var(--blue);
+}
+.dash .group-frame.is-active .resize-handle {
+  display:block;
+}
+.dash .group-frame.locked .resize-handle {
+  display:none;
+}
+
+/* 右栏标题行的名字：点着能改（平时就是原来那个 `<strong>` 的长相） */
+.dash .inspector-name {
+  /* 纯文本（不是按钮）：改名的唯一入口是右边那枚 `square-pen`。
+     `flex:1` 跟原来那个 `<strong>` 一样 —— 少了它，右边那几枚动作不再被推到栏右缘
+     （用户 2026-10-13："三个功能键怎么没靠右了"）。 */
+  font-size: var(--text-body);font-weight:600;color:inherit;flex:1;min-width:0;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap;text-align:left;
+}
+
+.dash .key {
+  display:inline-flex;min-width:17px;align-items:center;justify-content:center;height:17px;padding:0 4px;border:1px solid var(--dash-line);border-radius:var(--r-xs);background:var(--dash-surface);font-size: var(--text-caption);line-height:1;color:var(--dash-ink-2);
+}
+
+.dash .layer-row {
+  height:38px;display:flex;align-items:center;gap:8px;padding:0 7px;margin:2px -5px;border-radius:var(--r-sm);font-size: var(--text-caption);color:var(--ink);cursor:pointer;user-select:none;
+}
+
+.dash .layer-row:hover {
+  background:var(--soft);
+}
+
+/* 选中那一行跟工具栏「新增组件」那枚（以及 `.icon-button.active`）**同一套**：
+   浅蓝底 + 蓝字（用户 2026-10-13："图层的这个选中，没改浅蓝色……选中的样式跟现在不带边框的
+   新增组件一致"）。图标走 `currentColor`，所以一并变蓝 —— 这也正是先前"看着不像同一个浅蓝"的
+   原因：底色本来就同是 `--blue-soft`，是文字没跟着变蓝。 */
+.dash .layer-row.selected {
+  background:var(--blue-soft);color:var(--blue);
+}
+
+/* 锁定的组件**只反显**（锁定 / 可见的唯一入口在右栏 inspector）：蓝字 + 蓝边框。
+   边框走 border-box，行高不变（不然这一行多 2px，整列跟着抖）。 */
+.dash .layer-row.is-locked {
+  /* 蓝框用 **inset 阴影**画，不用 `border`：`box-sizing: border-box` 下那 1px 会吃掉行内空间
+     （30 高的行内容只剩 28），于是"锁上之后里面的图标和字像是被缩小了"（用户 2026-11-09）。
+     阴影不参与布局，圈还是那一圈。 */
+  color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue);
+}
+
+/* 被拖起来的那一行：原地留个"轻"的位（虚影跟手） */
+.dash .layer-row.is-dragging {
+  opacity:.4;
+}
+
+.dash .layer-row .name {
+  flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+  /* 文字比图标"沉"一点（用户 2026-11-09："文字 vs icon，感觉不是居中的，文字偏低了"）：
+     与侧栏同一条修法 —— 行是按 line-box 居中的，14px 的字墨迹中心比行中心低约 0.75px，
+     把行文字上提 1px。相对定位不参与布局，行高 / 省略号 / 命中区都不变。 */
+  position:relative;top:-1px;
+}
+
+.dash .layer-row .icon {
+  width:14px;height:14px;
+}
+
+/* 行右侧那两枚（锁定 / 可视）：**常态不占位**（宽 0 + 透明），行 hover 才展开 ——
+   与侧栏 `.ws-tree-row-btn` 同一套（用户 2026-11-09："hover 的按钮出现逻辑、样式，也跟左边拉齐"）：
+   同宽（`--control-h-sm`）、同圆角、同三级色，**按钮自己** hover 才转强调色（行 hover 时保持灰，
+   免得整行一下亮好几块）；不加出现 / 消失动画，也不吃 `:focus-within`
+   （点完焦点还留在按钮上，会让它 hover 结束后不消失 —— 侧栏那条注释就是这么来的）。
+   锁定 / 隐藏的**状态**仍由行本身表达（蓝字蓝框 / 整行置灰），不靠这两枚常驻。 */
+.dash .layer-row .layer-actions {
+  display:flex;gap:0;opacity:0;
+}
+
+.dash .layer-row .layer-actions .icon-button {
+  width:0;min-width:0;height:var(--control-h-sm);padding:0;
+  overflow:hidden;color:var(--text-tertiary);border-radius:var(--r-sm);
+  transition:color var(--t-fast);
+}
+
+.dash .layer-row:hover .layer-actions {
+  opacity:1;
+}
+
+.dash .layer-row:hover .layer-actions .icon-button {
+  width:var(--control-h-sm);min-width:var(--control-h-sm);
+}
+
+.dash .layer-row .layer-actions .icon-button:hover {
+  background:transparent;color:var(--accent-primary);
+}
+
+/* 隐藏的组件：**整行置灰**（文字与图标都淡 —— 图标走 currentColor） */
+.dash .layer-row.hidden-node {
+  color:var(--text-tertiary);
+}
+
+/* 两个状态同时命中时：**以不可见为准**（用户 2026-11-09）—— 灰掉、不画蓝框，图标与计数也不蓝。
+   不加这条的话会半半：行的颜色被后面的 `.hidden-node` 压成灰，而锁定那两条（图标 / 计数，
+   特异性比它高）还留着蓝，看着像"坏掉的高亮"。特异性 4/6 压过锁定那几条，跟顺序无关。 */
+.dash .layer-row.is-locked.hidden-node {
+  color: var(--text-tertiary);
+  box-shadow: none;
+}
+
+.dash .layer-row.is-locked.hidden-node .layer-glyph .icon,
+.dash .layer-row.is-locked.hidden-node .layer-toggle .icon,
+.dash .layer-row.is-locked.hidden-node .layer-count {
+  color: var(--text-tertiary);
+}
+
+/* 组合的子层容器：**就是左侧栏那一套**（用户 2026-11-09："能不能直接把左边的搬过来，
+   这样体感一样"）。收 / 开由 `useCollapseAnim`（`lib/anim.ts`：180ms、同一条缓动、
+   `prefers-reduced-motion` 直接归零）在 `max-height: 0 ↔ scrollHeight` + `opacity` 上过渡；
+   这里只管静止态：收起时由 hook 写 inline `max-height:0 / opacity:0`，展开时清空。
+   `overflow: hidden` 必须有 —— 拉高度时子层是被"裁"出来的，内容不重排（跟侧栏同一条）。 */
+.dash .layer-children {
+  display: block;
+  overflow: hidden;
+}
+
+/* 收起的静止态也写在样式表里（不只靠 hook 的 inline）：面板**刚挂载**时组合就是收起的，
+   而 `useCollapseAnim` 的首帧是在 effect 里落的 —— 只写 inline 会有一帧把子层画出来。 */
+.dash .layer-children[data-open='false'] {
+  max-height: 0;
+  opacity: 0;
+}
+
+.dash .layer-children__inner {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  /* 父行 → 第一层子行的 3px 留在**这一层里面**：它跟着高度一起被动画裁出来，
+     收起时不会在父行下面留一条空缝（与侧栏 `.ws-tree-pages` 的 `margin-top: 3px` 同一个节奏）。 */
+  padding-top: 3px;
+}
+
+/* 分支 = 一行 + 它的子层（DOM 顺序就是这个顺序，不需要定位）。 */
+.dash .layer-branch {
+  display: block;
+}
+
+/* 不可见 = **只是灰掉**，不划线（用户 2026-11-09："隐藏就不需要画线了吧，就变灰就好了"）。
+   划过一版 `text-decoration`（断成两截）、一版整行伪元素（一条通栏线），都被否掉了 ——
+   灰掉本来就够，划线反而抢眼。 */
+
+/* 锁定：**整行**吃强调色 —— 原来只有文字蓝，锁图标（三级色）和「N 个组件」（自己的颜色）
+   还是灰的，看着半截（用户 2026-11-09："锁定 icon 和 x 个组件也都变蓝"）。 */
+.dash .layer-row.is-locked .layer-glyph .icon,
+.dash .layer-row.is-locked .layer-toggle .icon {
+  color:var(--blue);
+}
+
+.dash .layer-row.is-locked .layer-count {
+  color:var(--blue);
+}
+
+/* 图层列表：拖动时的插入位横线相对它算 y */
+.dash .layers-list {
+  position:relative;padding-top:10px;
+}
+
+.dash .layers-count {
+  /* 用户 2026-10-13："n 个图层没有靠左" —— 靠右那枚 `margin-left:auto` 是老布局
+     （计数在右、标题在左）留下的，现在右缘归两枚工具按钮，计数回到左缘。 */
+  margin-left:0;
+}
+
+/* 拖动目标位置的横线（用户 2026-10-13："有个拖动目标位置的横线那样的设计"） */
+.dash .layer-drop {
+  position:absolute;left:-5px;right:-5px;height:2px;border-radius:var(--r-full);background:var(--blue);pointer-events:none;
+}
+
+/* 拖动时跟手的虚影 = 被拖那一行的浮起副本（宽度由行给）。
+   底色走 `--soft`：浅色下比面板略深、深色下比面板略浅，两种主题都"浮"得起来。 */
+.dash .field-row {
+  display:flex;align-items:center;padding:9px 2px;gap:9px;font-size: var(--text-caption);cursor:pointer;border-bottom:1px solid var(--dash-surface-2);
+}
+
+.dash .field-row:hover {
+  background:var(--soft);
+}
+
+.dash .field-type {
+  font-size: var(--text-caption);color:var(--text-tertiary);width:21px;text-align:center;font-family: var(--font-mono);
+}
+
+.dash .field-row .hint {
+  margin-left:auto;color:var(--text-tertiary);font-size: var(--text-caption);
+}
+
+/* 画布上沿那条 meta 整条去掉了（用户 2026-10-13）；`.stage-viewport` 因此从 0 起，
+   不再给它留 35px。
+   视口是**一层变换**，不是滚动容器（J，2026-10-13 重构）：`overflow:hidden`（没有滚动条、
+   没有滚动范围），平移由 `.paper-frame` 的 translate 承担 —— 于是"滚多远 / 左上角够不到 /
+   装得下就拖不动"那一整族边界情况都不存在了。 */
+.dash .stage-viewport {
+  position:absolute;inset:0;overflow:hidden;overscroll-behavior:contain;touch-action:none;
+  /* 画布这一层不是文本编辑面：框选 / 拖动时不许拉出原生文本选择。`.canvas` 本来就有
+     user-select:none，这里把标尺与四周留白也圈进来 —— 免得拖过它们时把文字选蓝
+     （用户 2026-10-10 报的）。输入框都在右栏 / 左栏，不受这条影响。 */
+  user-select:none;-webkit-user-select:none;
+}
+
+/* 两段式的**第二段**（见 `products/canvas/useViewportScale.ts`）：外壳那条 180ms 走完，
+   给视口挂 `data-settle`，`.canvas` 的缩放与 `.paper-frame` 的平移**一起**用 160ms 落位。
+   没有这条规则 = `data-settle` 只是个没人读的属性，最后一帧仍然是硬跳 ——
+   用户 2026-11-16 报的"画布向内缩一下"就是它。只在落位那 220ms 里挂，
+   之后撤掉标记，平时的缩放 / 平移（拖分隔条、滚轮）仍然跟手、不带过渡。 */
+.dash .stage-viewport[data-settle='true'] .canvas,
+.dash .stage-viewport[data-settle='true'] .paper-frame {
+  transition: transform var(--dur-160) cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+/* 工具模式的指针形状（设计稿 `.stage.hand / .stage.panning` 的移植）：
+   选择 = 默认箭头（组件上 move、把手上 resize），平移 = grab，正在拖 = grabbing。
+   2026-10-10 用户："这俩模式，鼠标都长一样，没任何区别" —— 原来只给了 data-tool，
+   没写对应规则，所以两种模式看着一模一样。 */
+.dash .stage-viewport[data-tool='hand'],
+.dash .stage-viewport[data-tool='hand'] .node,
+.dash .stage-viewport[data-tool='hand'] .resize-handle {
+  cursor:grab;
+}
+
+.dash .stage-viewport[data-tool='hand'][data-down='pan'],
+.dash .stage-viewport[data-tool='hand'][data-down='pan'] .node,
+.dash .stage-viewport[data-tool='hand'][data-down='pan'] .resize-handle {
+  cursor:grabbing;
+}
+
+.dash .paper-host {
+  /* 视口是**一层变换**，不是滚动容器（J，2026-10-13）：host 只是盖住整个编辑视图的一层
+     （用户参考线画在它上面、要横跨整屏），页面本体由 `.paper-frame` 的 translate 摆放。
+     这里**不再有** 320px 平移余量 / `min-width:calc(100% + 640px)` / `margin:auto` 居中 /
+     内边距 —— 平移无界，不需要"先给容器留出可滚的余地"，那一族 hack 整套退场。 */
+  position:absolute;inset:0;
+}
+
+.dash .ruler-x {
+  position:absolute;top:-21px;left:0;height:15px;width:100%;background:repeating-linear-gradient(to right,var(--dash-fill) 0px,var(--dash-fill) 1px,transparent 1px,transparent var(--ruler-step,38px));background-size:auto 4px;background-repeat:repeat-x;background-position:bottom;font-family: var(--font-mono);font-size: var(--text-caption);color:var(--text-tertiary);pointer-events:none;
+}
+
+.dash .ruler-x span {
+  position:absolute;top:-2px;transform:translateX(-50%);
+}
+
+.dash .ruler-y {
+  position:absolute;left:-23px;top:0;width:17px;height:100%;background:repeating-linear-gradient(to bottom,var(--dash-fill) 0px,var(--dash-fill) 1px,transparent 1px,transparent var(--ruler-step,38px));background-size:4px auto;background-repeat:repeat-y;background-position:right;color:var(--text-tertiary);pointer-events:none;
+}
+
+.dash .ruler-y span {
+  position:absolute;right:6px;font-family: var(--font-mono);font-size: var(--text-caption);writing-mode:vertical-rl;transform:translateY(-50%) rotate(180deg);
+}
+
+.dash .stage-note {
+  position:absolute;left:50%;bottom:18px;transform:translateX(-50%);border:1px solid var(--dash-line);background:var(--dash-surface);padding:7px 11px;border-radius:var(--r-sm);box-shadow:0 1px 2px var(--canvas-shadow);color:var(--dash-ink-2);font-size: var(--text-caption);display:flex;align-items:center;gap:6px;white-space:nowrap;pointer-events:none;z-index:7;
+}
+
+.dash .stage-note .icon {
+  width:12px;height:12px;
+}
+
+.dash .data-click {
+  cursor:inherit;
+}
+
+.dash .inspector-head {
+  /* 这一行与「N 个图层」那行是同一件事（栏内自己那行头），字号取同一档 14。 */
+  height:46px;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 16px;gap:8px;font-size: var(--text-body);flex-shrink:0;
+}
+
+.dash .inspector-head .icon {
+  width:15px;height:15px;color:var(--dash-ink-2);
+}
+
+.dash .inspector-head strong {
+  font-weight:570;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+}
+
+.dash .inspector-head .tag {
+  background:var(--dash-surface-2);color:var(--dash-ink-2);padding:3px 5px;border-radius:var(--r-xs);font-size: var(--text-caption);
+}
+
+/* 标题行右侧三枚动作（用户 2026-10-13："锁定、可见、删除，这三个做成 icon only 放在我这里"）：
+   icon-only、30px 见方、靠右（`strong` 的 `flex:1` 把它们推到右缘）。 */
+.dash .inspector-head__actions {
+  display:flex;align-items:center;gap:2px;flex-shrink:0;
+}
+/* 3 个类：压过上面 `.dash .icon-button`（2 个类）那对 7px 内边距，保证是**方的** 30px */
+.dash .inspector-head__actions .icon-button {
+  padding:0;
+}
+/* `.dash .inspector-head .icon`（3 类，写在这里后面）把图标颜色钉成灰 —— 用 4 类把
+   选中态（浅蓝底 + 蓝）与危险态（红）的颜色还回来。 */
+.dash .inspector-head__actions .icon-button .icon {
+  color:inherit;
+}
+/* 重命名是**动作**（没有选中态）→ 蓝底蓝字；删除仍走危险档（`:not` 排除）。 */
+.dash .inspector-head__actions .icon-button:not(.icon-button--danger):hover {
+  background:var(--blue-soft);color:var(--blue);
+}
+/* 危险档（`docs/ENGINEERING.md` §5.3）：红字，hover 红底 —— 与 `.iconbtn--danger` 同一读法。 */
+.dash .icon-button--danger {
+  color:var(--status-error);
+}
+.dash .icon-button--danger:hover {
+  background:var(--error-soft-active);color:var(--status-error);
+}
+
+/* 右栏分**上下两块**（用户 2026-10-13："把位置和尺寸，和对齐参考，靠下往上展示吧……
+   具体的设置靠上从上往下展示"）：
+   - 上块 `.inspector-content`：三个 tab 与内容，靠上、从上往下、吃满剩下的高度、自己滚；
+   - 下块 `.inspector-bottom`：两个大类，钉在**下缘**（`flex:0 0 auto` + 上块 `flex:1`），
+     展开时只把上块压缩 → **向上长**，tab 的起点不动。
+   **高度预算**：下块最多占到「右栏内容高 − 标题行 46 − 上块保底 48」（48 = tab 行 43 + 5），
+   于是上块永远留着 tab 行、要更多时下块自己内部滚。保底取 48 而不是 120：留得越多，
+   下块的 cap 越紧、"两个都展开"时越早出现内部滚动条（用户 2026-10-13 报的那条）。
+   这里**不用百分比**：55% 在 820 高的窗口刚好卡住两个分区的内容（304 vs 305），
+   一收一分区上块就长不出来（用户 2026-10-13 报的"收起不释放空间"）。
+   **两条分隔线**：一条在下块的顶边（紧贴「位置与尺寸」标题行上面），一条在两个分区之间；
+   上块的内容与分区自己都不画线（用户："这个线应该是在位置和尺寸上面的呀" + "中间这根线咋丢了?"）。 */
+.dash .inspector-content {
+  /* **唯一**允许滚的地方（上块：组件自己的设置）。`min-height:0` 让它能被压到 0，
+     这样窗口矮的时候也不会把下面的组挤出侧栏。
+
+     **滚动条的位置永远占着**：一滚起来就多一条滚动条宽，字段卡会突然窄一档、
+     长字段名跟着换省略位置（用户 2026-11-20："两个都一样不行吗，以有滑动条为准"）。
+     两件一起用：
+     ① `scrollbar-gutter: stable` —— 支持的引擎上预留槽位（Chrome / Safari 18.2+）；
+     ② `overflow-y: scroll` —— **不支持的引擎**（老 WKWebView / 系统「始终显示滚动条」）里
+        靠它把滚动条一直挂着，宽度同样不随内容长短变。两条都写才在所有引擎上一致：
+        有内容没内容，卡片永远是「有滚动条」那一档宽。 */
+  overflow-y:scroll;flex:1 1 auto;min-height:0;
+  scrollbar-gutter:stable;
+  scroll-padding-block:var(--sp-2);
+}
+
+/* 字段卡滚动进来时留一档呼吸（加完字段自动滚过去，别贴着上下沿） */
+.dash .chart-group {
+  scroll-margin-block:var(--sp-2);
+}
+
+/* 下块（位置与尺寸 / 对齐参考）：**靠下、不自己滚**。
+   2026-10-13 修：这里原来带 `overflow-y:auto` + `max-height:calc(100% - 46px - 48px)` ——
+   ① 那个 `max-height` 的预算漏算了 `.right` 的底边距，于是下块被顶上去、底下空一大片；
+   ② `overflow-y:auto` 让**下块自己长出滑动条**（用户："怎么这里就有个滑动条了呢？"）。
+   现在：`flex:0 0 auto`（按内容高，不缩不滚）+ `justify-content:flex-end`（整组贴底），
+   高度预算交给上块去伸缩。 */
+.dash .inspector-bottom {
+  flex:0 0 auto;min-height:0;
+  display:flex;flex-direction:column;justify-content:flex-end;
+  border-top:1px solid var(--line);
+}
+
+/* 下块**按内容高紧凑排布**（2026-10-13 修正）：这里曾经让下块吸收空间、展开的分区撑满 ——
+   结果分区之间被拉开很大的空档（用户："向下紧凑排列这俩，留的空间太多了"），探针也量到
+   40 / 91px 的底部间距（应为面板的底边距）。现在下块永远按内容高、贴底排，
+   高度差额全部由上块（唯一会滚的那块）吸收 —— 收起 / 展开 / 切换组件都不会跳。 */
+
+/* 两个分区之间那条线（`.inspector-bottom` 里相邻两个分区，最后一个不画） */
+.dash .inspector-bottom > .property-section:not(:last-child) {
+  border-bottom:1px solid var(--line);
+}
+
+/* 最后一个分区**不留底边距**：这样"离栏底 18px"从**最后一个可见元素**（末行或标题行）
+   量也是 18px（面板的 18px 内边距是唯一的留白），而不是 8 + 18 = 26px。 */
+.dash .inspector-bottom > .property-section:last-child {
+  padding-bottom:0;
+}
+
+/* 收起时标题行不留底边距：内容高为 0，那 4px 只会把**最后一个收起的**标题行往上顶 4px
+   （"离栏底 18px"就变成 22px 了）。 */
+.dash .inspector-bottom > .property-section[data-collapsed='true'] > .group-head {
+  margin-bottom:0;
+}
+
+/* 折叠区的内容壳：**展开时不裁切**（focus 环不被切掉），收起与动画中的裁切由原语自己开关。
+   壳里第一行不留上边距（它与标题行的 4px 由标题行的下边距给）、最后一行不留底边距
+   （与分区自己的 8px 内边距合起来 = 最后一行离分区底 8px）。 */
+.dash .group-body > .field-row-label:first-child {
+  margin-top:0;
+}
+
+.dash .group-body > .field-row-label:last-child {
+  margin-bottom:0;
+}
+
+/* 右栏「数据 / 样式 / 交互」三枚页签：与全站页签**同一套配方**（用户 2026-11-10：
+   "这个现在感觉也跟整体设计不一样……从布局、样式、大小、颜色等等都要考虑，视觉上要统一"）。
+   原来是设计稿那一套：12px 三级灰、选中 550 字重 + **近黑**底条、43 高 + 13/16/11 的魔法内边距、
+   22 的间距、且**没有 hover**。现在：
+   - 布局：高 `--control-h-cta`(36)、左右 16（与下面 `.property-section` 同一条线）、页签间距
+     `--sp-3`(12) + 按钮自己 4，视觉间距 20（原来是 22 + 每边 1）；
+   - 字号：`--text-body`(14) —— 跟面板正文、跟 `产物 / 图层 / 组件` 那一条同档（原来 12，是这一栏里
+     唯一小一号的字）；
+   - 字重：常驻 `--font-weight-medium`(500)，**选中不靠字重区分** —— 原来选中 550，切页签时
+     文字宽度会跳一下；
+   - 颜色：未选中 `--text-secondary`（次级灰，不是三级灰）、悬停回主色、选中 `--accent-primary`；
+   - 底条：2px 与文字**同一个强调色**（原来是 `--canvas-dark` 近黑：蓝字配黑条 = 两个强调色），
+     宽度跟着按钮（含 4px 内边距，比纯文字略宽，跟底部导航那条一样）。 */
+.dash .inspector-tabs {
+  display:flex;align-items:stretch;gap:var(--sp-3);
+  /* 左内边距要**扣掉按钮自己那 4px**：页签文字因此落在 16，与下面 `.property-section`
+     的标题（`padding: ... 16px`）同一条竖线。原来容器给 16 + 按钮再 4 = 20，
+     标题在 16 —— 用户 2026-11-19 截图圈出来："navigator 这里看起来跟下面的标题比，
+     像是缩进去了"。用 calc 写，改任一 token 都还对齐。 */
+  height:var(--control-h-cta);padding:0 calc(var(--sp-4) - var(--sp-1));
+}
+
+.dash .inspector-tabs button {
+  position:relative;padding:0 var(--sp-1);
+  font-size: var(--text-body);font-weight:var(--font-weight-medium);
+  color:var(--text-secondary);
+  transition:color var(--t-fast) ease-out;
+}
+
+.dash .inspector-tabs button:hover {
+  color:var(--text-primary);
+}
+
+.dash .inspector-tabs button.active {
+  /* 选中 = 强调色（跟全站同一套语义），底部再加一截同色条 */
+  color:var(--accent-primary);
+}
+
+.dash .inspector-tabs button.active::after {
+  content:"";height:2px;position:absolute;left:0;right:0;bottom:0;background:var(--accent-primary);
+}
+
+.dash .property-section {
+  padding:8px 16px;
+}
+
+/* 「组件」页签里那两块**行清单**（组合视图的子树、多选的选中清单）共用的内容盒：
+   行还是「图层」页签那一份（`.left--pane .layer-row`，靠包裹层吃到那套度量），
+   这里只把左右内边距换成那一栏的 12 —— 行的高亮左缘于是落在 16，与图层页签逐像素同一列。 */
+/* 上下都 `--sp-3`(12)：**与图层页签那条口子对齐** —— 那一份是 `.layer-head` 的
+   `margin-bottom: var(--sp-3)`，所以从分隔线到第一行也是 12。
+   用户 2026-11-10："从分割线到文件树的间隔，图层的那个看起来比组件里组合的要宽，这俩能不能 sync 一下"。
+   （原来这里是 8：两栏并排看，同一件事两个间距。） */
+.dash .inspector-list-section {
+  padding:var(--sp-3);
+}
+
+/* 两块清单的容器：与「图层」页签的 `.layers-list` 同一套排布（纵向 + 3px 缝），
+   但**不共用类名** —— 同一屏里那块面板与图层页签都可能挂在 DOM 上（产物栏保留两块），
+   共用类名就分不清"这是哪一块的行"（测试与虚影克隆都会踩到）。
+   `position:relative` 是**必须的**：拖动时那根插入位横线（`.layer-drop`）是绝对定位、
+   `top` 按这个容器的 top 算 —— 少了它横线会挂到更远的祖先上去，屏幕上什么都不显示
+   （用户 2026-11-10："组合的拖动，怎么没有一个那种横条显示位置了"）。 */
+.dash .group-layers .list-rows,
+.dash .selection-list .list-rows {
+  position:relative;
+  display:flex;flex-direction:column;gap:3px;
+}
+
+/* 只读行（「多选」面板的选中清单）：**只展示**，不接手势 —— 不铺 hover 底、不是手型
+   （用户 2026-11-10："选中的时候，右边这些展示即可，不需要可以操作"）。
+   选中那一档不收：这几行本来就都是选中的。 */
+.dash .layer-row.is-static {
+  cursor: default;
+}
+.dash .layer-row.is-static:hover:not(.selected) {
+  background: transparent;
+}
+
+/* 组合面板里的行**没有选中态**（面板出现时选中的是组合自己，行只是它的成员），所以 hover 走
+   「动作行」那一套：浅蓝底 + 强调色 —— 而不是图层页签那种灰底（那边 hover 是"挑一行选中"的
+   预演，这边是"按下去拖 / 点一下进到它"）。用户 2026-11-10："因为这个时候其实没有选中态了，
+   所以 hover 用那个蓝的就可以"。
+   图标与「N 个组件」跟着一起染：只染文字是半截。 */
+.dash .group-layers .layer-row:hover {
+  background: var(--accent-soft-hover);
+  color: var(--accent-primary);
+}
+.dash .group-layers .layer-row:hover .layer-glyph .icon,
+.dash .group-layers .layer-row:hover .layer-toggle .icon,
+.dash .group-layers .layer-row:hover .layer-count {
+  color: var(--accent-primary);
+}
+
+.dash .property-title {
+  /* 分区主标题的**字号**跟「N 个图层」/ 侧栏「项目」那一行同一档（14）：组件面板原来整片都是
+     11px，比同一栏里另外两个页签小一号（用户 2026-11-10："把组件本身的字体都改成跟其他
+     侧边栏一样大的"）。字重 / 颜色这一轮不动，留给下一轮按行配方一起收。 */
+  font-size: var(--text-body);font-weight:550;display:flex;align-items:center;justify-content:space-between;margin-bottom:15px;color:var(--ink);
+}
+
+.dash .property-title .icon {
+  width:12px;height:12px;color:var(--text-tertiary);
+}
+
+/* 右栏分组标题行（位置与尺寸 / 对齐参考）：**标题 + 右侧槽（对齐参考 select）同一行**，
+   与下方控件留 9px；组与组之间 14px（第一条不留上边距）。字号字重走上面那条共用规则。
+   （用户 2026-10-13："这个所选组件放到和主标题同一行靠右"、"这俩我希望可以收起来" ——
+    标题行同时是**折叠开关**那一行，chevron 与开合逻辑走共享原语 CollapsibleSection，
+    骨架（`.collapse-head` / `.collapse-toggle`）在原语的 CollapsibleSection.module.css 里，这里只补工作台的口径。） */
+.dash .property-section > .group-head {
+  /* 标题与下面内容之间**明确给一档 12**（`--sp-3`），行自己的 8 不再叠上来（首行 margin-top 归零，见下）。
+     用户 2026-11-10："标题和下面内容的间距太窄了"——原来是"标题 4 + 首行 8"，两段落差不多高的留白，
+     读起来标题像贴在控件上；现在标题独占 12 的呼吸，组内行距保持 8。 */
+  margin:0 0 var(--sp-3);gap:var(--sp-2);
+}
+
+.dash .property-section > .group-head:not(:first-child) {
+  margin-top:8px;
+}
+
+/* 开合 chevron 跟主标题同档（12px），不是工具栏那档 17px；hover 只染 chevron
+   （分区标题不做整行底色）。四个类压过 `.dash .icon`（2 个类）。
+   挂的是 chevron 自己的全局类 `collapse-chevron`（原语的 `.collapse-toggle` 是哈希类名，拼不出来）；
+   开关按钮是 chevron 的直接父元素，右槽那个下拉里没有 `collapse-chevron`，所以 `button:hover >` 不会误染。 */
+.dash .group-head .icon.collapse-chevron {
+  width:12px;height:12px;color:var(--text-tertiary);transition:color var(--dur-100) ease-out;
+}
+
+.dash .group-head button:hover > .icon.collapse-chevron {
+  color:var(--ink);
+}
+
+/* 标题行右侧那个 select 不被压窄（`.collapse-toggle` 已经 flex:1 把右槽推到右缘） */
+.dash .group-head > .small-select {
+  flex-shrink:0;
+}
+
+.dash .form-label {
+  font-size: var(--text-caption);color:var(--dash-ink-3b);display:block;margin-bottom:7px;
+}
+
+/* 「文本内容」那个多行框。仓里还没有 Textarea 原语（全仓只此一处），所以它的外观归工作台自己。
+   **默认就是三行**（用户 2026-11-10："这个是不是现在默认的太窄了"）：原来 30px —— 说是"多行框"，
+   实际只有一行半，写标题都得拖着 resize 才能看全。
+   尺寸：三行 × `--lh-body`(22) = 66 + 上下 `--sp-2`(16) + 边框 2 = 84；
+   字号取 `--text-body`(14)（它是**正文内容**，不是数字框那档 12）；
+   圆角仍走 `--r-sm`（输入类控件那一档，与面板里的 `.field-input` 同一个角）。 */
+.dash .field-textarea {
+  border:1px solid var(--dash-line-strong);border-radius:var(--r-sm);background:var(--dash-surface);
+  min-height:84px;width:100%;font-size: var(--text-body);padding:var(--sp-2) var(--sp-3);color:var(--ink);outline:none;
+  resize:vertical;line-height:var(--lh-body);
+}
+
+.dash .field-textarea:focus {
+  border-color:var(--accent-soft-active);
+}
+
+/* 右栏每一行（位置 / 尺寸 / 水平 / 垂直 / 分散 / 统一尺寸，以及 tab 里的 字号 / 粗细…）：
+   标签一列 68px + 控件一列，**行距 `--sp-2`（8）**。
+   2026-10-13 那两轮要的是"更紧凑"（当时行标签还是 11px，4px 刚好）；字号涨到 14 之后同一档
+   就显得挤了 —— 用户 2026-11-10："间距改一下，更美观易读一点"。**不是把旧的决定推翻**：
+   紧凑那一轮的判据是"11px 字 + 4px"，字号变了，间距跟着回到 4px 栅格的下一档。
+   工具栏两个下拉面板的行不吃这条（它们各有 3 个类的规则把 margin 归零）。 */
+.dash .field-row-label {
+  /* 同一条口径：行标签走主文字档（与侧栏行 / 工具栏表单面板的标签一致），字色也是。 */
+  display:flex;align-items:center;justify-content:space-between;margin:var(--sp-2) 0;font-size: var(--text-body);color:var(--ink);
+}
+
+/* ── 控件列对齐（2026-10-10 用户："把 switch 和下面俩输入框的宽度对齐"）──────────────
+   原来标签是"能多短就多短"、控件靠 `space-between` 右推，于是同一个面板里每行控件的
+   左缘都不一样（布局模式那格分段控件比下面的宽/高输入框更靠右）。
+   现在：**标签固定一列宽**，控件从同一条竖线开始、占满剩下那列。 */
+.dash .field-row-label > span:first-child {
+  width:68px;flex-shrink:0;
+}
+
+/* `--tight`：标签列收窄到 28px，于是这一行的控件整体**往左**（用户 2026-10-14：
+   "两排输入框往左移动 28px" → 次日"贴的有点紧，那这个输入框就往左再移点试试"）。
+   行内 `gap:6px`：标签 / 控件列 / 右侧那一列之间各留 6px，锁才不会贴死在 H 上。
+   只给右栏「位置与尺寸」那两行用。 */
+.dash .field-row-label--tight {
+  gap:6px;
+}
+.dash .field-row-label--tight > span:first-child {
+  width:28px;
+}
+
+/* 「尺寸」右侧那枚锁定比例（icon only，跟同行输入框一样高）与**「位置」行里同宽的占位**。
+   两行都有这 28px 的一列，两排输入框的宽度与左右缘才会**完全对齐**。 */
+.dash .size-lock,
+.dash .size-lock-spacer {
+  width:28px;min-width:28px;height:28px;flex-shrink:0;
+}
+
+/* 分段控件占满控件列（两格等分），于是它的左右缘与下面那两个输入框对齐；
+   开关是个 27px 的小件，留在右缘（`margin-left:auto`），不跟着撑开。 */
+.dash .field-row-label > .segment,
+.dash .field-row-label > .field-grid,
+.dash .field-row-label > .field-input {
+  flex:1;min-width:0;
+}
+
+.dash .field-row-label > .segment button {
+  flex:1;
+}
+
+.dash .field-row-label > [role='switch'] {
+  margin-left:auto;
+}
+
+.dash .field-row-label:last-child {
+  margin-bottom:0;
+}
+
+/* 下拉跟着控件列走（上面那条 `flex:1` 会压过这里的宽度），
+   所以不再单独写死 112px。 */
+
+/* 同行行里的"一对数字框"（画布大小 = 宽 + 高）：占掉标签右边剩下的宽度。
+   **不要加 margin-left**：控件列是从标签列结束处开始的同一条竖线，
+   多这 12px 就会让分段控件比输入框更靠左（探针当场量到 12px 的差）。 */
+.dash .field-grid--inline {
+  flex:1;min-width:0;
+}
+
+.dash .field-grid--inline .number-field {
+  min-width:0;
+}
+
+.dash .form-group {
+  margin-bottom:13px;
+}
+
+.dash .form-group:last-child {
+  margin-bottom:0;
+}
+
+.dash .field-grid {
+  display:grid;grid-template-columns:1fr 1fr;gap:9px;
+}
+
+.dash .number-field {
+  position:relative;
+}
+
+.dash .number-field label {
+  /* 这枚小标签同时是**拖动调值的手柄**（Photoshop 的 scrubby label 就是这一块，
+     用户 2026-10-13："数字输入框都给我做成 Scrubbable Number Input"）。
+     所以它不能再是 `pointer-events:none` —— 那样它收不到指针事件、根本拖不动。
+     它不是文字，是手柄：`user-select:none` 免得拖出原生文本选择。
+
+     **字号与数字同档、垂直居中**（用户 2026-11-10："上面的 X 0 / Y 312 这样的，数字和字母没对齐"）：
+     原来这里是 11px（`--text-caption`）+ `top:9px` 硬定位，而框里的数字是 13px（`--text-control`）——
+     两者既不同号、又没有共同基线，看着就是字母浮在数字上面。改成同档 + `translateY(-50%)` 居中，
+     基线自然落在一条线上；左右也改用 `--sp-2`（8），与框自身的横向内边距同一档。 */
+  position:absolute;left:var(--sp-2);top:50%;transform:translateY(-50%);
+  font-size: var(--text-control);line-height:1;color:var(--text-tertiary);
+  cursor:ew-resize;user-select:none;
+}
+
+.dash .number-field input {
+  /* 左侧留位给那枚字母（`--sp-2` 起 + 一枚 13px 字母 ≈ 10 + 6 的呼吸 = 27，与原来同值）。 */
+  padding-left:27px;min-width:0;font-variant-numeric:tabular-nums;
+  /* 框内也能直接横拖调值（Figma 那套 scrub field）；焦点进来（正在打字）就还文本光标 */
+  cursor:ew-resize;
+}
+.dash .number-field input:focus {
+  cursor:text;
+}
+
+.dash .number-field .suffix {
+  /* 后缀与前缀同一条口径（同字号 + 垂直居中），否则同一行里三样东西三条基线。 */
+  position:absolute;right:var(--sp-2);top:50%;transform:translateY(-50%);
+  color:var(--text-tertiary);font-size: var(--text-control);line-height:1;pointer-events:none;
+}
+
+.dash .number-field input::-webkit-inner-spin-button {
+  appearance:none;
+}
+
+/* 「图片来源」那枚圆角矩形（图片节点在「数据」页签里的那一条）：与「文本内容」那个框同档 ——
+   正文 14 + `--sp-2/--sp-3` 内边距 + `--r-sm` 圆角，图标 14（用户 2026-11-10：
+   "包括图片的那个圆角矩形"）。原来是 12px + 8/9 内边距 + 13 图标，比同一页签的框小一号。 */
+.dash .field-chip {
+  display:flex;align-items:center;gap:var(--sp-2);background:var(--dash-surface-2);padding:var(--sp-2) var(--sp-3);border:1px solid var(--dash-line);border-radius:var(--r-sm);font-size: var(--text-body);color:var(--dash-ink-2);
+}
+
+.dash .field-chip .icon {
+  width:14px;height:14px;color:var(--text-tertiary);
+}
+
+.dash .field-chip .spacer {
+  flex:1;
+}
+
+.dash .hint-text {
+  font-size: var(--text-caption);color:var(--text-tertiary);line-height:1.75;margin-top:10px;
+}
+
+.dash .note-box {
+  background:var(--dash-surface-2);border-radius:var(--r-sm);border:1px solid var(--dash-line);color:var(--dash-ink-2);font-size: var(--text-caption);line-height:1.8;padding:9px 10px;
+}
+
+.dash .small-select {
+  /* 「对齐参考」那枚下拉（所选组件 / 整个画布）：**与左侧栏那份菜单同一个框、同一档字**
+     （用户 2026-11-10："这个下拉框和侧边栏的拉齐、字号、字色、边距、视觉效果、选中的样式"）。
+
+     ⚠️ 浮层**不在这里写**：它 portal 到 body，`.dash` 作用域够不到，而且这里一旦出现
+     `.dash .sel__pop …` 这种 3 个类的选择器，就会压过原语那份 `.sel__pop--menu …`（2 个类）——
+     上一轮"选中的行又变回蓝底、字号又变回去"就是这么来的（写在这里的那段是死代码，只在
+     特定权重下才露头）。那一档外观只在 `controls.css` 里实现一份。
+
+     尺寸两条（用户 2026-11-10："高度改成跟下面水平那些的圆角矩形一样" / "跟上面的框宽度对齐"）：
+     ① 高 30 = 与「水平 / 垂直」那几枚圆角矩形按钮（`.dash .icon-button`）同高；
+     ② 宽 116 = 浮层一行正好装下「文字 + 行尾勾」（浮层 4×2 + 行 12×2 + 文字 56 + 8 + 勾 14 = 112，
+        留 4 给字体度量）；浮层宽度取触发器的宽度（`Select` 那边量），左右缘逐像素对齐；
+     ③ 左右内边距 16 是**量出来的**（无头 Chrome 实测）：浮层那一行的文字落在「1 边框 + 4 浮层内边距
+        + 12 行内边距 = 17」，触发器「1 边框 + 16」= 17 才能让**标题文字与行文字同一条竖线**；
+        行尾的勾落在「浮层右缘 − 17」，触发器的 chevron 落在「右缘 − 1 − 16」= −17，两者同一列。 */
+  height:30px;
+  min-width:116px;
+  border:1px solid var(--dash-line-strong);border-radius:var(--r-sm);
+  padding:0 var(--sp-4);font-size: var(--text-body);
+  background:var(--dash-surface);color:var(--ink);
+}
+
+.dash .align-grid {
+  display:grid;grid-template-columns:repeat(6,1fr);gap:var(--sp-1);
+}
+
+/* 对齐按钮**按轴分组**后每组 3 枚（用户 2026-10-13 分组），不再是 6 连排；
+   分散 / 统一尺寸各 2 枚，用两列（不再有空掉的第三格）。 */
+.dash .align-grid.align-grid--3 {
+  grid-template-columns:repeat(3,1fr);
+}
+
+.dash .align-grid.align-grid--2 {
+  grid-template-columns:repeat(2,1fr);
+}
+
+/* 对齐那四行现在是「二级标题 + 控件」同行：控件占满标签右边那列
+   （`.field-row-label > *` 那条名单只列了 segment / field-grid / select / input，这里补上 align-grid）。 */
+.dash .field-row-label > .align-grid {
+  flex:1;min-width:0;
+}
+
+/* 对齐 / 分布 / 统一尺寸是**动作**（点一下就生效，没有选中态）→ 按"无选中态"那套：
+   hover 蓝底蓝字（用户 2026-10-21 的截图圈的就是这一组）。 */
+.dash .align-grid .icon-button:hover,
+.dash .layer-row .icon-button:hover {
+  background:var(--blue-soft);color:var(--blue);
+}
+
+.dash .align-grid .icon-button {
+  min-width:0;border:1px solid var(--dash-line);
+}
+
+.dash .swatches {
+  display:flex;gap:7px;
+}
+
+.dash .swatch {
+  width:24px;height:24px;border-radius:50%;border:3px solid var(--dash-surface);box-shadow:0 0 0 1px var(--dash-line);position:relative;
+}
+
+.dash .swatch.active {
+  box-shadow:0 0 0 1.5px var(--accent-soft);
+}
+
+.dash .swatch.active:after {
+  content:"";position:absolute;inset:6px;border-radius:50%;background:white;
+}
+
+.dash .color-input {
+  width:27px;height:25px;border:1px solid var(--dash-line);padding:2px;background:var(--dash-surface);border-radius:var(--r-sm);cursor:pointer;
+}
+
+.dash .slider-row {
+  display:flex;align-items:center;gap:10px;
+}
+
+.dash .slider-row input[type=range] {
+  min-width:0;flex:1;accent-color:var(--text-tertiary);height:3px;
+}
+
+.dash .slider-row output {
+  font-size: var(--text-caption);color:var(--dash-ink-2);min-width:30px;text-align:right;
+}
+
+.dash .inspector-empty {
+  /* 空态落在面板高度的 **30%** 处。注意不能用 `padding-top:30%` —— CSS 的百分比 padding
+     认的是**宽度**（窄侧栏里只下移 ~80px，看着就"明显偏上"，用户 2026-10-10 报的），
+     只有定位的 `top` 才认**高度**。 */
+  position:relative;top:30%;
+  display:flex;flex-direction:column;align-items:center;gap:9px;
+  text-align:center;color:var(--text-tertiary);font-size: var(--text-callout);
+}
+.dash .inspector-empty .icon {
+  width:20px;height:20px;color:var(--text-tertiary);
+}
+.dash .inspector-empty strong {
+  font-weight:570;
+}
+
+.dash .full-width {
+  width:100%;
+}
+
+.dash .data-source-summary {
+  background:var(--dash-surface);border:1px solid var(--dash-line);border-radius:var(--r-sm);padding:10px;font-size: var(--text-caption);display:flex;align-items:center;gap:8px;
+}
+
+.dash .data-source-summary .icon {
+  color:var(--accent-primary);width:16px;
+}
+
+.dash .data-source-summary strong {
+  font-size: var(--text-caption);font-weight:500;
+}
+
+.dash .data-source-summary small {
+  display:block;font-size: var(--text-caption);color:var(--text-tertiary);margin-top:5px;
+}
+
+.dash .status {
+  grid-area:status;border-top:1px solid var(--line);background:var(--dash-surface);display:flex;align-items:center;padding:0 17px;color:var(--text-tertiary);font-size: var(--text-control);gap:20px;z-index:25;white-space:nowrap;
+}
+
+.dash .status .spacer {
+  flex:1;
+}
+
+.dash .status .icon {
+  width:14px;height:14px;
+}
+
+.dash .status .zoom-control {
+  display:flex;align-items:center;gap:4px;
+}
+
+.dash .status .icon-button {
+  min-width:26px;height:26px;padding:0 4px;
+}
+
+/* ── 缩放控件（2026-10-10 改版：`−` 滑块 `+` 百分比 + 向上弹的档位菜单）─────────────
+   设计稿那套是 `−` 下拉 `+` 适合宽度；用户点名要 Preview 那种"滑块 + 点百分比往上弹"。
+   滑块自己画轨道与滑块头（本仓不许出现浏览器默认控件外观）。 */
+.dash .status .zoom-slider {
+  width:124px;height:18px;margin:0 3px;padding:0;cursor:pointer;
+  -webkit-appearance:none;appearance:none;
+  /* 全局 `input` 那条边框 / 底色 / 圆角要**全部打掉**：`tokens.css` 的 `input {border,radius,
+     background}` 把 `type=range` 也一起上了，于是在滑块外面套出一个圆角方框
+     （用户 2026-10-10：「这个滑动条外面带了一个框，不要这个框了」）。
+     聚焦那条 `input:focus` 的 box-shadow 同理，单独压掉；键盘可达性改由滑块头给（见下）。 */
+  border:0;background:transparent;box-shadow:none;
+}
+
+.dash .status .zoom-slider::-webkit-slider-runnable-track {
+  height:4px;border-radius:var(--r-xs);background:var(--dash-line);
+}
+
+.dash .status .zoom-slider::-webkit-slider-thumb {
+  -webkit-appearance:none;appearance:none;
+  width:14px;height:14px;margin-top:-5px;border-radius:50%;background:var(--dash-surface);
+  box-shadow:0 0 0 1px var(--canvas-shadow), 0 1px 2px var(--dash-shadow);
+}
+
+/* 键盘聚焦：不给整条滑块画方框，改给**滑块头**一圈强调色（可访问性要的，视觉上不添框） */
+.dash .status .zoom-slider:focus {
+  border:0;background:transparent;box-shadow:none;outline:none;
+}
+
+.dash .status .zoom-slider:focus-visible::-webkit-slider-thumb {
+  box-shadow:0 0 0 2px var(--blue), 0 1px 2px var(--dash-shadow);
+}
+
+.dash .status .zoom-slider:disabled {
+  cursor:default;opacity:.5;
+}
+
+/* 百分比那枚就是菜单触发器（沿用设计稿那枚下拉的字号与颜色，看着还是一条状态栏） */
+.dash .status .zoom-menu {
+  position:relative;display:inline-flex;
+}
+
+.dash .status .zoom-value {
+  min-width:44px;text-align:right;font-size: var(--text-control);color:var(--dash-ink-2);padding:2px 3px;border-radius:var(--r-xs);
+}
+
+.dash .status .zoom-value:hover:not(:disabled) {
+  background:var(--soft);
+}
+
+/* 展开/选中态：只有它带蓝字（hover 只染底） */
+.dash .status .zoom-value[aria-expanded='true'] {
+  background:var(--blue-soft);
+  color:var(--blue);
+}
+
+.dash .status .zoom-value:disabled {
+  color:var(--text-tertiary);
+}
+
+/* 菜单**向上**开、贴右缘（状态栏在窗口最底下，往下开会掉出屏幕）—— 方向由 `AnchoredLayer side="above"` 给。
+   `.dash .dropdown` 是 `position:fixed`（设计稿给工具栏那套），这里用三个类
+   把面板压回文档流（撑开定位层），少一个类就会被那条基础规则吃掉。
+   面板挂在产品根上（不在 `.status` 里），所以只认面板自己的类；原来从状态栏继承的
+   字色 / 不换行在这里补上（深色那条 `[data-theme='dark'] .dash .dropdown` 写在后面，照样盖过字色）。 */
+/* ── 状态栏的缩放档位菜单（2026-11-10 补齐）────────────────────────────────
+   它是**菜单**，所以与全站同一档（菜单基准档 / 左侧栏 `.ws-proj-menu`）——
+   用户 2026-11-10："这个菜单漏了，字体，字色，选中样式，hover样式，边距，间距，都拉齐"。
+   原来还是设计稿那套：面板 `--dash-surface` + `--r-sm` + 6 内边距、行 12px 灰字 + 8/9 内边距 +
+   `--r-xs` 圆角、hover **灰底**（全站是浅蓝）、分组标签 8/9/5、选中勾 12。 */
+.dash .dropdown.zoom-dropdown {
+  position:relative;white-space:nowrap;
+  min-width:200px;padding:var(--sp-1);
+  background:var(--bg-elevated);border:1px solid var(--separator-default);
+  border-radius:var(--r-md);box-shadow:var(--shadow-md);
+  color:var(--text-primary);
+}
+
+/* 分组标签 = `.ws-proj-menu__group` 同一档 */
+.dash .zoom-dropdown .menu-title {
+  padding:var(--sp-1) var(--sp-2) 2px;
+  color:var(--text-tertiary);font-size:var(--text-caption);
+}
+
+/* 行 = 菜单基准档：14px / 主文字色、`--sp-2/--sp-3`、`--r-sm`、行贴行（无 gap） */
+.dash .zoom-dropdown .menu-item {
+  padding:var(--sp-2) var(--sp-3);
+  border-radius:var(--r-sm);
+  font-size:var(--text-body);color:var(--text-primary);
+}
+
+/* hover（含"悬停在被选中的那一行"）：浅蓝底 + 蓝字，与全站菜单同一条 */
+.dash .zoom-dropdown .menu-item:hover,
+.dash .zoom-dropdown .menu-item[aria-checked='true']:hover {
+  background:var(--accent-soft);color:var(--accent-primary);
+}
+
+/* **选中：不铺底、不改字色，只在行尾落一枚强调色勾** —— 与组件面板「对齐参考」那枚下拉同一条配方
+   （用户 2026-11-10："选中用这个样式吧。你在组件里做过一次，sync 来"）。
+   原来这里是浅蓝底 + 蓝字 + 勾，等于把"选中"和"hover"画成同一件事。 */
+.dash .zoom-dropdown .menu-item[aria-checked='true'] {
+  background:transparent;color:var(--text-primary);
+}
+
+/* 行尾那枚勾推到右缘，颜色**自己走强调色**（与 `.sel__opt-check` 同一条：勾是选中的记号码，
+   不跟着行文字色变 —— 只有这样"选中"才只剩下这一枚勾） */
+.dash .zoom-dropdown .menu-item .icon {
+  width:14px;height:14px;margin-left:auto;color:var(--accent-primary);
+}
+
+/* 分隔线：发丝线 + 通栏（面板四边 `--sp-1` 用负外边距吃掉） */
+.dash .zoom-dropdown .menu-divider {
+  height:1px;margin:var(--sp-1) calc(-1 * var(--sp-1));
+  background:var(--separator-subtle);
+}
+
+/* 「自定义」那一行是**表单行**：标签列放开（14px 在 68px 列里会挤）、上下不留行距，
+   左右与菜单行同一条内边距；输入框仍是面板档（24 高），`%` 跟着次级字色。 */
+.dash .zoom-dropdown .field-row-label {
+  margin:0;padding:var(--sp-1) var(--sp-2);gap:var(--sp-2);
+}
+.dash .zoom-dropdown .field-row-label > span:first-child {
+  width:auto;
+}
+
+.dash .zoom-dropdown .zoom-custom {
+  display:inline-flex;align-items:center;gap:var(--sp-2);color:var(--text-secondary);
+}
+
+.dash .zoom-dropdown .zoom-custom .field-input {
+  width:64px;min-height:var(--control-h-sm);padding:0 var(--sp-2);text-align:right;
+}
+
+.dash .status-state {
+  display:inline-flex;align-items:center;gap:5px;
+}
+
+.dash .status-dot {
+  height:7px;width:7px;border-radius:50%;background:var(--canvas-green);
+}
+
+/* 模式点（2026-10-13 用户："编辑模式点用绿色的，预览模式点用蓝色的"）：
+   编辑 = 语义绿（跟全局那枚 `--dot-green` 同一份），预览 = 设计稿蓝。 */
+.dash .status-dot--edit {
+  background: var(--status-success);
+}
+
+.dash .status-dot--preview {
+  background: var(--blue);
+}
+
+.dash .context-menu,
+.dash .dropdown {
+  position:fixed;z-index:150;background:var(--dash-surface);border:1px solid var(--dash-line);box-shadow:0 1px 2px var(--canvas-shadow);border-radius:var(--r-sm);padding:6px;min-width:195px;
+}
+
+.dash .menu-item {
+  width:100%;padding:8px 9px;display:flex;align-items:center;gap:8px;text-align:left;border-radius:var(--r-xs);font-size: var(--text-caption);color:var(--dash-ink-2);white-space:nowrap;
+}
+
+/* 右键菜单的行：**与左侧栏下拉菜单（`.ws-proj-menu__item`）同一档**（用户 2026-11-10：
+   "右键菜单的样式，和左侧边栏下拉菜单的样式完全拉齐一致……字号、边距、垂直间距、hover、
+   字体、字体颜色"）。逐条对齐：14px 正文 + 主文字色、`--sp-2 --sp-3` 内边距、`--r-sm` 圆角、
+   8px 图文间距（`dashboardBuilder.test.ts` 跨文件比这几个值）。
+   子菜单是 `.canvas-menu` 的后代，一起吃到；工具栏下拉 / 状态栏缩放档位是**表单型密集档**，
+   这一轮不动（用户 2026-11-10：其余菜单后续逐条单独改）。
+   ⚠️ 必须排在下面 `:hover` / `:disabled` 两条**前面**：同权重时后写的赢 ——
+   排后面会把 hover 的强调色、禁用的灰字压回主色。 */
+.dash .canvas-menu .menu-item,
+.dash .context-submenu .menu-item {
+  padding:var(--sp-2) var(--sp-3);
+  border-radius:var(--r-sm);
+  gap:var(--sp-2);
+  color:var(--text-primary);
+  font-size:var(--text-body);
+}
+
+/* 菜单行默认是**一次性动作**（新增组件 / 右键菜单）：hover 蓝底蓝字。
+   可勾选的那组（状态栏缩放档位）**同一套** —— hover / 选中都是浅蓝底 + 蓝字，选中多一枚勾
+   （2026-11-10 起；原来它 hover 灰底，是唯一一处例外）。 */
+.dash .menu-item:hover {
+  background:var(--blue-soft);color:var(--blue);
+}
+
+.dash .menu-item .icon {
+  width:14px;height:14px;
+}
+
+.dash .menu-item .shortcut {
+  margin-left:auto;color:var(--text-tertiary);font-size: var(--text-caption);
+}
+
+.dash .menu-item.danger {
+  color:var(--status-error);
+}
+
+.dash .menu-divider {
+  height:1px;background:var(--soft);margin:5px 3px;
+}
+
+/* 右键菜单里的分隔线 = 侧栏 `.ws-proj-menu__sep` 同一档：发丝线 + **通栏**
+   （面板四边 `--sp-1`，负外边距正好吃掉它），上下各 `--sp-1` 撑开与行的距离。 */
+.dash .canvas-menu .menu-divider {
+  height:1px;
+  background:var(--separator-subtle);
+  margin:var(--sp-1) calc(-1 * var(--sp-1));
+}
+
+.dash .menu-title {
+  font-size: var(--text-caption);color:var(--text-tertiary);padding:8px 9px 5px;
+}
+
+.dash .menu-note {
+  padding:6px 9px;max-width:225px;color:var(--text-tertiary);font-size: var(--text-caption);line-height:1.8;
+}
+
+/* ── 画布右键菜单（用户 2026-10-13 的截图）──────────────────────────────────
+   面板**不再沿用设计稿那套**：用户 2026-11-10 要的是"和左侧边栏下拉菜单完全一致"，
+   于是面板与行都按侧栏 `.ws-proj-menu` / `.ws-proj-menu__item` 那一档写
+   （浮起底 + 1px 发丝线 + `--r-md` + `--shadow-md`、四边 `--sp-1`、200 起宽；行见上面
+   `.dash .canvas-menu .menu-item`）。设计稿的 `.dropdown` / `.menu-item` 仍是工具栏下拉与
+   状态栏缩放档位那一档，这一轮不动。
+   ⚠️ 面板自己的盒模型声明必须写在 **≥3 个类** 的选择器里：设计稿那条 `.dash .dropdown`
+   是 2 个类且写在文件后面（`padding:6px;min-width:195px`），同权重时后写的赢。
+   面板走 `AnchoredLayer`：位置在定位层上，面板自己 `position:relative` 留在文档流里撑开定位层
+   （`fixed` 会脱流、定位层量出 0×0，夹回视口就全错）。
+   **层级**（用户 2026-10-13："右键菜单的层级太低了，应该是嘴上一层才对"）：它必须盖过
+   画布里的一切（节点、缩略图 20、工具栏 24、状态栏 25、用户参考线 40）——
+   所以定位层显式给 **160**（基类那条 `.dash .dropdown` 是 150），仍低于模态 200 / toast 300。
+   光靠基类 150 是不够的：`.dash .user-guide` 原本写着 10008（见下），会横穿菜单。 */
+.dash .canvas-menu.context-menu {
+  /* 行贴行：侧栏那两条菜单就是行贴行（间距全在行自己的 `--sp-2` 上下内边距里，
+     分隔线靠自己的 `--sp-1` 外边距撑开），所以这里不留 `gap`。 */
+  position:relative;padding:var(--sp-1);min-width:200px;display:flex;flex-direction:column;gap:0;
+  background:var(--bg-elevated);border:1px solid var(--separator-default);
+  border-radius:var(--r-md);box-shadow:var(--shadow-md);
+}
+
+.dash .canvas-menu-layer {
+  z-index:160;
+}
+
+/* 工具栏 / 状态栏下拉的定位层（2026-11-04 起挂在产品根上，不再关在两条栏 24 / 25 的层叠上下文里）：
+   60 = 高于两条栏、缩略图 20、用户参考线 40（下拉伸进画布区时参考线不再横穿面板），
+   低于从面板里开出来的取色盘（150）与右键菜单（160）。值只从岛内局部层表里取（zIndexLayers.test.ts）。 */
+.dash .bar-menu-layer {
+  z-index:60;
+}
+
+/* 子菜单挂在**行**上（不是按钮里：按钮里嵌面板是非法结构），所以行要相对定位。
+   两个落点：右键菜单、「工具栏 → 新增组件」的两级菜单（2026-11-10）。 */
+.dash .canvas-menu .menu-row,
+.dash .tool-pop__panel .menu-row {
+  position:relative;
+}
+
+/* 「新增组件」一级那两行（基础组件 / 分析图表）：**就是正常菜单行**，不是分组标题
+   （用户 2026-11-10："字号、字体、颜色都变成正常的行样式，不再是标题了"）——
+   所以这里只补一个"箭头推到行尾"，字号 / 字色 / 内边距全交给 `.menu-item` 那一档。 */
+.dash .add-menu .menu-item .submenu-arrow {
+  margin-left:auto;
+}
+
+/* 没实现的条目照样画出来，但是灰的（仓库规则：未实现的控件看起来就是不可用）。
+   画布右键菜单与工具栏「新增」两个下拉共用这一条 —— 别各写一份。 */
+.dash .menu-item:disabled {
+  color:var(--text-disabled);cursor:default;
+}
+
+.dash .menu-item:disabled:hover {
+  background:transparent;
+}
+
+/* 子菜单：悬停向右展开；右边放不下时翻到左边（`--left` 由组件量过再加）。
+   它是**同一张面板**（外观与主面板逐条相同，守卫比对这两条），只是从某一行向右长出来：
+   `top` 取主面板四边内边距的负值，子菜单上缘才与主面板上缘落在同一条线。 */
+/* 二级菜单（side menu）：右键菜单的子菜单、工具栏「网格步长」那一行共用**一份**外观与落位规则
+   （2026-11-10 从 `.canvas-menu` 解绑 —— 两处都要用，不能各写一套）。
+   `left:100%` 贴在父行右缘外；右边放不下时宿主加 `--left` 翻到左边、`margin-top` 上移，
+   判定在 `useSubmenuPlacement`。 */
+/* **三个类**（不是两个）：文件后面还有一份 `.dash .context-menu, .dash .dropdown` 又把
+   `padding:6px / min-width:195 / --r-sm` 写了一遍，同权重时后写的赢 —— 盒子就地变成下拉面板那套
+   （实测圆角 8、内边距 6，钩子里的 `--r-md` / `--sp-1` 全被压掉）。AGENTS 那条"盒模型声明写在
+   ≥3 个类里"就是为这个。 */
+.dash .dropdown.context-submenu {
+  position:absolute;left:100%;top:calc(-1 * var(--sp-1));z-index:1;
+  padding:var(--sp-1);min-width:200px;
+  background:var(--bg-elevated);border:1px solid var(--separator-default);
+  border-radius:var(--r-md);box-shadow:var(--shadow-md);
+}
+
+.dash .dropdown.context-submenu--left {
+  left:auto;right:100%;
+}
+
+.dash .submenu-arrow {
+  color:var(--text-tertiary);font-size: var(--text-callout);line-height:1;
+}
+/* 右键菜单里那枚箭头推到行尾（它是"还有一层"的记号，跟在文字后面） */
+.dash .canvas-menu .submenu-arrow {
+  margin-left:auto;
+}
+
+/* 子菜单里的**单选**行（「网格步长」的档位）：选中不铺底、不改字色，只在行尾落一枚强调色的勾 ——
+   与「对齐参考」「缩放档位」同一套配方（用户 2026-11-10："选中要你刚刚做的那个样式"）。 */
+.dash .context-submenu .menu-item[aria-checked='true'] {
+  background:transparent;color:var(--text-primary);
+}
+.dash .context-submenu .menu-item[aria-checked='true']:hover {
+  background:var(--accent-soft);color:var(--accent-primary);
+}
+/* 行尾那枚勾（**只认 `.menu-check`**）：推到右缘、走强调色。
+   不能写成 `.menu-item .icon` —— 条目行**行首**的类型图标也会被 `margin-left:auto` 推走，
+   整行文字挤到右缘（2026-11-10 在「新增组件」二级菜单里实测到）。 */
+.dash .context-submenu .menu-check {
+  margin-left:auto;color:var(--accent-primary);
+}
+
+/* ── 「网格步长」那一行：标签靠左、值与 `›` 靠右（用户 2026-11-10）──────────────────
+   度量**抄左侧栏那种菜单行**（`.ws-proj-menu__item`：`--sp-2 --sp-3` 内边距 + `--r-sm`，
+   自然高 37、行贴行、高亮底不外扩）—— 用户 2026-11-10 把这一行和侧栏那个「排序方式」菜单
+   并排看："感觉跟图2这里不一样啊，尤其是边距高度"。原来这里只有 30 高、水平内边距 0
+   （靠负外边距外扩底色），比侧栏那行矮一头、底色还多伸出去一截。 */
+.dash .grid-step {
+  position:relative;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:var(--sp-2) var(--sp-3);
+  border-radius:var(--r-sm);
+  font-size:var(--text-body);color:var(--text-primary);
+}
+/* 悬停 / 菜单开着：整行浅蓝底 + 蓝字，与侧栏菜单行同一条（底色就落在内边距里，不外扩） */
+.dash .grid-step:hover,
+.dash .grid-step[data-open='true'] {
+  background:var(--accent-soft);color:var(--accent-primary);
+}
+.dash .grid-step__label {
+  flex-shrink:0;
+}
+.dash .grid-step__value {
+  display:inline-flex;align-items:center;gap:var(--sp-1);
+  margin-left:auto;padding:0;
+  font-size:var(--text-body);color:inherit;font-variant-numeric:tabular-nums;
+}
+/* 自定义那一格：输入框占满菜单宽度（菜单 `--sp-1` 内边距，这一格再吃 `--sp-1`） */
+.dash .grid-step__custom {
+  padding:var(--sp-1);
+}
+
+/* 菜单里的输入框按**输入规范**走（不是设计稿那档 11px）：`--text-body`、`--sp-2` 内边距、
+   `--r-sm` 圆角、数字右对齐 + 等宽数字（用户 2026-11-10："输入框也没按规范走"）。
+   高度沿用 `.field-input` 自己的 `--control-h-md`。
+   `field-input` 是 `Input` 原语的语义钩子（真样式在它自己的 module 里），dash 这一层只补覆盖。 */
+.dash .context-submenu .field-input {
+  min-height:var(--control-h-md);
+  width:100%;
+  padding:0 var(--sp-2);
+  border-radius:var(--r-sm);
+  font-size:var(--text-body);
+  color:var(--text-primary);
+  text-align:right;
+  font-variant-numeric:tabular-nums;
+}
+
+.dash .toast {
+  position:fixed;bottom:46px;left:50%;transform:translateX(-50%);z-index:300;background:var(--canvas-dark);color:var(--dash-on-accent);border:1px solid var(--canvas-dark);border-radius:var(--r-sm);box-shadow:0 1px 2px var(--canvas-shadow);padding:10px 16px;font-size: var(--text-callout);display:flex;align-items:center;gap:8px;animation:appear .15s ease;max-width:80vw;
+}
+
+.dash .toast .icon {
+  width:15px;height:15px;color:var(--dash-on-accent);
+}
+
+.dash .modal-backdrop {
+  position:fixed;inset:0;background:var(--canvas-veil);backdrop-filter:blur(3px);z-index:200;display:flex;justify-content:center;align-items:center;padding:32px;
+}
+
+.dash .modal {
+  width:600px;max-width:95vw;max-height:90vh;background:var(--dash-surface);border-radius:var(--r-md);box-shadow:0 1px 2px var(--canvas-shadow);display:flex;flex-direction:column;overflow:hidden;
+}
+
+.dash .modal.wide {
+  width:880px;
+}
+
+.dash .modal-head {
+  padding:20px 24px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:20px;
+}
+
+.dash .modal-title {
+  font-size: var(--text-card);font-weight:600;letter-spacing:-.4px;
+}
+
+.dash .modal-subtitle {
+  font-size: var(--text-caption);color:var(--dash-ink-2);margin-top:6px;
+}
+
+.dash .modal-body {
+  padding:24px;overflow:auto;font-size: var(--text-callout);line-height:1.8;color:var(--dash-ink-2);
+}
+
+.dash .modal-footer {
+  padding:15px 24px;border-top:1px solid var(--line);display:flex;align-items:center;gap:8px;justify-content:flex-end;
+}
+
+.dash .help-shortcuts {
+  display:grid;grid-template-columns:1fr 1fr;gap:9px 28px;margin-top:20px;
+}
+
+.dash .help-shortcuts>div {
+  display:flex;justify-content:space-between;font-size: var(--text-caption);border-bottom:1px solid var(--dash-line);padding-bottom:7px;
+}
+
+.dash .research-table {
+  /* 表头契约变量（tables.css 统一消费）：本族 = default（调研表） */
+  --table-th-pad: 8px 12px;
+  --table-th-bg: var(--dash-surface-2);
+  --table-th-border: 0;
+  --table-th-font: var(--text-caption);
+  --table-th-weight: var(--font-weight-medium);
+  --table-th-color: var(--ink);
+
+  width:100%;border-collapse:collapse;font-size: var(--text-caption);line-height:1.7;
+}
+
+.dash .research-table th {
+  font-weight:500;color:var(--ink);text-align:left;padding:10px;background:var(--dash-surface-2);
+}
+
+.dash .research-table td {
+  padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top;
+}
+
+.dash .research-table td:first-child {
+  width:120px;color:var(--ink);
+}
+
+.dash .research-table a {
+  color:var(--text-link);text-decoration:none;
+}
+
+.dash .research-table a:hover {
+  text-decoration:underline;
+}
+
+.dash .empty-canvas {
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;color:var(--dash-ink-2);font-size: var(--text-body);pointer-events:none;
+}
+
+.dash .empty-canvas .icon {
+  width:42px;height:42px;stroke-width:1;color:var(--text-tertiary);
+}
+
+.dash .empty-canvas small {
+  font-size: var(--text-caption);color:var(--text-tertiary);
+}
+
+/* ── 页面编辑器自己的骨架（设计稿那份是整页 .app grid，我们这里映射进 WorkspaceShell）──
+   三条横带：工具栏 46 / 中间三栏自适应 / 状态栏 28。
+   （原来是四条，含 38px 的页面条；2026-09-24 用户圈掉整条页面条，换成侧栏树切页。） */
+.dash-page {
+  /* 必须是**内容列里的 flex 子项**：挂载它的 `.page-frame` 不是定位元素，
+     写成 position:absolute + inset:0 会相对更高层的祖先（窗口）定位 —— 于是整个工作台
+     被侧栏宽度顶偏、纵向落在一个高度 auto 的祖先里，`1fr` 塌成内容高、画布被挤没。
+     （2026-09-24 用户截图抓到的就是这个。） */
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  /* 列也必须能缩：单列 `auto` 会被工具栏的 min-content 顶住（约 400px），
+     于是外壳让位 / 展开那一程里舞台比栏还宽、画布被裁掉一截（用户 2026-11-16：
+     "好像画布也没完全展开，就会跳一下"）。 */
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 46px minmax(0, 1fr) 34px;
+  grid-template-areas: 'toolbar' 'body' 'status';
+  overflow: hidden;
+}
+
+/* 进 / 出预览要把**工具栏那一行**收成 0（`preview-mode` 那条把它改成 `0 minmax(0,1fr) 34px`）。
+   原来是同一帧就位 —— 用户 2026-11-10："现在进入预览这个动画，太生硬了"。
+   2026-11-10 又一句："太卡了，你先把这三栏所有展开、收起的动画都取消掉吧，我们单独开一轮来做" ——
+   于是这条过渡跟外壳那几趟一起**挂到同一个开关**上（`lib/shellMotion` 的 `SHELL_PANE_ANIM`，
+   由 `CanvasWorkbench` 写到 `data-pane-anim`）。关着时就是瞬间到位。
+   时长 / 缓动与侧栏 / 两栏的展开同一条，`prefers-reduced-motion` 由 tokens.css 那条统一压成 0。 */
+.dash-page[data-pane-anim='true'] {
+  transition: grid-template-rows var(--dur-180) cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+/* 浮层挂在产品根（就是这个 grid）上：Base UI 的 portal 壳是普通 div，会被排进第四条隐式行。
+   壳本身不占位（里面的定位层是 fixed），让它退出盒树，三条横带才是真的三条。 */
+.dash-page > [data-base-ui-portal] {
+  display: contents;
+}
+
+.dash-page__body {
+  grid-area: body;
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.dash .right {
+  /* 这一份只画在右侧「产物」栏的「组件」页签里（用户 2026-11-09："这个也可以去掉了" ——
+     画布自己那条右栏删掉）。它是 flex **列**里的一格，所以要自己吃满
+     （`flex:1` + `min-height:0`）：不然 `.inspector-content` 没得长，
+     `.inspector-bottom`（对齐参考）就贴不到底（用户 2026-11-09：
+     "怎么没跟他原来一样下边是朝下面对齐的"）。宽度归那一栏。 */
+  display:flex;flex-direction:column;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  z-index: 15;
+  /* 底边留 16px（用户 2026-10-13："设置里侧边栏的底，留24px吧" → 同日先改 18px、再定成
+     与分区之间的节奏一致）：留给**整栏**、
+     收起 / 展开 / 下块内部滚 三种情况都是同一条 —— 放在面板上而不是下块的
+     `padding-bottom` 上，因为后者在下块自己滚的时候会被滚出视野（用户看到的"没有 24px"）。
+     它同时也算进 `max-height:calc(100% - …)` 的高度预算里（border-box）。 */
+  padding-bottom: 18px;
+}
+
+
+/* 底边距两档（用户 2026-10-13 的最终口径）：**两个大类都收起时 8px** ——
+   跟"标题上面那一档"一致（`.property-section` 的上下内边距就是 8px：位置与尺寸标题上面 8px、
+   分隔线两侧各 8px，所以最后一条标题到栏底也取 8px，四处同一条节奏）；
+   **只要有一个展开就是 18px**（展开态内容更重，留白多一点）。 */
+.dash .right[data-all-collapsed='true'] {
+  padding-bottom: 8px;
+}
+
+.dash .stage {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  background:var(--dash-surface-2); /* 设计稿 .stage 的底色 */
+  /* 换页的交叉淡入只认这一块（View Transitions，见 `src/lib/viewTransition.ts` 与
+     `layout.css` 的 `::view-transition-*`）。名字固定：同一时刻只有一页画布。 */
+  view-transition-name: canvas-stage;
+}
+
+/* 画布（.pcanvas）在舞台里让出顶部 35px 的元信息条 */
+.dash .stage .pcanvas {
+  inset: 35px 0 0;
+}
+
+.dash .toolbar .spacer,
+.dash .status .spacer {
+  flex: 1;
+}
+
+.dash .toolbar {
+  min-width: 0;
+}
+
+/* ── 深色主题 ────────────────────────────────────────────────────────────────
+   这份样式表是从**浅色**设计稿 1:1 移植的（值原样保留），所以 `.dash` 自己那套
+   `--ink/--muted/--line/--soft/--blue/--blue-soft` 全是写死的浅色值。整站切到深色时外壳
+   （tokens.css）变暗、`.dash` 却留在浅色 —— 右栏白得刺眼（用户 2026-10-13：
+   "这个页面编辑，在暗色模式下，感觉已经拉完了，帮我系统性优化一下吧"）。
+
+   两层做法，**都不动浅色那套原值**：
+   ① 把 `.dash` 的局部变量**重新指向全局语义 token**（文字 / 分隔线 / 强调色）——
+      凡是已经用 `var(--ink/--muted/--line/--soft/--blue/--blue-soft)` 的地方自动跟上；
+   ② 少数**写死了浅色底**的盒子（面板 / 浮层 / 控件）逐个覆盖成深色语义 token。
+
+   **一条硬边界**：画布里的"纸"不跟着变（`.canvas` / `.node-content` / `.minimap__paper`）——
+   那是**用户在编辑的页面本身**，底色由页面设置决定，与编辑器主题无关；深色下白纸依然是白纸，
+   设计工具（Figma / Sketch）都是这个做法。`dashboardBuilder.test.ts` 钉住这条边界。 */
+[data-theme='dark'] .dash {
+  --ink: var(--text-primary);
+  --muted: var(--text-secondary);
+  --line: var(--separator-subtle);
+  --soft: var(--bg-neutral-fill); /* 中性灰（别指向 --bg-hover：它已是蓝色 hover） */
+  --blue: var(--accent-primary);
+  --blue-soft: var(--accent-soft);
+  color: var(--ink);
+}
+
+/* ① 面板与两条栏（浅色时都是 #fff） */
+[data-theme='dark'] .dash .toolbar,
+[data-theme='dark'] .dash .status,
+[data-theme='dark'] .dash .left,
+[data-theme='dark'] .dash .right {
+  background: var(--bg-surface-secondary);
+  border-color: var(--line);
+}
+
+/* 画布外面的那块"工作台桌面" */
+[data-theme='dark'] .dash .stage {
+  background: var(--bg-content);
+}
+
+/* ② 浮层：下拉 / 弹窗 —— 深色下要比面板**亮一档**才浮得起来 */
+[data-theme='dark'] .dash .dropdown,
+[data-theme='dark'] .dash .tool-pop__panel,
+[data-theme='dark'] .dash .modal {
+  background: var(--bg-elevated);
+  border-color: var(--separator-default);
+  color: var(--text-primary);
+}
+
+/* ③ 控件：按钮 / 分段 / 预设 / 输入框 / 小下拉 / 色块 */
+[data-theme='dark'] .dash .button,
+[data-theme='dark'] .dash .segment,
+[data-theme='dark'] .dash .small-select,
+[data-theme='dark'] .dash .color-input {
+  background: var(--bg-surface);
+  border-color: var(--separator-default);
+  color: var(--text-primary);
+}
+
+[data-theme='dark'] .dash .segment button.active {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+/* ④ 写死了浅灰底的小件（标签 / 计数 / 提示条） */
+[data-theme='dark'] .dash .inspector-head .tag,
+[data-theme='dark'] .dash .layer-count,
+[data-theme='dark'] .dash .stage-note {
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+}
+
+/* ── 深色：文字与描边（同样**穷举**）────────────────────────────────────────
+   只盖背景是不够的：这份表的文字色也是写死的深色（`.layer-row` `#5e6a7b` …），
+   在深色底上就是**深字压深底**，看不见。
+   规则：亮度 > 0xb4 的**浅色文字不动**（它们都落在彩色底上，例如尺寸牌的白字）；
+   更深的映射成 `--text-primary`（< 0x62）或 `--text-secondary`；浅色描边映射成
+   `--separator-default`。纸那一族（`.canvas` / 节点内容 / 缩略图 / 把手 / 白点开关 /
+   尺寸牌与名字牌）整族跳过。 */
+
+[data-theme='dark'] .dash .icon-button {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .toolbar .tool-pop__text {
+  color: var(--text-secondary);
+}
+
+/* 工具栏触发器（`.tool-menu__btn`）与它的图标**不在这里补**：字色已经是主题变量
+   `--text-primary`（与侧栏导航行同一档，用户 2026-11-10："这俩颜色也改黑色"），
+   深色下自己就是近白；原来那两条 `--text-secondary` 是设计稿深字的手工映射，会把字压灰。 */
+
+/* 下拉里的小标题不再单独补深色：它吃 `--text-tertiary`（与侧栏 `.ws-proj-menu__group` 同一档），
+   浅深自动对。原来那条 `--text-secondary` 是设计稿灰字的手工映射。 */
+
+[data-theme='dark'] .dash .group-title {
+  color: var(--text-primary);
+}
+
+[data-theme='dark'] .dash .group-subtitle {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .color-picker__none {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .segment button {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .segment button.active {
+  color: var(--text-primary);
+}
+
+[data-theme='dark'] .dash .tiny-label {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .layer-toggle {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .layer-count {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .key {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .layer-row {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .layer-row.hidden-node {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .field-type {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .ruler-x {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .ruler-y {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .stage-note {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .inspector-head .icon {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .inspector-head .tag {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .property-title {
+  color: var(--text-primary);
+}
+
+[data-theme='dark'] .dash .property-title .icon {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .group-head .icon.collapse-chevron {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .group-head button:hover > .icon.collapse-chevron {
+  color: var(--text-primary);
+}
+
+[data-theme='dark'] .dash .form-label {
+  color: var(--text-secondary);
+}
+
+/* 「标签 + 控件」的行不再单独补深色：`.dash .field-row-label` 的基色是 `--dash-ink-2`
+   （= `--text-secondary`），下拉里那几行由 `.tool-pop__panel` 那条给主色 —— 两处都是主题变量。 */
+
+[data-theme='dark'] .dash .number-field label {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .field-chip {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .field-chip .icon {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .hint-text {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .note-box {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .small-select {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .slider-row output {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .inspector-empty {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .inspector-empty .icon {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .data-source-summary .icon {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .data-source-summary small {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .status {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .status .zoom-value {
+  color: var(--text-secondary);
+}
+
+/* 菜单行不需要深色补丁：两档字色都直接引用主题变量 ——
+   基准档（右键菜单）是 `--text-primary`（与侧栏同一档），密集档是 `.menu-item` 上的
+   `--dash-ink-2`（= `--text-secondary`）。以前这里那条 `--text-secondary` 是设计稿值的手工映射，
+   留在会把右键菜单的行压回次级色（用户 2026-11-10 要的是与侧栏逐条相同）。 */
+
+[data-theme='dark'] .dash .menu-item .shortcut {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .menu-item.danger {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .menu-title {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .menu-note {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .modal-subtitle {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .modal-body {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .research-table th {
+  color: var(--text-primary);
+}
+
+[data-theme='dark'] .dash .research-table td:first-child {
+  color: var(--text-primary);
+}
+
+[data-theme='dark'] .dash .research-table a {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .empty-canvas {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .dash-notice {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .drop-zone {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .dash .button:hover {
+  border-color: var(--separator-default);
+}
+
+[data-theme='dark'] .dash .dropdown.tool-pop__panel {
+  border-color: var(--separator-default);
+}
+
+[data-theme='dark'] .dash .toolbar .tool-menu__swatch {
+  border-color: var(--separator-default);
+}
+
+[data-theme='dark'] .dash .align-grid .icon-button {
+  border-color: var(--separator-default);
+}
+
+[data-theme='dark'] .dash .color-input {
+  border-color: var(--separator-default);
+}
+
+[data-theme='dark'] .dash .data-source-summary {
+  border-color: var(--separator-default);
+}
+
+[data-theme='dark'] .dash .context-menu, .dash .dropdown {
+  border-color: var(--separator-default);
+}
+
+/* 选中的图层行：深色下让**整行是一件事** —— 计数徽章跟着走强调色，
+   不再在蓝色行里戳一块独立的小方块（用户 2026-10-13："这个选中的样式一坨屎"）。 */
+[data-theme='dark'] .dash .layer-row.selected .layer-count {
+  background: transparent;
+  color: var(--accent-primary);
+}
+
+[data-theme='dark'] .dash ::selection {
+  background: var(--accent-soft-active);
+  color: var(--text-primary);
+}
+
+/* ── 深色：**逐个**把写死的浅色底盖掉（这一层是**穷举**出来的，不是挑着写的）──
+   生成方式：把文件里所有 `background` 是浅色（min(r,g,b) > 0xd8）的规则列出来，
+   逐条加 `[data-theme='dark']` 前缀 —— 前缀让权重**恒高于原规则**，且写在文件最后，
+   所以每条都真的生效（`.dropdown.tool-pop__panel .menu-divider` 那种 4 类选择器也一样）。
+   纸与有意保持浅色的小件（`.canvas` / `.node-content` / `.minimap__paper` /
+   `.resize-handle` / `.tool-swatch--white` / `.switch:after`）**不在此列**。 */
+
+[data-theme='dark'] .dash .button {
+  background: var(--bg-surface);
+}
+
+[data-theme='dark'] .dash .button:hover {
+  background: var(--blue-soft);color:var(--blue);
+}
+
+/* 有选中态：hover 只给灰底、不改色（跟浅色主题一致） */
+[data-theme='dark'] .dash .icon-button:hover {
+  background: var(--soft);
+}
+
+[data-theme='dark'] .dash .tool-label:hover {
+  background:var(--soft);
+}
+
+[data-theme='dark'] .dash .tool-label.active {
+  background: var(--accent-soft-hover);
+  color: var(--blue);
+}
+
+[data-theme='dark'] .dash .toolbar .tool-pop__btn--open, .dash .toolbar .tool-pop__btn--open:hover {
+  background: var(--bg-surface);
+}
+
+[data-theme='dark'] .dash .dropdown.tool-pop__panel {
+  background: var(--bg-elevated);
+}
+
+[data-theme='dark'] .dash .toolbar .tool-menu__btn:hover {
+  background: var(--soft);
+}
+
+[data-theme='dark'] .dash .toolbar .tool-menu__swatch {
+  background: var(--bg-surface);
+}
+
+[data-theme='dark'] .dash .color-picker__none {
+  background: var(--bg-surface);
+}
+
+[data-theme='dark'] .dash .color-picker__none:hover {
+  background: var(--soft);
+}
+
+[data-theme='dark'] .dash .segment {
+  background: var(--bg-surface);
+}
+
+[data-theme='dark'] .dash .key {
+  background: var(--bg-surface);
+}
+
+[data-theme='dark'] .dash .layer-row:hover {
+  background:var(--soft);
+}
+
+[data-theme='dark'] .dash .field-row:hover {
+  background: var(--soft);
+}
+
+[data-theme='dark'] .dash .field-chip {
+  background: var(--bg-surface);
+}
+
+[data-theme='dark'] .dash .note-box {
+  background: var(--bg-surface);
+}
+
+[data-theme='dark'] .dash .data-source-summary {
+  background: var(--bg-surface);
+}
+
+[data-theme='dark'] .dash .status .zoom-value:hover:not(:disabled) {
+  background:var(--soft);
+}
+
+[data-theme='dark'] .dash .status .zoom-value[aria-expanded='true'] {
+  background: var(--accent-soft-hover);
+  color: var(--blue);
+}
+
+[data-theme='dark'] .dash .context-menu {
+  background: var(--bg-elevated);
+}
+
+[data-theme='dark'] .dash .menu-divider {
+  background: var(--separator-subtle);
+}
+
+[data-theme='dark'] .dash .dropdown.tool-pop__panel .menu-divider {
+  background: var(--separator-subtle);
+}
+
+[data-theme='dark'] .dash .research-table th {
+  background: var(--bg-surface);
+}
+
+[data-theme='dark'] .dash .minimap {
+  background: var(--bg-surface);
+}
+
+[data-theme='dark'] .dash .dash-notice {
+  background: var(--bg-surface);
+}
+
+[data-theme='dark'] .dash.preview-mode .stage, .dash.preview-mode .workspace-meta {
+  background: var(--bg-surface-secondary);
+}
+
+[data-theme='dark'] .dash .status .zoom-slider::-webkit-slider-runnable-track {
+  background: var(--separator-default);
+}
+
+/* 预览模式：收起两侧栏、工具栏与分割条。
+   节点上的选中框/把手由画布自己在预览时清空选中，这里再兜一层（照设计稿）。 */
+.dash.preview-mode .left,
+.dash.preview-mode .right,
+.dash.preview-mode .toolbar,
+.dash.preview-mode .preview-hide {
+  display: none;
+}
+
+/* **工具栏那一行要收成 0**（设计稿：`grid-template-rows: 56px 0 minmax(0,1fr) 38px 28px`）。
+   只写 `display:none` 是不够的 —— 显式轨道还在，于是预览顶上多留 46px 一条空带
+   （用户 2026-10-10："这个预览界面，怎么上面空这么多嘞？"）。 */
+.dash-page.preview-mode {
+  grid-template-rows: 0 minmax(0, 1fr) 34px;
+}
+
+/* 预览时画布不再是"可编辑的一页"：去掉投影、节点不给拖动指针、不画选中框 */
+.dash.preview-mode .stage,
+.dash.preview-mode .workspace-meta {
+  background:var(--bg-surface);
+}
+
+.dash.preview-mode .canvas {
+  box-shadow: none;
+  background: var(--dash-surface);
+}
+
+.dash.preview-mode .node {
+  cursor: default;
+}
+
+.dash.preview-mode .node:after {
+  display: none;
+}
+
+/* 读取失败 / 页面不存在这类"这一屏跑不顺"的说明：只写事实，铺在画布中上位置 */
+.dash .dash-notice {
+  position: absolute;
+  left: 50%;
+  top: 18px;
+  transform: translateX(-50%);
+  z-index: 5;
+  background: var(--dash-surface);
+  border: 1px solid var(--error-soft);
+  color:var(--status-error);
+  border-radius: var(--r-sm);
+  padding: 8px 12px;
+  font-size: var(--text-caption);
+  box-shadow:0 1px 2px var(--canvas-shadow);
+}
+
+/* ── 画布（设计稿那套）：固定尺寸的画布 + 点阵/线阵网格 + 列带 + 标尺 + 8 个把手 + 多选外框 ──
+   `.stage-viewport` 是**一层变换**（`overflow:hidden`，平移由 frame 的 translate 承担），
+   `.paper-host` 只是盖住编辑视图的一层，`.paper-frame` 用内联的
+   `transform: translate(panX px, panY px)` 摆放，`.canvas` 是那一页本身（`transform: scale()`），
+   `.grid-overlay` 画点阵或线阵。
+   注意：视口那条规则在文件**前半段**（`.dash .stage-viewport { inset:0; … }`）——
+   这里原来还有一份 `inset:35px 0 0` 的副本，同权重、写在后面，把"去掉 meta 条"那次
+   改动整个吃掉了（画布顶上白留 35px，用户参考线也就够不到编辑视图的上沿）。
+   一份规则只留一处（2026-10-13）。 */
+
+.dash .paper-frame {
+  /* 页面本体就挂在这里：绝对定位在 host 的左上角，再由 PageCanvas 写内联 translate
+     （`pan` 是屏幕 px、**无界**）。没有 `margin:auto`、没有 flex —— 居中由 `pan` 精确算出来。 */
+  position:absolute;left:0;top:0;
+}
+
+.dash .canvas {
+  position:absolute;top:0;left:0;transform-origin:top left;background:var(--dash-surface);box-shadow:0 1px 2px var(--canvas-shadow);user-select:none;touch-action:none;
+}
+
+/* ── 画布右下角的缩略图（minimap）────────────────────────────────────────────
+   用户 2026-10-10："当画布放大、只显示部分的时候，能不能在右下方显示一个缩略图……整个页面的缩略图，
+   然后现在的视区显示了哪一块的内容……缩略图可以通过移动视区来移动视区的展示位置"。
+   它挂在**滚动容器外面**（挂里面会跟着内容滚），所以这里用绝对定位贴住 `.stage` 的右下角。 */
+.dash .minimap {
+  /* 位置按用户口径：**贴窗口右下角** —— 距右边 8px、距底 12 + 28（状态栏）= 40px。
+     必须 `fixed`（不是 absolute）：absolute 会挂在画布那一栏里，就成了"放在编辑页面里"
+     （用户 2026-10-10 报的）。 */
+  /* 层级必须**低于状态栏**（`.status` 是 25）与"缩放档位"弹窗（`.bar-menu-layer` 60）：
+     缩略图只要比它们高，就会整片压住那个弹窗（用户 2026-10-10 报的）。20 仍高于画布内容。 */
+  /* 位置：**画布区域（`.stage`）的右下角** —— 距右边 8px、距底 12px（`.stage` 下沿就是状态栏上沿）。
+     用户 2026-10-13 定的（"缩略图还是放在页面的右下角吧，如图 3"）。 */
+  position:absolute;right:8px;bottom:12px;z-index:20;
+  /* 克隆体去掉了 `.canvas` 类，于是也丢了 `.canvas` 的 `user-select:none` —— 它的文字会变成
+     **可选中**的，而缩略图悬浮在画布上方，于是"在画布上拖动会选中别的组件的文本"
+     （用户 2026-10-10 报的，选中的其实是缩略图里的克隆文字）。这里补回来。 */
+  user-select:none;-webkit-user-select:none;
+  padding:4px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--dash-surface);
+  /* 缩略图是**可抓的**（用户 2026-10-13："点击缩略图，是先感觉像是重新定位了，而不是直接
+     选中视区，然后进行拖动"）：静止 `grab`、拖动中 `grabbing` —— 跟画布那套工具指针同一读法。 */
+  box-shadow:0 1px 2px var(--canvas-shadow);cursor:grab;touch-action:none;
+}
+.dash .minimap.is-dragging {
+  cursor:grabbing;
+}
+.dash .minimap__paper {
+  position:relative;background:var(--dash-surface);border-radius:var(--r-xs);overflow:hidden;
+}
+/* 克隆进来的那颗真画布：整体缩到 k 倍，超出裁掉（`overflow:hidden` 在 `__paper` 上） */
+.dash .minimap__paper .minimap__clone {
+  position:absolute;left:0;top:0;transform-origin:top left;pointer-events:none;
+  box-shadow:none;
+}
+.dash .minimap__paper .minimap__clone .node {
+  cursor:default;
+}
+.dash .minimap__view {
+  position:absolute;border:1px solid var(--blue);background:var(--accent-soft);border-radius:var(--r-xs);
+  box-shadow:0 1px 2px var(--canvas-shadow);pointer-events:none;
+}
+/* 抓住视区框拖动时：框点亮成"浅强调底 + 强调描边"（仓库的 active 配方，一个强调色）——
+   外加一圈 2px 的强调浅底光晕，跟 `.user-guide.is-selected` 同一读法；外面的压暗保留。 */
+.dash .minimap.is-dragging .minimap__view {
+  background:var(--blue-soft);
+  box-shadow:0 1px 2px var(--canvas-shadow);
+}
+
+.dash .grid-overlay {
+  position:absolute;inset:0;pointer-events:none;z-index:0;
+}
+
+/* ── 可用范围（内容安全区，用户 2026-10-14）───────────────────────────────────
+   "边距应该在画布上想办法展示出来"。三件事：外侧**压暗**、边界一圈**虚线框**、
+   网格**从它开始铺**（网格那条在 `.grid-overlay` 上按可用范围 inset，见 PageCanvas）。
+   `.margin-layer` 自己 `overflow:hidden` —— 压暗是四个色块拼的，不许溢到画布外面去
+   （画布周围是工作台桌面，染上就是脏）。`pointer-events:none`：它只是画出来的引导，
+   不许挡住选组件。 */
+.dash .margin-layer {
+  position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0;
+}
+.dash .margin-band {
+  position:absolute;background:var(--canvas-margin-band);
+}
+.dash .margin-edge {
+  position:absolute;
+}
+/* 矢量化：描边按 `1/scale` 反着放大，屏幕上恒 1px（跟选中框 / 网格同一条口径）。
+   逐边画：哪一边的边距是 0 就不生成那一条（见 `marginEdges`）。 */
+.dash .margin-edge--top {
+  border-top:calc(1px * var(--inv-scale, 1)) dashed var(--page-grid-margin);
+}
+.dash .margin-edge--bottom {
+  border-bottom:calc(1px * var(--inv-scale, 1)) dashed var(--page-grid-margin);
+}
+.dash .margin-edge--left {
+  border-left:calc(1px * var(--inv-scale, 1)) dashed var(--page-grid-margin);
+}
+.dash .margin-edge--right {
+  border-right:calc(1px * var(--inv-scale, 1)) dashed var(--page-grid-margin);
+}
+
+/* 列带与行线的**描边粗细用 `--grid-hairline`**（= 1 / 缩放，由 PageCanvas 给）：
+   网格层画在 `transform: scale()` 里面，写死 1px 的话缩小后就成了亚像素、直接看不见。 */
+.dash .column {
+  position:absolute;top:0;bottom:0;background:var(--accent-soft);border-left:var(--grid-hairline,1px) solid var(--accent-soft-active);border-right:var(--grid-hairline,1px) solid var(--accent-soft-active);
+}
+
+.dash .row-lines {
+  position:absolute;inset:0;background-image:linear-gradient(to bottom,var(--accent-soft) var(--grid-hairline,1px),transparent var(--grid-hairline,1px));pointer-events:none;
+}
+
+.dash .ruler-x {
+  position:absolute;top:-21px;left:0;height:15px;width:100%;background:repeating-linear-gradient(to right,var(--dash-fill) 0px,var(--dash-fill) 1px,transparent 1px,transparent var(--ruler-step,38px));background-size:auto 4px;background-repeat:repeat-x;background-position:bottom;font-family: var(--font-mono);font-size: var(--text-caption);color:var(--text-tertiary);pointer-events:none;
+}
+
+.dash .ruler-x span {
+  position:absolute;top:-2px;transform:translateX(-50%);
+}
+
+.dash .ruler-y {
+  position:absolute;left:-23px;top:0;width:17px;height:100%;background:repeating-linear-gradient(to bottom,var(--dash-fill) 0px,var(--dash-fill) 1px,transparent 1px,transparent var(--ruler-step,38px));background-size:4px auto;background-repeat:repeat-y;background-position:right;color:var(--text-tertiary);pointer-events:none;
+}
+
+.dash .ruler-y span {
+  position:absolute;right:6px;font-family: var(--font-mono);font-size: var(--text-caption);writing-mode:vertical-rl;transform:translateY(-50%) rotate(180deg);
+}
+
+.dash .node {
+  position:absolute;overflow:visible;cursor:move;touch-action:none;
+}
+
+/* 节点的"填充"层：垫在内容下面（没设过填充就没有这一层） */
+.dash .node-fill {
+  position:absolute;inset:0;border-radius:inherit;
+}
+
+.dash .node-content {
+  height:100%;width:100%;overflow:hidden;position:relative;border:1px solid var(--dash-line);background:var(--dash-surface);border-radius:var(--r-sm);padding:18px 20px;color:var(--ink);box-shadow:0 1px 2px var(--canvas-shadow);
+}
+
+.dash .node:after {
+  content:"";position:absolute;inset:0;border:1px solid transparent;border-radius:var(--radius, var(--r-sm));pointer-events:none;
+}
+
+.dash .node:hover:after {
+  border-color:var(--accent-soft-active);
+}
+
+.dash .node-label {
+  /* 同 `.size-label`：名字牌也是矢量的（恒定 10px / 20px），锚在框的上沿 */
+  display:none;position:absolute;top:calc(-22px * var(--inv-scale, 1));left:0;height:20px;
+  transform:scale(var(--inv-scale, 1));transform-origin:bottom left;
+  background:var(--blue);color:var(--dash-on-accent);font-size: var(--text-caption);align-items:center;padding:0 6px;border-radius:var(--r-xs) var(--r-xs) 0 0;gap:5px;max-width:95%;white-space:nowrap;z-index:2;pointer-events:none;
+}
+
+.dash .node-label .icon {
+  width:11px;height:11px;
+}
+
+.dash .resize-handle {
+  /* 把手也矢量化：屏幕上恒 7px 见方（缩到 25% 时不会变成 1.75px 的小点） */
+  display:none;position:absolute;width:calc(7px * var(--inv-scale, 1));height:calc(7px * var(--inv-scale, 1));
+  border:calc(1px * var(--inv-scale, 1)) solid var(--blue);background:var(--dash-surface);z-index:8;
+}
+
+.dash .resize-handle[data-dir=nw] {
+  left:calc(-3px * var(--inv-scale, 1));top:calc(-3px * var(--inv-scale, 1));cursor:nwse-resize;
+}
+
+.dash .resize-handle[data-dir=n] {
+  left:calc(50% - 3px * var(--inv-scale, 1));top:calc(-3px * var(--inv-scale, 1));cursor:ns-resize;
+}
+
+.dash .resize-handle[data-dir=ne] {
+  right:calc(-3px * var(--inv-scale, 1));top:calc(-3px * var(--inv-scale, 1));cursor:nesw-resize;
+}
+
+.dash .resize-handle[data-dir=e] {
+  right:calc(-3px * var(--inv-scale, 1));top:calc(50% - 3px * var(--inv-scale, 1));cursor:ew-resize;
+}
+
+.dash .resize-handle[data-dir=se] {
+  right:calc(-3px * var(--inv-scale, 1));bottom:calc(-3px * var(--inv-scale, 1));cursor:nwse-resize;
+}
+
+.dash .resize-handle[data-dir=s] {
+  left:calc(50% - 3px * var(--inv-scale, 1));bottom:calc(-3px * var(--inv-scale, 1));cursor:ns-resize;
+}
+
+.dash .resize-handle[data-dir=sw] {
+  left:calc(-3px * var(--inv-scale, 1));bottom:calc(-3px * var(--inv-scale, 1));cursor:nesw-resize;
+}
+
+.dash .resize-handle[data-dir=w] {
+  left:calc(-3px * var(--inv-scale, 1));top:calc(50% - 3px * var(--inv-scale, 1));cursor:ew-resize;
+}
+
+.dash .size-label {
+  /* **矢量化**（用户 2026-10-13："边框显示大小的这个，也该是固定大小的啊，现在都看不见了"）：
+     它在 `transform: scale()` 的里面，不反着放大的话缩到 46% 就只剩 4.6px 字。
+     反着放大之后屏幕上是恒定 10px / 19px；`bottom` 那个偏移也一起反算，间距才是恒定的。
+     锚点用 `top center`：尺寸牌挂在框的下沿，放大不会把它推走。 */
+  display:none;position:absolute;bottom:calc(-23px * var(--inv-scale, 1));left:50%;
+  transform:translateX(-50%) scale(var(--inv-scale, 1));transform-origin:top center;
+  font-size: var(--text-caption);height:19px;padding:2px 7px;white-space:nowrap;border-radius:var(--r-xs);background:var(--blue);color:var(--dash-on-accent);pointer-events:none;
+}
+
+.dash .multi-bounds {
+  position:absolute;pointer-events:none;z-index:10002;
+  border:calc(1px * var(--inv-scale, 1)) dashed var(--blue);
+}
+
+.dash .multi-bounds .size-label {
+  display:block;
+}
+
+.dash .guide {
+  position:absolute;background:var(--canvas-guide);pointer-events:none;z-index:10010;
+}
+
+.dash .guide:before,
+.dash .guide:after {
+  content:"";position:absolute;background:var(--canvas-guide);
+}
+
+.dash .marquee {
+  position:absolute;background:var(--accent-soft);pointer-events:none;z-index:10005;
+  border:calc(1px * var(--inv-scale, 1)) solid var(--blue);
+}
+
+/* ── AI 待确认改动的高亮（P7 · ④）────────────────────────────────────────
+   画在 `transform: scale()` 的**里面**，所以边框一律按 `--inv-scale` 反算 ——
+   跟选中框 / 组合框 / 框选同一口径，任何缩放档都是恒定的屏幕粗细。
+   纯展示：`pointer-events:none`，没有 `data-node`，不参与命中，也不进 `layout.nodes`。
+   三种颜色就是三种命运：新增（绿）/ 修改（蓝）/ 删除（红）。 */
+.dash .ai-change {
+  position:absolute;pointer-events:none;z-index:10006;
+  border:calc(2px * var(--inv-scale, 1)) dashed var(--blue);
+  border-radius:calc(3px * var(--inv-scale, 1));
+  background:var(--accent-soft);
+}
+
+.dash .ai-change--add {
+  border-color:var(--status-success);
+  background:color-mix(in srgb, var(--status-success) 6%, transparent);
+}
+
+.dash .ai-change--remove {
+  border-color:var(--status-error);
+  background:color-mix(in srgb, var(--status-error) 6%, transparent);
+}
+
+/* 角上那枚小标：同样反算，且 `transform-origin` 钉在左上 —— 否则缩放时会飘。 */
+.dash .ai-change__tag {
+  position:absolute;top:calc(-16px * var(--inv-scale, 1));left:0;
+  padding:calc(1px * var(--inv-scale, 1)) calc(5px * var(--inv-scale, 1));
+  border-radius:calc(3px * var(--inv-scale, 1));
+  background:var(--blue);color:var(--dash-on-accent);
+  font-size:calc(10px * var(--inv-scale, 1));line-height:1.5;
+  white-space:nowrap;transform-origin:bottom left;
+}
+
+.dash .ai-change--add .ai-change__tag { background:var(--status-success); }
+.dash .ai-change--remove .ai-change__tag { background:var(--status-error); }
+
+.dash .stage-note {
+  position:absolute;left:50%;bottom:18px;transform:translateX(-50%);border:1px solid var(--dash-line);background:var(--dash-surface);padding:7px 11px;border-radius:var(--r-sm);box-shadow:0 1px 2px var(--canvas-shadow);color:var(--dash-ink-2);font-size: var(--text-caption);display:flex;align-items:center;gap:6px;white-space:nowrap;pointer-events:none;z-index:7;
+}
+
+.dash .stage-note .icon {
+  width:12px;height:12px;
+}
+
+.dash .drop-zone {
+  position:absolute;inset:8px;border:2px dashed var(--blue);background:var(--accent-soft);z-index:10020;display:grid;place-items:center;pointer-events:none;font-size: var(--text-section);color:var(--text-link);
+}
+
+.dash .empty-canvas {
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;color:var(--dash-ink-2);font-size: var(--text-body);pointer-events:none;
+}
+
+.dash .empty-canvas .icon {
+  width:42px;height:42px;stroke-width:1;color:var(--text-tertiary);
+}
+
+.dash .empty-canvas small {
+  font-size: var(--text-caption);color:var(--text-tertiary);
+}
+.dash .canvas.free-grid .grid-overlay {
+  background-image: radial-gradient(circle, var(--dash-line) 0 var(--grid-dot, 0.8px), transparent calc(var(--grid-dot, 0.8px) + 0.1px));
+  background-size: var(--grid-size, 8px) var(--grid-size, 8px);
+}
+
+.dash .canvas.line-grid .grid-overlay {
+  background-image: linear-gradient(to right, var(--dash-line) var(--grid-hairline, 1px), transparent var(--grid-hairline, 1px)),
+    linear-gradient(to bottom, var(--dash-line) var(--grid-hairline, 1px), transparent var(--grid-hairline, 1px));
+  background-size: var(--grid-size, 8px) var(--grid-size, 8px);
+}
+
+/* 图片组件还没选图时的占位（画布上的空态，不是"装饰"） */
+.dash .node-empty {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--dash-line);
+  border-radius: var(--r-sm);
+  color:var(--text-tertiary);
+  font-size: var(--text-caption);
+}
+
+/* 补：复合类选择器（.node.selected / .button.primary / .layer-row.selected 这类，
+   第一次提取时被分割函数算错而漏掉的一批） */
+
+
+.dash .node.kind-text .node-content,
+.dash .node.kind-filter .node-content {
+  background:transparent;border-color:transparent;box-shadow:none;padding:5px 0;
+}
+
+.dash .node.selected:after {
+  /* 描边按 `1/scale` 反着放大 → 屏幕上恒 1.5px（跟网格那条 `gridStrokeForZoom` 同一口径，
+     用户 2026-10-13："这玩意应该是矢量的，在电脑上是固定粗细"）。 */
+  border:calc(1.5px * var(--inv-scale, 1)) solid var(--blue);border-radius:var(--r-xs);
+}
+
+.dash .node.locked {
+  cursor:default;
+}
+
+.dash .node.locked.selected:after {
+  border-style:dashed;border-color:var(--dash-line);
+}
+
+.dash .node.selected .node-label {
+  display:flex;
+}
+
+.dash .node.locked .node-label {
+  background:var(--dash-fill);
+}
+
+.dash .node.selected:not(.locked) .resize-handle {
+  display:block;
+}
+
+.dash .node.selected:not(.locked) .size-label {
+  display:block;
+}
+
+.dash .guide.vertical {
+  top:0;bottom:0;width:1px;
+}
+
+.dash .guide.horizontal {
+  left:0;right:0;height:1px;
+}
+
+.dash .guide:before,
+.dash .guide:after {
+  content:"";position:absolute;background:var(--canvas-guide);
+}
+
+/* ── 用户参考线（参考线 / 辅助线）───────────────────────────────────────────
+   与上面那条 `.guide`（**智能参考线**：拖组件时闪一下的临时对齐提示，粉色）**不是一回事**：
+   这是用户从右键菜单放上去、留在页面上的辅助线，走强调色、**虚线**、可拖动、可删。
+   它画在 `.paper-host` 这一层（**不是**画布里）：位置由 PageCanvas 折算成
+   "画布在 host 里的偏移 + 画布坐标 × 缩放"，线本身**横跨整个编辑视图**
+   （纵线撑满 host 的上下、横线撑满左右）—— 用户 2026-10-13："在整个编辑视图上的，而不是画布上"。
+   它不是组件（没有 `data-node`）→ 不进框选、不进 `layout.nodes`。 */
+.dash .user-guide {
+  /* 层级只求"盖住节点"：它画在 `.paper-host` 这一层（不在 `.canvas` 的缩放层里），
+     所以它**逃出了**画布自己的层叠上下文 —— 原来写 10008 会横穿工具栏与右键菜单
+     （菜单 160）。40 = 高于节点、低于工作台 chrome 与菜单。 */
+  position:absolute;z-index:40;
+}
+
+.dash .user-guide.vertical {
+  top:0;bottom:0;width:1px;cursor:col-resize;
+  background:repeating-linear-gradient(to bottom,var(--guide-color,var(--blue)) 0 4px,transparent 4px 8px);
+}
+
+.dash .user-guide.horizontal {
+  left:0;right:0;height:1px;cursor:row-resize;
+  background:repeating-linear-gradient(to right,var(--guide-color,var(--blue)) 0 4px,transparent 4px 8px);
+}
+
+/* 1px 的虚线不好抓：真正的命中区是一条 9px 的透明带（伪元素不占布局、也不改画出来的粗细）。
+   线画在缩放层**外面**（不跟缩放缩），所以命中区在任何缩放档都是同样的手感。 */
+.dash .user-guide::before {
+  content:"";position:absolute;
+}
+
+.dash .user-guide.vertical::before {
+  top:0;bottom:0;left:-4px;right:-4px;
+}
+
+.dash .user-guide.horizontal::before {
+  left:0;right:0;top:-4px;bottom:-4px;
+}
+
+.dash .user-guide:hover,
+.dash .user-guide.is-dragging {
+  box-shadow:0 0 0 3px var(--blue-soft);
+}
+
+/* 选中态要跟 hover **分得开**（用户 2026-10-13：删除只有"选中 + 右键"这一条路，
+   所以必须一眼看出选的是哪条）：选中/拖动时虚线变**实线**（用这条线自己的颜色），
+   外圈仍是强调色浅底 —— 深色 / 浅色 / 任何自定义颜色上都读得出来。 */
+.dash .user-guide.is-selected,
+.dash .user-guide.is-dragging {
+  background: var(--guide-color,var(--blue));
+  box-shadow:0 0 0 3px var(--blue-soft);
+}
+
+/* 参考线「颜色」子菜单里那排色块（用户 2026-10-13 截图：一排 ~10 个）。
+   盒模型声明（display/gap/padding）写在 3 个类里 —— `.dash .dropdown` 那条是 2 个类
+   且排在文件后面，同权重时后写的赢（踩过这个坑）。 */
+.dash .context-submenu .guide-swatches {
+  display:flex;align-items:center;gap:6px;padding:4px 6px;
+}
+
+.dash .context-submenu .guide-swatch {
+  width:15px;height:15px;border-radius:var(--r-xs);border:1px solid var(--dash-line);
+}
+
+.dash .context-submenu .guide-swatch.is-on {
+  box-shadow:0 0 0 2px var(--dash-line), 0 0 0 3px var(--blue);
+}
+
+/* 拖动参考线时那个**跟着光标**的相对位置标签（0 = 页面中心，±px）。
+   只在拖动时渲染（hover 不出）；`position:fixed` + 光标坐标 → 就是"拖动的鼠标样式"。
+   少写文字：只给数字，不给单位/说明。 */
+.dash .user-guide-label {
+  position:fixed;z-index:170;padding:0 5px;border-radius:var(--r-xs);background:var(--blue);
+  color:var(--dash-on-accent);font-size: var(--text-caption);line-height:15px;white-space:nowrap;pointer-events:none;
+  transform:translate(10px,10px);
+}
+
+.dash .context-menu,
+.dash .dropdown {
+  position:fixed;z-index:150;background:var(--dash-surface);border:1px solid var(--dash-line);box-shadow:0 1px 2px var(--canvas-shadow);border-radius:var(--r-sm);padding:6px;min-width:195px;
+}
+
+/* 分隔线是"一条线"，不是一张卡片：跟文本一样走无底无边的画法（设计稿对 text/filter 就是这么处理的） */
+.dash .node.kind-divider .node-content {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+
+/* ══ 取色盘（设计稿 1:1 复刻）══════════════════════════════════════════════════════
+   来源：取色盘设计稿（用户 2026-10-14 给的
+   `~/Downloads/eidon-color-picker-demo.html` 里抽出来的 62 条规则）。
+   全仓取色只有这一套：画布背景 / 节点填充 / 文字色 / 分割线色都走 `controls/ColorPicker`。
+
+   两处**按工作台口径**调整（值本身照设计稿，只是搬进 `.dash` 作用域）：
+   - 面板尺寸 280px（设计稿末尾自己覆盖成 280）、圆角 12px、白底 + 阴影；
+   - 深色由 `[data-theme='dark']` 那一节接管（设计稿只有浅色）。
+
+   注意：这一整套是**屏幕空间**的浮层，不在画布的 `transform: scale()` 里 ——
+   所以它**不**需要 `--inv-scale`（那条只给画布里的框 / 把手 / 牌子用）。
+
+   位置由 `AnchoredLayer` 的定位层给；面板 `position:relative` 留在文档流里撑开定位层。
+   层级在定位层上：150（跟 `.dash .dropdown` 同一档）—— 高于工具栏下拉（`.bar-menu-layer` 60，
+   取色盘常从那里面开出来），低于右键菜单 160 与工作台模态 200（色板删除确认要盖在面板上面）。 */
+.dash .picker-layer {
+  z-index:150;
+}
+.dash .picker {
+  position:relative;
+  width:280px;background:var(--dash-surface);border:1px solid var(--dash-line);border-radius:var(--r-md);
+  box-shadow:0 1px 2px var(--canvas-shadow);overflow:hidden;
+  /* ⚠️ 三件套的第③件（`docs/ENGINEERING.md` §4.2）：
+     这块面**自己**必须禁选。只给 SV 区 / 色标把手做 `preventDefault` 是不够的 ——
+     在渐变条上按下拖动、或在色板与标签上拖过，浏览器照样拉原生文本选择
+     （用户 2026-10-14 第三次报这件事："这个调色版里，拖动行为能触发选中"）。 */
+  user-select:none;-webkit-user-select:none;
+}
+/* 但输入框里的字要能选（打字、全选重打是正当操作） */
+.dash .picker input,
+.dash .picker select {
+  user-select:text;-webkit-user-select:text;
+}
+.dash .picker-head {
+  height:44px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 12px 0 15px;border-bottom:1px solid var(--line);
+  font-size:var(--text-body);font-weight:var(--font-weight-semibold);color:var(--text-primary);
+}
+.dash .picker-head__actions {
+  display:flex;align-items:center;gap:3px;
+}
+.dash .picker-head .icon-button {
+  width:26px;min-width:26px;height:26px;
+}
+.dash .picker-body {
+  padding:13px;
+}
+/* 三档填充模式：选中 = 白底 + 一点投影（照设计稿） */
+/* 模式切换 = **下划线 navigator**（用户 2026-11-10："这个也改成下划线 navigator 的样式吧"）——
+   与「产物 / 图层 / 组件」底部那三枚同一套：只有文字、一条通栏底线，选中变蓝 + 底部 2px。
+   原来是设计稿那套分段控件（灰底 + 白色药丸 + 投影，11px）。 */
+.dash .mode-tabs {
+  display:flex;align-items:stretch;gap:0;
+  padding:0;background:none;
+  border-bottom:1px solid var(--separator-default);
+  margin-bottom:var(--sp-3);
+}
+.dash .mode-tabs button {
+  position:relative;border:0;flex:1;
+  font-size:var(--text-body);color:var(--text-primary);
+  font-weight:var(--font-weight-medium);
+  background:none;
+  padding:var(--sp-2) 1px calc(var(--sp-2) + 2px);
+}
+.dash .mode-tabs button:hover {
+  color:var(--text-primary);
+}
+.dash .mode-tabs button.active {
+  background:none;box-shadow:none;
+  color:var(--accent-primary);
+}
+.dash .mode-tabs button.active::after {
+  content:'';position:absolute;right:0;bottom:0;left:0;
+  height:2px;background:var(--accent-primary);
+}
+/* 饱和度 × 明度：底色由组件给（当前色相的纯色），白 / 黑两层叠出方块的渐变 */
+.dash .sv {
+  width:100%;height:165px;position:relative;border-radius:var(--r-sm);overflow:hidden;
+  cursor:crosshair;touch-action:none;
+}
+.dash .sv-white,
+.dash .sv-black {
+  position:absolute;inset:0;pointer-events:none;
+}
+.dash .sv-white {
+  background:linear-gradient(to right,white,transparent);
+}
+.dash .sv-black {
+  background:linear-gradient(to top,black,transparent);
+}
+.dash .sv-pointer {
+  width:13px;height:13px;border:2px solid var(--dash-on-accent);border-radius:50%;position:absolute;
+  transform:translate(-50%,-50%);pointer-events:none;z-index:1;
+  box-shadow:0 1px 2px var(--canvas-shadow);
+}
+.dash .sliders {
+  display:flex;align-items:center;gap:9px;margin-top:13px;
+}
+.dash .picker-eye {
+  width:26px;min-width:26px;height:26px;flex-shrink:0;
+}
+.dash .slider-stack {
+  flex:1;min-width:0;display:flex;flex-direction:column;gap:9px;
+}
+.dash .track {
+  height:9px;position:relative;border-radius:var(--r-md);background:var(--dash-surface);
+}
+.dash .track--hue {
+  background:linear-gradient(to right,red,yellow,lime,cyan,blue,magenta,red);
+}
+/* 棋盘格：透明度的"底"（设计稿同一套） */
+.dash .checker {
+  background-image:
+    linear-gradient(45deg,var(--dash-line) 25%,transparent 25%),
+    linear-gradient(-45deg,var(--dash-line) 25%,transparent 25%),
+    linear-gradient(45deg,transparent 75%,var(--dash-line) 75%),
+    linear-gradient(-45deg,transparent 75%,var(--dash-line) 75%);
+  background-size:8px 8px;background-position:0 0,0 4px,4px -4px,-4px 0;
+}
+.dash .alpha-fill {
+  position:absolute;inset:0;border-radius:var(--r-md);
+}
+.dash .track input {
+  position:absolute;inset:0;margin:0;width:100%;height:9px;appearance:none;
+  background:transparent;outline:0;cursor:pointer;
+}
+.dash .track input::-webkit-slider-thumb {
+  appearance:none;width:12px;height:12px;border:2px solid var(--dash-on-accent);border-radius:50%;
+  background:transparent;box-shadow:0 1px 2px var(--canvas-shadow);
+}
+.dash .value-row {
+  display:flex;align-items:center;gap:4px;margin-top:13px;
+}
+.dash .format {
+  border:0;border-radius:var(--r-sm);background:var(--field, var(--dash-surface-2));padding:0 4px;outline:0;
+  height:31px;max-width:58px;width:58px;font-size:var(--text-body);flex-shrink:0;
+}
+.dash .channels {
+  display:flex;gap:4px;flex:1;min-width:0;
+}
+.dash .channel {
+  height:31px;display:flex;align-items:center;min-width:0;border:1px solid transparent;
+  background:var(--field, var(--dash-surface-2));border-radius:var(--r-sm);flex:1;
+}
+.dash .channel:focus-within {
+  border-color:var(--accent-soft-active);background:var(--dash-surface);
+}
+.dash .channel input {
+  width:100%;background:transparent;border:0;outline:0;text-align:center;
+  font-size: var(--text-caption);padding:5px 2px;appearance:textfield;
+}
+.dash .channel input::-webkit-inner-spin-button,
+.dash .alpha-input input::-webkit-inner-spin-button {
+  appearance:none;
+}
+.dash .alpha-input {
+  width:51px;flex-shrink:0;display:flex;align-items:center;border-radius:var(--r-sm);
+  background:var(--field, var(--dash-surface-2));padding-right:6px;height:31px;border:1px solid transparent;
+}
+.dash .alpha-input:focus-within {
+  border-color:var(--accent-soft-active);background:var(--dash-surface);
+}
+.dash .alpha-input input {
+  width:100%;min-width:0;background:transparent;border:0;outline:0;font-size:var(--text-body);
+  text-align:right;padding:5px 3px;appearance:textfield;
+}
+.dash .alpha-input span {
+  font-size:var(--text-body);color:var(--text-tertiary);
+}
+.dash .picker .error {
+  color:var(--status-error);font-size: var(--text-caption);margin-top:5px;
+}
+/* 渐变那一节：色标条 + 位置 / 角度 */
+.dash .gradient-section {
+  margin-top:13px;
+}
+.dash .sub-head {
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:var(--text-body);color:var(--text-primary);margin-bottom:10px;
+}
+.dash .sub-head .icon-button {
+  width:24px;min-width:24px;height:24px;
+}
+.dash .gradient-track {
+  height:15px;border-radius:var(--r-sm);position:relative;margin:0 8px 27px;cursor:copy;touch-action:none;
+}
+.dash .gradient-fill {
+  position:absolute;inset:0;border-radius:var(--r-sm);
+}
+.dash .stop-handles {
+  position:absolute;inset:0;
+}
+.dash .stop {
+  position:absolute;top:19px;width:14px;height:18px;padding:0;border:2px solid var(--dash-on-accent);
+  border-radius:var(--r-xs);transform:translateX(-50%);cursor:ew-resize;touch-action:none;
+  box-shadow:0 0 0 1px var(--canvas-shadow);
+}
+.dash .stop.active {
+  box-shadow:0 0 0 2px var(--blue);
+}
+.dash .stop:before {
+  content:"";width:4px;height:4px;position:absolute;top:-8px;left:3px;background:var(--dash-fill);
+  clip-path:polygon(50% 0,100% 100%,0 100%);
+}
+.dash .stop.active:before {
+  background:var(--blue);
+}
+/* 色标位置 / 渐变角度：**两个字段并成一行**（用户 2026-10-14："这俩一行显示呗"） */
+.dash .grad-inputs {
+  display:grid;grid-template-columns:1fr 1fr;gap:9px;
+}
+.dash .field-label {
+  display:block;font-size:var(--text-body);color:var(--text-primary);margin-bottom:5px;
+}
+/* 单位在**框里面靠右**（用户："单位放到输入框里靠右行不行？"）：
+   外层是这个框，输入框透明铺满、右侧留出单位的宽度。 */
+.dash .unit-field {
+  position:relative;height:31px;display:flex;align-items:center;
+  border:1px solid var(--line);border-radius:var(--r-sm);background:var(--field, var(--dash-surface-2));
+}
+.dash .unit-field:focus-within {
+  border-color:var(--accent-soft-active);background:var(--dash-surface);
+}
+.dash .unit-field .field-input {
+  flex:1;min-width:0;height:100%;border:0;background:transparent;
+  padding:0 20px 0 9px;font-size: var(--text-caption);
+}
+.dash .unit {
+  position:absolute;right:8px;font-size: var(--text-caption);color:var(--text-tertiary);pointer-events:none;
+}
+/* 色板那一节 */
+.dash .palette-section {
+  border-top:1px solid var(--line);padding:12px 13px 13px;
+}
+.dash .palette-head {
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:var(--text-body);color:var(--text-primary);margin-bottom:10px;
+}
+/* 色板右上角两枚 icon only（＋ / 删除）—— 详细说明走 `data-tooltip`（hover 才出） */
+.dash .palette-head__actions {
+  display:flex;align-items:center;gap:2px;
+}
+.dash .palette-head__actions .icon-button {
+  width:22px;min-width:22px;height:22px;
+}
+.dash .palette-head__actions .icon {
+  width:13px;height:13px;
+}
+.dash .swatches {
+  display:grid;grid-template-columns:repeat(10,1fr);gap:6px;
+}
+/* 每个色块外面套一层，用来放"圆圈叉"（删除模式下才出） */
+.dash .swatch-wrap {
+  position:relative;width:20px;height:20px;
+}
+.dash .swatch {
+  height:20px;width:20px;border-radius:var(--r-xs);padding:0;position:relative;
+  border:0;overflow:hidden;
+}
+/* 删除模式：色块右上角一枚圆圈叉（点它才弹确认） */
+.dash .swatch-del {
+  position:absolute;top:-5px;right:-5px;width:13px;height:13px;padding:0;
+  display:flex;align-items:center;justify-content:center;
+  border-radius:50%;border:1.5px solid var(--dash-on-accent);background:var(--status-error);color:var(--dash-on-accent);
+  box-shadow:0 1px 2px var(--canvas-shadow);z-index:1;
+}
+.dash .swatch-del:hover {
+  background:var(--status-error);
+  filter:brightness(.92);
+}
+.dash .swatch:before {
+  content:"";position:absolute;inset:0;background:var(--c);
+}
+.dash .swatch:hover {
+  outline:2px solid var(--focus-ring);outline-offset:2px;
+}
+.dash .recent {
+  display:flex;gap:7px;min-height:20px;
+}
+.dash .recent-label {
+  font-size:var(--text-body);color:var(--text-primary);margin:12px 0 8px;
+}
+/* 触发器：右栏那个 30×30 的色块按钮（`.color-input`）与工具栏那枚共用 */
+.dash .color-swatch-btn {
+  width:30px;min-width:30px;height:30px;padding:0;border:1px solid var(--line);
+  border-radius:var(--r-sm);background:var(--dash-surface);display:inline-flex;align-items:center;justify-content:center;
+}
+.dash .color-swatch-btn .color-picker__swatch {
+  width:22px;height:22px;border-radius:var(--r-xs);display:block;
+  background-image:
+    linear-gradient(45deg,var(--dash-line) 25%,transparent 25%,transparent 75%,var(--dash-line) 75%),
+    linear-gradient(45deg,var(--dash-line) 25%,var(--dash-surface) 25%,var(--dash-surface) 75%,var(--dash-line) 75%);
+  background-size:8px 8px;background-position:0 0,4px 4px;
+}
+
+/* ── 调色盘在深色下（设计稿只有浅色）──────────────────────────────────────────
+   ⚠️ 这一节**不能少**：`dashboardBuilder.test.ts` 的穷举用例会拦"浅色底却没有深色覆盖"的规则。 */
+[data-theme='dark'] .dash .picker {
+  background: var(--bg-elevated);
+  border-color: var(--separator-default);
+  color: var(--text-primary);
+}
+[data-theme='dark'] .dash .mode-tabs {
+  background: var(--bg-surface);
+}
+[data-theme='dark'] .dash .mode-tabs button.active {
+  background: var(--bg-surface-secondary);
+  color: var(--text-primary);
+}
+[data-theme='dark'] .dash .track {
+  background: var(--bg-surface);
+}
+[data-theme='dark'] .dash .format,
+[data-theme='dark'] .dash .format,
+[data-theme='dark'] .dash .channel,
+[data-theme='dark'] .dash .alpha-input {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+[data-theme='dark'] .dash .channel:focus-within,
+[data-theme='dark'] .dash .alpha-input:focus-within {
+  background: var(--bg-surface-secondary);
+  border-color: var(--accent-primary);
+}
+[data-theme='dark'] .dash .unit-field {
+  background: var(--bg-surface);
+  border-color: var(--separator-default);
+}
+[data-theme='dark'] .dash .unit-field:focus-within {
+  background: var(--bg-surface-secondary);
+  border-color: var(--accent-primary);
+}
+[data-theme='dark'] .dash .color-swatch-btn {
+  background: var(--bg-surface);
+  border-color: var(--separator-default);
+}
+[data-theme='dark'] .dash .palette-section {
+  border-color: var(--separator-subtle);
+}
+[data-theme='dark'] .dash .swatch {
+  border-color: var(--canvas-line-inverse);
+}
+[data-theme='dark'] .dash .stop {
+  border-color: var(--bg-elevated);
+}
+
+/* 删除颜色的确认弹窗：通用 `.modal` 那套 + 一行**颜色信息**（色块 + 十六进制） */
+.dash .confirm-color {
+  display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;
+}
+.dash .confirm-color__chip {
+  width:22px;height:22px;border-radius:var(--r-sm);flex-shrink:0;
+  border:1px solid var(--separator-subtle);
+}
+
+/* 深色下「新增组件」那枚的收口 —— 必须排在文件**最后**：基类
+   `[data-theme='dark'] .dash .toolbar .tool-menu__btn:hover` 与这里的权重相同（属性 + 3 类 + 伪类），
+   同权重时后写的赢，而基类在文件后段（≈1801 行）。放前面会被它刷成蓝底。 */
+/* 深色：基类那条 `[data-theme='dark'] .dash .toolbar .tool-menu__btn:hover` 是
+   属性 + 3 类 + 伪类，比上面 3 类 + 伪类高 —— 不在这里再压一次，hover 会被它刷成蓝底
+   （用户 2026-10-21："这个 hover 的样式，你忘了跟新会话那个拉齐了"）。 */
+[data-theme='dark'] .dash .toolbar .tool-menu__btn--accent,
+[data-theme='dark'] .dash .toolbar .tool-menu__btn--accent:hover {
+  background:var(--bg-button-elevated);
+}
+[data-theme='dark'] .dash .toolbar .tool-menu__btn--accent:hover {
+  background:var(--button-elevated-hover);
+}
+[data-theme='dark'] .dash .toolbar .tool-menu__btn--accent.tool-menu__btn--open,
+[data-theme='dark'] .dash .toolbar .tool-menu__btn--accent.tool-menu__btn--open:hover {
+  background:var(--bg-button-elevated);
+  box-shadow:inset 0 0 0 1px var(--blue);
+}
+
+/* ── 选中态在 hover 时保持不变 ────────────────────────────────────────
+   用户 2026-10-21：选中了就不该再退化成 hover 态（灰底）。
+   `:hover` 挂在**带选中态的那一段**上（`.active .icon` 这类后代规则不会被误挂到后代）。
+   放在文件末尾，保证压过同权重的 `:hover` 灰底。
+   ─────────────────────────────────────────────────────────────── */
+.dash .icon-button.active:hover {
+  background:var(--blue-soft);color:var(--blue);
+}
+.dash .tool-label.active:hover {
+  background:var(--blue-soft);color:var(--blue);
+}
+.dash .color-picker__none.active:hover {
+  border-color:var(--blue);color:var(--blue);background:var(--blue-soft);
+}
+.dash .segment button.active:hover {
+  background:var(--dash-surface);box-shadow:0 1px 2px var(--canvas-shadow);color:var(--ink);
+}
+.dash .layer-row.selected:hover {
+  background:var(--blue-soft);color:var(--blue);
+}
+.dash .status .zoom-value[aria-expanded='true']:hover {
+  background:var(--blue-soft);
+  color:var(--blue);
+}
+[data-theme='dark'] .dash .segment button.active:hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+[data-theme='dark'] .dash .tool-label.active:hover {
+  background: var(--accent-soft-hover);
+  color: var(--blue);
+}
+[data-theme='dark'] .dash .status .zoom-value[aria-expanded='true']:hover {
+  background: var(--accent-soft-hover);
+  color: var(--blue);
+}
+.dash .mode-tabs button.active:hover {
+  background:var(--dash-surface);color:var(--ink);box-shadow:0 1px 2px var(--canvas-shadow);
+}
+[data-theme='dark'] .dash .mode-tabs button.active:hover {
+  background: var(--bg-surface-secondary);
+  color: var(--text-primary);
+}
+
+/* ── 图表组件（`NodeKind::analysis`，2026-11-18） ─────────────────────────
+
+   三块：
+   1. `.chart-node*` —— 画布上那张图本身（自己取数、自己画，见 `ChartNodeBody`）；
+   2. `.chart-panel*` —— 右栏「数据」页签里的通道 / 字段列表（见 `ChartDataPanel`）；
+   3. `.chart-group*` / `.chart-chip*` / `.chart-agg-menu*` —— 右栏那四组字段（行 / 列 / 值 / 筛选）
+      与「值」的聚合下拉（2026-11-19 第二版：分组卡 + chip）。
+
+   颜色一律走全局 token，不在这里另起一套。 */
+
+.dash .chart-node {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--dash-surface);
+}
+
+.dash .chart-node__title {
+  font-size: var(--text-caption);
+  font-weight: 600;
+  color: var(--ink);
+  padding: 2px 2px 0;
+}
+
+.dash .chart-node__svg {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+}
+
+.dash .chart-node__svg text {
+  fill: var(--dash-ink-2);
+}
+
+.dash .chart-node__svg .grid {
+  stroke: var(--dash-line);
+}
+
+/* 空态 / 报错态：占满整格居中一句话。不做"半拉子图" —— 图没数据就是没数据。 */
+.dash .chart-node--empty {
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: var(--text-caption);
+  color: var(--dash-ink-3b);
+  text-align: center;
+  padding: var(--sp-3);
+}
+
+.dash .chart-node--err {
+  color: var(--status-error);
+}
+
+/* ── 通道选择器（点一下开下拉） ──
+   浮层本体由 `Popover` 提供（定位 / flip / 夹边界都在 `AnchoredLayer`），
+   这里只管列表内部排版。 */
+.dash .chart-pick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-2);
+  min-height: 0;
+  /* 与字段卡同一档圆角（原语那层是 16，比卡片还圆一圈，看着像两个系统） */
+  border-radius: var(--r-md);
+}
+
+.dash .chart-pick__head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0 0 0 var(--sp-2);
+  /* 浮层高度是被视口夹出来的：外壳三块（标题 / 搜索 / 列表）里只许列表让出高度，
+     标题与搜索框**固定**（否则字段一多，搜索框也会被压矮一档）。 */
+  flex: none;
+}
+
+.dash .chart-pick__title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-control);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.dash .chart-pick__close {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-xs);
+  color: var(--text-tertiary);
+}
+
+.dash .chart-pick__close:hover {
+  background: var(--bg-neutral-fill);
+  color: var(--text-primary);
+}
+
+.dash .chart-pick__close .icon {
+  width: 12px;
+  height: 12px;
+}
+
+.dash .chart-pick__search {
+  height: var(--control-h-lg);
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-sm);
+  background: var(--bg-surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-control);
+  flex: none;
+}
+
+.dash .chart-pick__search:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+}
+
+.dash .chart-pick__list {
+  display: flex;
+  flex-direction: column;
+  /* 与卡片里 chip 的间距同档（`--sp-1`）—— 列表读起来就是一列 chip，不是另一套密度 */
+  gap: var(--sp-1);
+  min-height: 0;
+  overflow-y: auto;
+  /* 条目多少**不许改变一行的几何**（用户 2026-11-20："度量一多，就会变窄，但是其实不需要这个"）：
+     ① 每行都是列表的 flex 子项，默认 `flex-shrink:1` —— 浮层高度被视口一夹，
+        行会从 30 一路压到文字高（探针实测 12 条时行高 20、排距 24），"值"那列就跟"行/列"
+        不是一套东西了；行自己固定高度（见 `.chart-pick__item` 的 `flex:0 0 auto`），溢出只滚。
+     ② 滚动条不占排版：否则同一个列表，条目少时行宽 = 卡片宽，多了就被吃掉 15px（右侧
+        那条滚动条），长字段名的省略位置跟着跳。这里藏掉滚动条（轮盘 / 触控板照常滚），
+        行宽永远等于卡片宽 —— 与本文件 `.inspector-content` 用 `scrollbar-gutter: stable`
+        挡的是同一件事，只是浮层里宁可不留那条槽（宽度就是卡片宽，留槽会窄一档）。 */
+  scrollbar-width: none;
+}
+
+.dash .chart-pick__list::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.dash .chart-pick__item {
+  display: flex;
+  align-items: center;
+  /* 高度**不参与收缩**：列表被浮层夹矮时，多出来的部分去滚，不是把每行压扁（见上面那条注释）。 */
+  flex: 0 0 auto;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  /* 与 chip 同高同内边距（用户 2026-11-20："值这个下面字段的样式跟行、列不一样，主要是间距"）；
+     两边现在都是 30 高 + 4 间距 + 13px 字 + 20 的类型标。 */
+  height: var(--row-h-sm);
+  padding: 0 var(--sp-1) 0 2px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-control);
+  text-align: left;
+  cursor: pointer;
+}
+
+/* 列表底部的「新建字段」（自定义维度 / 指标）：一条与字段行同高的动作行，不进滚动区 */
+.dash .chart-pick__new {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: var(--row-h-sm);
+  padding: 0 var(--sp-1) 0 6px;
+  flex: none;
+  border-radius: var(--r-sm);
+  color: var(--text-secondary);
+  font-size: var(--text-control);
+  text-align: left;
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+}
+
+.dash .chart-pick__new .icon {
+  width: 12px;
+  height: 12px;
+}
+
+.dash .chart-pick__new:hover {
+  background: var(--row-hover);
+  color: var(--accent-primary);
+}
+
+/* 行首类型标：与 chip 上那枚同一套（白底 chip 上是浅灰底，这里浮层底更白、底色不变） */
+.dash .chart-pick__mark {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-xs);
+  background: var(--bg-surface-secondary);
+  color: var(--text-tertiary);
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+
+/* 选中行：图标底与图标一起变蓝（不是白底 + 蓝字），与 chip 上那枚保持同一套读法 */
+.dash .chart-pick__item.is-on .chart-pick__mark {
+  background: var(--accent-soft-active);
+  color: var(--accent-primary);
+}
+
+/* 已在该组里的字段：里外都按"选中"画（浅底 + 强调色字/图标 + 行尾勾），
+   只是不再响应点击（`aria-disabled`，不是 `disabled` —— 后者会被基础层压成 33% 透明）。 */
+.dash .chart-pick__item[aria-disabled='true'] {
+  cursor: default;
+}
+
+.dash .chart-pick__item[aria-disabled='true']:hover {
+  background: var(--accent-soft);
+}
+
+.dash .chart-pick__ck {
+  width: 12px;
+  height: 12px;
+  color: var(--accent-primary);
+}
+
+.dash .chart-pick__item:hover {
+  background: var(--row-hover);
+}
+
+.dash .chart-pick__item.is-on {
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+}
+
+.dash .chart-pick__item .nm {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dash .chart-pick__item .ty {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  color: var(--dash-ink-3b);
+}
+
+.dash .chart-pick__empty {
+  /* 与条目同一条：空态那句话也不参与收缩 */
+  flex: none;
+  margin: 0;
+  padding: var(--sp-2) 6px;
+  font-size: var(--text-caption);
+  color: var(--dash-ink-3b);
+}
+
+/* 「数据」页签的三块：数据源 / 字段配置 / Top N。
+   块标题沿用 `.property-title`（14/600），这里节奏比别处紧一档：标题下 8、块间 16。 */
+.dash .chart-panel > .property-title {
+  margin-bottom: var(--sp-2);
+}
+
+.dash .chart-panel > .property-title:not(:first-child) {
+  margin-top: var(--sp-4);
+}
+
+/* 数据源那颗库标（`Select` 的 `leadingIcon` 位）：尺寸与颜色归岛里，
+   不然 `.dash .icon` 的 17px 会把 32 高的触发器顶满。 */
+.dash .chart-panel__source-icon {
+  width: 14px;
+  height: 14px;
+  color: var(--text-tertiary);
+}
+
+/* ── Top N（2026-11-20 按评审过的 demo 落地）────────────────────────────
+   关着时只有一行「Top N + 开关」；打开后依次长出来：取前 N 行 / 排序指标 /
+   分组维度（可选）/ 倒序正序。行用共享的 `.field-row-label`（标签左、控件右），
+   与右栏其它设置同一套度量，不另起一套。 */
+.dash .chart-topn {
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--separator-subtle);
+}
+
+.dash .chart-topn__head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: var(--row-h-sm);
+}
+
+/* 标题与「字段配置 / 数据源」同档（14 / 600），与开关同一行 */
+.dash .chart-topn__k {
+  flex: 1;
+  font-size: var(--text-control);
+  font-weight: 600;
+}
+
+.dash .chart-topn__body {
+  margin-top: var(--sp-1);
+}
+
+/* 每一行：标签在左、控件靠右（与「位置与尺寸」那两行同一套 `.field-row-label`） */
+.dash .chart-topn .field-row-label {
+  margin: var(--sp-1) 0;
+}
+
+/* 分段控件（倒序 / 正序）按内容宽、贴右。
+   `.field-row-label > .segment` 那条把段控件 `flex:1` 拉满并让按钮等分 —— 这里是"两个短词"，
+   拉满会显得比上面的下拉还重，所以按内容宽、靠右（三个类压过它，还写在后面）。 */
+.dash .chart-topn .field-row-label > .segment {
+  flex: 0 0 auto;
+  margin-left: auto;
+  width: fit-content;
+}
+
+.dash .chart-topn .field-row-label > .segment button {
+  flex: 0 0 auto;
+}
+
+.dash .chart-topn__ctl {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.dash .chart-topn__ctl .field-input {
+  width: 56px;
+  text-align: right;
+}
+
+.dash .chart-topn__unit {
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+}
+
+.dash .chart-topn__note {
+  margin: var(--sp-1) 0 0;
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+}
+
+/* ── 字段配置：分组卡（2026-11-19 第二版） ─────────────────────────────
+
+   结构来自用户给的参考稿（BI 工具里那张分组卡），落点按 Eidon 规范，
+   要点：
+
+   - **一张卡一组**：卡 = 1px `--separator-subtle` 框 + `--r-md`，**不铺底色**
+     （用户 2026-11-20："背景颜色去掉好了。就留框框"）；
+     卡内缩 `--sp-1`(4)，chip 用 `--r-sm`(8) —— 12 - 4 = 8，圆角同心而不是各画各的。
+   - **只有一个强调色**：卡头图标与类型标都不给底色（用户 2026-11-19："这些 icon 不用有底"），
+     维度 / 度量靠 `Aa` / `#` 与分组本身区分，不引入绿 / 紫那套角色色。
+   - **卡头是这一组唯一的入口**（点开字段列表）：hover 走动作行那套 —— 整行 `--accent-soft` 浅蓝底
+     + 强调色字与图标（用户 2026-11-19："hover 走整行的那个样式"），不再只点亮右边那枚 ＋。
+   - 「筛选」2026-11-20 接入（`ChartFilterGroup`）：一条条件两行 —— 字段 + 操作符 + 移除、取值。
+   - 本仓每根通道只有一个字段，所以 chip 上**没有拖动把手**：没有组内排序，画个把手却不能拖
+     比省掉更糟（不装作能点）。 */
+
+.dash .chart-groups {
+  display: grid;
+  /* **显式 minmax(0, 1fr)**：默认的 `auto` 轨道会按 max-content 长，一枚长字段名
+     （`大盘GMV(目的地)_Total`）就能把整组卡撑得比面板还宽（用户 2026-11-20：
+     "还是撑开了……你不要让他撑开，超出的省略就好了"）。这一条把轨道钉死在可用宽度上，
+     里面的名字靠 ellipsis + title 表达。 */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.dash .chart-group {
+  padding: var(--sp-1);
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-md);
+  /* 网格项默认 `min-width:auto`，内容一长就把轨道顶宽 —— 这里归零，四张卡永远一样宽 */
+  min-width: 0;
+  overflow: hidden;
+}
+
+.dash .chart-group__head {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-1);
+  border-radius: var(--r-xs);
+  color: var(--text-primary);
+  text-align: left;
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+}
+
+/* 悬停整行（动作行配方）—— 四组都是按钮（筛选 2026-11-20 起也能点） */
+.dash .chart-group__head:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+}
+
+.dash .chart-group__icon {
+  width: 15px;
+  height: 15px;
+  color: var(--text-secondary);
+  transition: color var(--t-fast);
+}
+
+.dash .chart-group__head:hover:not(:disabled) .chart-group__icon,
+.dash .chart-group__head:hover:not(:disabled) .chart-group__plus {
+  color: var(--accent-primary);
+}
+
+/* 列表开着的那一组**不保留高亮**（用户 2026-11-20："值这个样式改成跟行列一样"）：
+   指针停在卡头上会一直染着浅蓝，看着像"这一组被选中了"，而四张卡本该长得一样。
+   状态已经由浮层表达，卡头回到常态 —— 这几条**必须排在上面那两条 hover 之后**
+   （同特异性，靠先后定胜负）。 */
+.dash .chart-group__head[aria-expanded='true'],
+.dash .chart-group__head[aria-expanded='true']:hover {
+  background: none;
+  color: var(--text-primary);
+}
+
+.dash .chart-group__head[aria-expanded='true'] .chart-group__icon,
+.dash .chart-group__head[aria-expanded='true'] .chart-group__plus,
+.dash .chart-group__head[aria-expanded='true']:hover .chart-group__icon,
+.dash .chart-group__head[aria-expanded='true']:hover .chart-group__plus {
+  color: var(--text-secondary);
+}
+
+.dash .chart-group__label {
+  font-size: var(--text-control);
+  font-weight: 600;
+}
+
+.dash .chart-group__plus {
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  color: var(--text-tertiary);
+  transition: color var(--t-fast);
+}
+
+.dash .chart-group__plus .icon {
+  width: 13px;
+  height: 13px;
+}
+
+/* 空组：一枚满宽的虚线行（不是一排无主的药丸） */
+.dash .chart-group__empty {
+  width: 100%;
+  height: var(--row-h-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+  margin-top: 2px;
+  border: 1px dashed var(--separator-default);
+  border-radius: var(--r-sm);
+  color: var(--text-tertiary);
+  font-size: var(--text-caption);
+  transition:
+    border-color var(--t-fast),
+    color var(--t-fast);
+}
+
+.dash .chart-group__empty .icon {
+  width: 11px;
+  height: 11px;
+}
+
+.dash .chart-group__empty:hover:not([aria-disabled='true']) {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+/* 筛选条件：白底一张小卡，两行 —— 字段 + 操作符 + 移除 / 取值。
+   与字段 chip 同一个底与圆角（右栏里"一个对象 = 一块白底"），不再给每行加第二种框。 */
+.dash .chart-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.dash .chart-filter {
+  display: grid;
+  gap: var(--sp-1);
+  padding: var(--sp-1);
+  background: var(--bg-surface);
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-sm);
+  min-width: 0;
+}
+
+.dash .chart-filter__row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+/* 字段名：长得像 chip 上那个名字（13px 主色），点一下换字段 */
+.dash .chart-filter__field {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: var(--control-h-sm);
+  padding: 0 2px;
+  overflow: hidden;
+  font-size: var(--text-control);
+  color: var(--text-primary);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color var(--t-fast);
+}
+
+.dash .chart-filter__field:hover {
+  color: var(--accent-primary);
+}
+
+/* 操作符那枚下拉：定宽（"大于等于"四个字在这一档放得下），不跟字段名抢 */
+.dash .chart-filter__op {
+  flex: none;
+  width: 88px;
+}
+
+.dash .chart-filter__value {
+  width: 100%;
+}
+
+/* 移除那枚走共享图标按钮原语（24px 见方），只有里面这枚图标按行内小件量（岛里的 `.icon` 是 17） */
+.dash .chart-filter__rm .icon {
+  width: 12px;
+  height: 12px;
+}
+
+/* chip：类型标 + 名字 +（值的聚合）+ 移除。30 高（`--row-h-sm`）、白底、r-sm。 */
+.dash .chart-group__body {
+  margin-top: 2px;
+  min-width: 0;
+}
+
+.dash .chart-group__list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+/* 拖动的插入位：一枚 2px 的强调色短横，贴在目标 chip 的上/下沿 */
+.dash .chart-group__slot.is-before {
+  box-shadow: 0 -2px 0 var(--accent-primary);
+}
+
+.dash .chart-group__slot.is-after {
+  box-shadow: 0 2px 0 var(--accent-primary);
+}
+
+.dash .chart-chip {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: var(--row-h-sm);
+  min-width: 0;
+  padding: 0 2px;
+  background: var(--bg-surface);
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-sm);
+  transition: border-color var(--t-fast);
+  /* 拖过名字不该把它选蓝（这条报过 n 遍）；选哪一枚字不在 chip 上做，所以整枚禁选 */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.dash .chart-chip:hover {
+  border-color: var(--separator-default);
+}
+
+.dash .chart-chip__grip {
+  flex: none;
+  width: 14px;
+  height: 20px;
+  /* 指针手势自己算位移：触摸端别让浏览器把这次按下当滚动 */
+  touch-action: none;
+  display: grid;
+  place-items: center;
+  color: var(--text-tertiary);
+  opacity: 0.55;
+  cursor: grab;
+  transition: opacity var(--t-fast);
+}
+
+.dash .chart-chip__grip .icon {
+  width: 12px;
+  height: 12px;
+}
+
+.dash .chart-chip:hover .chart-chip__grip {
+  opacity: 1;
+}
+
+.dash .chart-chip.is-drag {
+  opacity: 0.45;
+}
+
+.dash .chart-chip__mark {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-xs);
+  background: var(--bg-surface-secondary);
+  color: var(--text-tertiary);
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+
+.dash .chart-chip__name {
+  flex: 1;
+  min-width: 0;
+  padding: 0 4px 0 3px;
+  border-radius: var(--r-xs);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-control);
+  font-weight: 500;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color var(--t-fast);
+}
+
+.dash .chart-chip__name:hover {
+  color: var(--accent-primary);
+}
+
+.dash .chart-chip__agg {
+  flex: none;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 0 3px 0 var(--sp-1);
+  border-radius: var(--r-xs);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-callout);
+  font-weight: 500;
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+}
+
+.dash .chart-chip__cv {
+  width: 10px;
+  height: 10px;
+  opacity: 0.7;
+}
+
+.dash .chart-chip__agg:hover,
+.dash .chart-chip__agg[aria-expanded='true'] {
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+}
+
+.dash .chart-chip__x {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-xs);
+  color: var(--text-tertiary);
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+}
+
+.dash .chart-chip__x .icon {
+  width: 11px;
+  height: 11px;
+}
+
+/* 危险档（`docs/ENGINEERING.md` §5.3）：红字，hover 红底 */
+.dash .chart-chip__x:hover {
+  background: var(--error-soft-active);
+  color: var(--status-error);
+}
+
+/* 「值」的聚合下拉：六档收在这里（不再横排成两行 chip） */
+.dash .chart-agg-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 132px;
+  padding: var(--sp-1);
+}
+
+.dash .chart-agg-menu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  height: 28px;
+  padding: 0 var(--sp-2);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-callout);
+  text-align: left;
+  cursor: pointer;
+}
+
+.dash .chart-agg-menu__item:hover {
+  background: var(--row-hover);
+}
+
+.dash .chart-agg-menu__item.is-on {
+  color: var(--accent-primary);
+  font-weight: 600;
+}
+
+.dash .chart-agg-menu__ck {
+  margin-left: auto;
+  display: inline-flex;
+  color: var(--accent-primary);
+}
+
+.dash .chart-agg-menu__ck .icon {
+  width: 12px;
+  height: 12px;
+}
+
+/* ── 图表样式面板（2026-11-20，右栏「样式」页签） ─────────────────────────
+   形制照原型：类型 = 图标方块、配色 = 三枚色板条、
+   分类 = 一条带图标的导航、每一块设置 = 可收起的卡片。
+
+   但**只借结构，不借原型那套色值**：底色 / 边线 / 强调全部走 token，
+   字号只取 caption(11) / callout(12) / control(13) 三档。
+   行是 34 高、控件 126 宽 —— 标签左、控件右，不让输入框铺满整行（原型也是这么排的）。 */
+.dash .chart-type-bar {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--sp-1);
+}
+
+.dash .chart-type {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--sp-1) 0;
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-sm);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  transition:
+    border-color var(--t-fast),
+    background var(--t-fast),
+    color var(--t-fast);
+}
+
+.dash .chart-type .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.dash .chart-type span {
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+
+.dash .chart-type:hover {
+  border-color: var(--accent-soft-active);
+  color: var(--text-primary);
+}
+
+.dash .chart-type.is-on {
+  border-color: var(--accent-soft-active);
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+}
+
+.dash .chart-style {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding-top: var(--sp-2);
+}
+
+.dash .chart-style__palettes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-1);
+}
+
+.dash .chart-style__palette {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+  padding: var(--sp-1) var(--sp-1) 2px;
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-sm);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: var(--text-caption);
+  transition:
+    border-color var(--t-fast),
+    background var(--t-fast),
+    color var(--t-fast);
+}
+
+.dash .chart-style__palette:hover {
+  border-color: var(--accent-soft-active);
+  color: var(--text-primary);
+}
+
+.dash .chart-style__palette.is-on {
+  border-color: var(--accent-soft-active);
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+}
+
+/* 色条是**一条**（6 段首尾相接），不是六颗圆点：外圈裁一次圆角就够了。 */
+.dash .chart-style__swatches {
+  display: flex;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--r-xs);
+}
+
+.dash .chart-style__swatch {
+  flex: 1;
+  min-width: 0;
+}
+
+.dash .chart-style__palette-name {
+  line-height: var(--lh-caption);
+  text-align: left;
+}
+
+/* 分类导航：一条浅底槽，选中那格浮起成白底 + 强调色（原型那套，色值走 token）。 */
+.dash .chart-style__cats {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-panel);
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-sm);
+  background: var(--bg-surface-secondary);
+  box-shadow: 0 1px 0 var(--separator-subtle);
+}
+
+.dash .chart-style__cats button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+  min-width: 0;
+  height: var(--control-h-sm);
+  padding: 0 var(--sp-1);
+  border-radius: var(--r-xs);
+  color: var(--text-secondary);
+  font-size: var(--text-caption);
+  white-space: nowrap;
+}
+
+.dash .chart-style__cats button .icon {
+  width: 13px;
+  height: 13px;
+}
+
+.dash .chart-style__cats button:hover {
+  color: var(--text-primary);
+}
+
+.dash .chart-style__cats button.active {
+  background: var(--bg-surface);
+  color: var(--accent-primary);
+  font-weight: var(--font-weight-medium);
+  box-shadow: var(--shadow-hairline);
+}
+
+/* 设置块 = 一张可收起的卡片。标题行 38、内容 0 10 10；块与块之间 8。 */
+.dash .chart-style__section {
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-sm);
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+
+.dash .chart-style__section + .chart-style__section {
+  margin-top: var(--sp-2);
+}
+
+.dash .chart-style__section[open] {
+  border-color: var(--separator-default);
+}
+
+.dash .chart-style__title {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 38px;
+  padding: 0 var(--sp-2);
+  color: var(--text-primary);
+  font-size: var(--text-control);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  list-style: none;
+}
+
+.dash .chart-style__title::-webkit-details-marker {
+  display: none;
+}
+
+.dash .chart-style__section-icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: var(--r-xs);
+  background: var(--bg-surface-secondary);
+  color: var(--text-secondary);
+}
+
+.dash .chart-style__section-icon .icon {
+  width: 13px;
+  height: 13px;
+}
+
+.dash .chart-style__chevron {
+  width: 13px;
+  height: 13px;
+  margin-left: auto;
+  color: var(--text-tertiary);
+  transition: rotate var(--t-fast);
+}
+
+.dash .chart-style__section[open] .chart-style__chevron {
+  rotate: 180deg;
+}
+
+.dash .chart-style__body {
+  padding: 0 var(--sp-2) var(--sp-2);
+  border-top: 1px solid var(--separator-subtle);
+}
+
+/* 行：12 / 34 高；控件固定 126，不铺满 —— 满行输入框会让面板看着像一张表单。 */
+.dash .chart-style__row {
+  min-height: var(--row-h-md);
+  margin: 0;
+  gap: var(--sp-2);
+  color: var(--text-secondary);
+  font-size: var(--text-callout);
+}
+
+.dash .chart-style__row > span:first-child {
+  width: auto;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dash .chart-style__row > *:not(:first-child) {
+  flex: 0 0 126px;
+  width: 126px;
+  min-width: 0;
+}
+
+.dash .chart-style__row > .color-picker {
+  flex-basis: 31px;
+  width: 31px;
+}
+
+.dash .chart-style__row > [role='switch'] {
+  flex: 0 0 auto;
+  /* 开关是空按钮：`width:auto` 会量成 0（CSS module 那层 width 被上面的通配规则压掉了）。 */
+  width: 27px;
+  height: 15px;
+  margin-left: auto;
+}
+
+.dash .chart-style__color {
+  width: 31px;
+  height: 24px;
+}
+
+/* 分段控件在被压到 126 时仍然等分，标签才不会被挤成省略号。 */
+.dash .chart-style__seg button,
+.dash .chart-style__cats button {
+  min-width: 0;
+}
+
+.dash .chart-style__seg button {
+  flex: 1;
+  padding: 0 2px;
+  font-size: var(--text-caption);
+}
+
+/* 标签角度：滑块 + 数字（原型那套「角度」行）。 */
+.dash .chart-style__angle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-1) 0;
+}
+
+.dash .chart-style__angle-label {
+  color: var(--text-secondary);
+  font-size: var(--text-callout);
+}
+
+.dash .chart-style__angle-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 58px 12px;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.dash .chart-style__angle-controls input[type='range'] {
+  width: 100%;
+  min-width: 0;
+  height: 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  accent-color: var(--accent-primary);
+}
+
+.dash .chart-style__degree {
+  color: var(--text-tertiary);
+  font-size: var(--text-caption);
+}
+
+/* 成对数字（轴上下限 / 边框宽 + 圆角）：标签在上、输入在下的紧凑格。
+   两列等宽，输入框去掉外框（格本身已经是框）。 */
+.dash .chart-style__pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-1);
+  padding: var(--sp-1) 0;
+}
+
+.dash .chart-style__pair-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--sp-1) var(--sp-2);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-sm);
+  background: var(--bg-surface);
+}
+
+.dash .chart-style__pair-cell > span {
+  overflow: hidden;
+  color: var(--text-tertiary);
+  font-size: var(--text-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dash .chart-style__pair-cell input {
+  width: 100%;
+  height: var(--control-h-sm);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font-size: var(--text-callout);
+}
+
+/* 系列：名字 + 图形 + 颜色 + 数值轴 + 上移 / 下移 / 恢复。
+   268 的可用宽度里把固定列压到最小，名字至少留 60。 */
+.dash .chart-style__series {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dash .chart-style__series-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 34px 24px 38px 16px;
+  align-items: center;
+  gap: var(--sp-1);
+  min-width: 0;
+  min-height: var(--row-h-md);
+  position: relative;
+}
+
+/* 表头与行的列宽**共用**上面这一份网格：写两处必然漂。 */
+.dash .chart-style__series-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 34px 24px 38px 16px;
+  gap: var(--sp-1);
+  padding: 0 0 2px;
+  color: var(--text-tertiary);
+  font-size: var(--text-caption);
+}
+
+.dash .chart-style__series-head span:nth-child(n + 2):nth-child(-n + 4) {
+  text-align: center;
+}
+
+.dash .chart-style__series-name {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: var(--text-callout);
+  white-space: nowrap;
+}
+
+.dash .chart-style__series-name > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dash .chart-style__series-grip {
+  display: grid;
+  place-items: center;
+  width: 12px;
+  height: 24px;
+  flex: none;
+  padding: 0;
+  color: var(--text-tertiary);
+  cursor: grab;
+}
+
+.dash .chart-style__series-grip .icon {
+  width: 11px;
+  height: 11px;
+}
+
+.dash .chart-style__series-row.is-dragging {
+  opacity: 0.45;
+}
+
+.dash .chart-style__series-row.drop-before::before,
+.dash .chart-style__series-row.drop-after::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  height: 2px;
+  border-radius: var(--r-xs);
+  background: var(--accent-primary);
+  pointer-events: none;
+}
+
+.dash .chart-style__series-row.drop-before::before {
+  top: -1px;
+}
+
+.dash .chart-style__series-row.drop-after::after {
+  bottom: -1px;
+}
+
+.dash .chart-style__series-color {
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  padding: 2px;
+}
+
+/* 图形 / 数值轴：只画一枚图标（或「左 / 右」），名字交给 aria-label 与 title。 */
+.dash .chart-style__series-shape,
+.dash .chart-style__series-axis {
+  width: 100%;
+  min-width: 0;
+}
+
+.dash .chart-style__series-shape .sel__icon .icon,
+.dash .chart-style__series-shape .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.dash .chart-style__axis-mark {
+  color: var(--text-secondary);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+
+.dash .chart-style__series-color .color-picker__swatch,
+.dash .chart-style__series-swatch {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--r-xs);
+}
+
+.dash .chart-style__series-btn {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 12px;
+  padding: 0;
+  border-radius: var(--r-xs);
+  color: var(--text-tertiary);
+}
+
+.dash .chart-style__series-btn .icon {
+  width: 11px;
+  height: 11px;
+}
+
+.dash .chart-style__series-reset {
+  height: 24px;
+}
+
+.dash .chart-style__series-btn:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+}
+
+.dash .chart-style__series-btn:disabled {
+  opacity: 0.35;
+}
+
+.dash .chart-style__reset {
+  align-self: flex-end;
+  padding: var(--sp-1) 0;
+  color: var(--text-tertiary);
+  font-size: var(--text-callout);
+  transition: color var(--t-fast);
+}
+
+.dash .chart-style__reset:hover {
+  color: var(--accent-primary);
+}
+
+/* ── 画布上的图表（2026-11-20 补全样式后）────────────────────────────────
+   容器 / 标题 / 图例是 HTML（字体与主题跟着走），坐标与图形才是 SVG。
+   尺寸以内联几何给：标题字号 / 系列颜色都是**用户数据**，不是设计值。 */
+.dash .chart-node__head {
+  flex: none;
+}
+
+.dash .chart-node__title {
+  padding: 0;
+  line-height: var(--lh-card);
+  font-weight: var(--font-weight-semibold);
+}
+
+.dash .chart-node__body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* 图例在右侧：图与图例并排（上 / 下图例仍是纵向）。 */
+.dash .chart-node__body--legend-right {
+  flex-direction: row;
+}
+
+.dash .chart-node__plot {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.dash .chart-node__plot.is-right {
+  flex-direction: row;
+  align-items: stretch;
+}
+
+.dash .chart-node__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: var(--sp-1) var(--sp-3);
+  padding: var(--sp-1) 0 0;
+  color: var(--text-secondary);
+  font-size: var(--text-caption);
+}
+
+.dash .chart-node__body--legend-right > .chart-node__legend {
+  flex: 0 0 116px;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  overflow: auto;
+  padding: 0 0 0 var(--sp-2);
+  scrollbar-width: none;
+}
+
+.dash .chart-node__legend-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.dash .chart-node__legend-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-xs);
+}
+
+.dash .chart-node__legend-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 表格（mark='table'）：表头吸顶、数字右对齐；行高与字号由用户样式给。 */
+.dash .chart-node__table-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.dash .chart-node__table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dash .chart-node__table th,
+.dash .chart-node__table td {
+  padding: var(--sp-1) var(--sp-2);
+  border-bottom: 1px solid var(--separator-subtle);
+  text-align: right;
+}
+
+.dash .chart-node__table td,
+.dash .chart-node__table tbody th {
+  border-bottom: 0;
+}
+
+.dash .chart-node__table--row-lines td,
+.dash .chart-node__table--row-lines tbody th {
+  border-bottom: 1px solid var(--separator-subtle);
+}
+
+.dash .chart-node__table th {
+  color: var(--text-secondary);
+  font-weight: var(--font-weight-semibold);
+  background: var(--bg-surface-secondary);
+}
+
+/* 组表头（列维度）：跨多列居中；与下面一行的指标表头之间用发丝线分开。 */
+.dash .chart-node__table-group,
+.dash .chart-node__table-caption {
+  text-align: center;
+  border-bottom: 1px solid var(--separator-default);
+}
+
+.dash .chart-node__table-caption {
+  text-align: left;
+}
+
+.dash .chart-node__table .is-group-start {
+  border-inline-start: 1px solid var(--separator-default);
+}
+
+/* 行维度名是表头语义，但视觉上仍是正文；第一维加粗，其余保持常规。 */
+.dash .chart-node__table tbody th {
+  color: var(--text-primary);
+  font-weight: var(--font-weight-normal);
+  text-align: left;
+}
+
+.dash .chart-node__table tbody th:first-child {
+  font-weight: var(--font-weight-semibold);
+}
+
+.dash .chart-node__table th:first-child,
+.dash .chart-node__table td:first-child {
+  text-align: left;
+}
+
+.dash .chart-node__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.dash .chart-node__table--compact th,
+.dash .chart-node__table--compact td {
+  padding-block: var(--sp-1);
+}
+
+.dash .chart-node__table--roomy th,
+.dash .chart-node__table--roomy td {
+  padding-block: var(--sp-3);
+}
+
+.dash .chart-node__table--stripes tbody tr:nth-child(even) {
+  background: var(--bg-surface-secondary);
+}
+
+.dash .chart-node__table-num {
+  text-align: right;
+}
+
+}

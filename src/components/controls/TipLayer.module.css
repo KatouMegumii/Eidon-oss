@@ -1,0 +1,32 @@
+/* 悬停说明的定位层（`components/controls/TipLayer.tsx`，Base UI Tooltip 的 Positioner）。
+
+   位置（`position: fixed` + top/left）由 Base UI 写在行内；这里只给层级。
+   挂在 body 上，所以层级要压过所有会开着的层（菜单 / 模态 / 模态上的二级弹窗）：
+   模态里按钮的说明也得露出来（2026-11-04 起；之前是按钮自己的 `::after`，跟着按钮所在的层）。
+   说明本身不接鼠标：指针穿过去仍落在下面的按钮上。
+
+   `.bubble`：`data-tooltip` 那一档的外观（`docs/ENGINEERING.md` §4.3：`--text-callout`、无阴影）。 */
+
+@layer primitives {
+.positioner {
+  z-index: var(--z-tooltip);
+  pointer-events: none;
+}
+
+.bubble {
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-md);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: var(--text-callout);
+  /* 写死：原来 `::after` 随宿主继承（normal / 18px / 20px 不一），高 25–28px；现在统一 26px */
+  line-height: var(--lh-callout);
+  white-space: nowrap;
+  transition: opacity var(--t-fast);
+}
+
+.bubble[data-starting-style],
+.bubble[data-ending-style] {
+  opacity: 0;
+}
+}

@@ -1,0 +1,4665 @@
+/* ── 对话界面（P7）───────────────────────────────────────────────────────
+   它主视区里的**一页**（用户 2026-10-19："会话我不希望是弹窗了"）：
+   不定位、不铺满视口、没有圆角与阴影，底色透明地继承主视区。
+   这里曾经是一整套浮窗几何（fixed / 640px / 层级 / 入场动画），浮窗退场后一并删掉。 */
+
+@layer products {
+.agent {
+  /* 正文/输入卡的默认宽度（DSH 是 clamp(列宽×.64, 680, 920)；React 会把它
+     算好的像素值写到这段内联样式上，这条只是首帧/无 JS 时的兜底）。 */
+  --agent-content-width: 712px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: transparent;
+  overflow: hidden;
+  /* 轮次轨道的预览卡按 DSH 的 `100cqw − 120px` 定宽，得有个尺寸容器；
+     `.agent` 就是对话面（DSH 的 slot 也挂在这一层）。 */
+  container-type: inline-size;
+  /* 输入卡的 16px 底部呼吸移到了 `.agent__composer-seat` 里；这里必须是 0，
+     滚动条才能一直贯到应用底部（用户 2026-10-20）。 */
+  padding-bottom: 0;
+}
+
+.agent__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 10px 10px 14px;
+  border-bottom: 1px solid var(--separator-subtle);
+  /* 头部是拖窗口的抓手：起手 `preventDefault` 在 JS 里，这里禁选 ——
+     否则拖的时候会把「AI 助手」四个字选蓝（仓库反复踩过的那条）。 */
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.agent__head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.agent__btn {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--text-callout);
+  padding: 4px 8px;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+
+.agent__btn:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+
+/* 关闭是破坏性动作：跟全仓的 ✕ 一个配方（hover 红底红字）。 */
+
+.agent__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  /* 对话区只该纵向滚：横向条一旦出现会吃掉 5px 高度，吸底的输入卡（连同
+     模型选择器末尾那枚 ^）就会跟着上下跳。DSH 的 scrollBody 也是 stable。 */
+  scrollbar-gutter: stable;
+  gap: 12px;
+  display: flex;
+  flex-direction: column;
+  /* 页面内边距：正文与输入卡左右对齐同一条缘。 */
+  padding: 0 var(--sp-6);
+}
+
+/* 横向溢出留在表格 / 代码块自己的滚动容器里；对话层不画横向条，避免
+   它出现/消失时改变吸底座子的 bottom。 */
+.agent__body::-webkit-scrollbar:horizontal {
+  height: 0;
+}
+
+/* 上下文指示：一行，说明 agent 现在知道你在哪一屏。
+   完整内容（含 id）走 `data-tooltip`，hover 才出 —— 少写文字。 */
+.agent__context {
+  padding: 5px 14px;
+  border-bottom: 1px solid var(--separator-subtle);
+  background: var(--bg-surface-secondary);
+  font-size: var(--text-caption);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: default;
+}
+
+.agent__btn--on {
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+}
+
+/* 计划档出完方案之后的唯一下一步：切到「需批准」并把"开始"发出去。
+   一颗按钮占一行、靠右 —— 它属于输入卡这一侧，不是对话正文。 */
+.agent-plan-ready {
+  display: flex;
+  justify-content: flex-end;
+  padding-bottom: var(--sp-1);
+}
+
+.agent-plan-ready__go {
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+  font-weight: 500;
+}
+
+.agent-plan-ready__go:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+
+
+/* 原始事件面板：排障用，按需展开，不跟正文抢注意力。 */
+.agent-trace {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 45%;
+  border-top: 1px solid var(--separator-subtle);
+  background: var(--bg-surface-secondary);
+}
+
+.agent-trace__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--separator-subtle);
+}
+
+.agent-trace__title {
+  font-size: var(--text-caption);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-secondary);
+}
+
+.agent-trace__body {
+  overflow-y: auto;
+  padding: 4px 6px;
+}
+
+.agent-trace__empty {
+  padding: 6px;
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+}
+
+.agent-trace__row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 3px 4px;
+  border-radius: var(--r-sm);
+  font-size: var(--text-caption);
+  text-align: left;
+  cursor: pointer;
+  color: var(--text-secondary);
+}
+
+.agent-trace__row:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+
+.agent-trace__kind {
+  flex-shrink: 0;
+  color: var(--accent-primary);
+}
+
+.agent-trace__time {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  color: var(--text-tertiary);
+}
+
+.agent-trace__text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+}
+
+/* 运行记录的一行：状态 · 时间 · 耗时 · token · 模型（失败时下面再挂一行原因）。 */
+.agent-run {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 3px 4px;
+  font-size: var(--text-caption);
+  color: var(--text-secondary);
+}
+
+.agent-run__status--done {
+  color: var(--status-success);
+}
+
+.agent-run__status--failed {
+  color: var(--status-error);
+}
+
+.agent-run__time,
+.agent-run__stat {
+  font-variant-numeric: tabular-nums;
+}
+
+.agent-run__time {
+  color: var(--text-tertiary);
+}
+
+.agent-run__model {
+  color: var(--text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent-run__error {
+  flex-basis: 100%;
+  color: var(--status-error);
+}
+
+/* 端点面板：一行一个端点，选中的那行点亮。 */
+.agent-ep {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.agent-ep__pick {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: var(--text-caption);
+  text-align: left;
+  cursor: pointer;
+}
+
+.agent-ep__pick:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+
+.agent-ep--on .agent-ep__pick {
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+}
+
+.agent-ep__label {
+  flex-shrink: 0;
+}
+
+.agent-ep__url {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-tertiary);
+}
+
+.agent-ep__warn {
+  flex-shrink: 0;
+  color: var(--status-warning);
+}
+
+.agent-ep__del {
+  flex-shrink: 0;
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-tertiary);
+  font-size: var(--text-caption);
+  cursor: pointer;
+}
+
+/* 删除一律红底红字（仓库那条：破坏性控件 hover 必须红） */
+.agent-ep__del:hover {
+  background: var(--error-soft-active);
+  color: var(--status-error);
+}
+
+.agent-ep__form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 4px 8px;
+}
+
+.agent-ep__input {
+  height: var(--control-h-md);
+  padding: 0 6px;
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-sm);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: var(--text-caption);
+}
+
+.agent-ep__error {
+  color: var(--status-error);
+  font-size: var(--text-caption);
+}
+
+.agent-trace__full {
+  flex-basis: 100%;
+  margin: 4px 0 0;
+  max-height: 200px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-family: var(--font-mono);
+  color: var(--text-primary);
+}
+
+/* 消息上的次要动作（编辑 / 重新生成）：常态**不显眼**，hover 才亮起来 ——
+   它们是"偶尔用一次"的动作，不该跟正文抢注意力。 */
+/* 消息末尾的动作（复制 / 编辑）：icon-only 的小方钮（照 DSH）。 */
+.ai-msg__action,
+.ai-msg__copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  transition:
+    background var(--t-fast),
+    color var(--t-fast),
+    opacity var(--t-fast);
+}
+
+.ai-msg__action:hover,
+.ai-msg__copy:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+
+/* 已插话、但还没被注入的排队消息。如实显示 —— 先画进对话流等于骗用户
+   "模型已经看到了"。 */
+
+/* `<details>` 的默认三角要打掉（`.ai-thinking__toggle` 原来是给 button 写的）。 */
+
+.ai-msg {
+  max-width: 85%;
+  /* DSH 的正文默认 14/24；用户气泡 14/22。发送与回复共用这一档。 */
+  font-size: var(--text-body);
+  line-height: 24px;
+  word-break: break-word;
+}
+
+/* 用户消息的**外框**不画东西：气泡由里面的 `.ai-msg__text` 画（见下方"对话原语"）。
+   这里原来叠了一层 accent-soft 底 + 内边距，跟内层气泡叠成了"框中框"；
+   用户 2026-10-19 要求照 DSH 之后一并收掉。 */
+.ai-msg--user {
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  align-self: flex-end;
+  /* DSH 的 userStack 上限是正文宽的 70.2%；气泡本身随文字收放。 */
+  max-width: 70%;
+  gap: 6px;
+}
+
+.ai-msg--assistant {
+  display: flex;
+  flex-direction: column;
+  /* 过程行之间 6px；正文与过程行之间 12px；动作行前 20px（见各自的 margin）。 */
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  /* 助手回复没有气泡，吃满内容列（DSH 的 assistant 也是一整列）。 */
+  max-width: 100%;
+  align-self: stretch;
+  color: var(--text-primary);
+}
+
+/* 还在生成、但这一帧还没有任何内容的占位不要占一条流间距
+   （DSH 也不渲染空 Node；否则用户消息和 `Eidosing` 之间会空出 32px）。 */
+.ai-msg--assistant:empty {
+  display: none;
+}
+
+.ai-msg__text {
+  min-width: 0;
+  word-break: break-word;
+}
+
+/* Markdown 正文根：跟 DSH 的 `MarkdownText` 一样允许长词/URL 折断。 */
+.ai-md {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Markdown 元素（AI 回复内）—— 字号 / 行高 / 间距照 DSH 的 `_markdown_`：
+   base 14/24、h1 21/30、h2 19/28、h3 18/26、h4–h6 14/24；p / 列表 16px 段距。 */
+.ai-msg__text > :first-child {
+  margin-top: 0;
+}
+
+.ai-msg__text > :last-child {
+  margin-bottom: 0;
+}
+
+.ai-msg__text p {
+  margin: 16px 0;
+}
+
+.ai-msg__text strong {
+  font-weight: var(--font-weight-semibold);
+}
+
+.ai-msg__text h1,
+.ai-msg__text h2,
+.ai-msg__text h3,
+.ai-msg__text h4,
+.ai-msg__text h5,
+.ai-msg__text h6 {
+  margin: 32px 0 16px;
+  font-weight: var(--font-weight-bold);
+  color: var(--text-primary);
+}
+
+.ai-msg__text h1 {
+  font-size: var(--text-title);
+  line-height: 30px;
+}
+
+.ai-msg__text h2 {
+  font-size: var(--text-section);
+  line-height: 28px;
+}
+
+.ai-msg__text h3 {
+  font-size: var(--text-card);
+  line-height: 26px;
+}
+
+.ai-msg__text h4,
+.ai-msg__text h5,
+.ai-msg__text h6 {
+  margin: 16px 0;
+  font-size: var(--text-body);
+  line-height: 24px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.ai-msg__text ul,
+.ai-msg__text ol {
+  margin: 16px 0;
+  padding-left: 18px;
+}
+
+.ai-msg__text li {
+  margin: 0;
+}
+
+.ai-msg__text li + li {
+  margin-top: 6px;
+}
+
+.ai-msg__text li :where(ul, ol) {
+  margin-top: 4px;
+}
+
+.ai-msg__text li > p {
+  margin: 8px 0;
+}
+
+/* 行内代码（照 DSH）：0.875em、0.5px 细边、8px 圆角、15% 灰底。 */
+.ai-inline-code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  line-height: 19px;
+  background: var(--bg-surface-secondary);
+  border: 0.5px solid var(--separator-subtle);
+  padding: 0 5px;
+  border-radius: var(--r-xs);
+}
+
+/* 代码块（照 DSH 的 CodeBlock）：没有外框，靠一层更深的底 + 大圆角分段；
+   banner 常驻、sticky，语言在左、复制在右；正文 11/19、长行折行。 */
+.ai-code {
+  /* 照 DSH 的 `.block`：sticky banner 的包含块就是它。 */
+  position: relative;
+  margin: 16px 0;
+  border-radius: var(--r-lg);
+  background: var(--code-block-bg);
+  /* 浅色底色（#f9fafb）几乎与页面同色，靠这条 0.5px 细边把"一块"读出来；
+     深色下它与底色反差极小，不抢眼。 */
+  border: 0.5px solid var(--separator-subtle);
+  color: var(--text-primary);
+}
+
+/* banner 是代码块自己的头，并且**吸顶**（DSH 的 `bannerWrap` 就是 sticky）。
+   关键是 sticky 的必须是**不透明**的那一层：只给 header 半透明底色时，滚动的
+   代码会从它下面透出来，看起来像一片浮在代码上的圆角药丸（2026-10-20 截图）。
+   这里外层 full-width、底色用实色、底边一条 0.5px 分隔线，里层只放语言/复制。 */
+.ai-code__banner {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+  border-bottom: 0.5px solid var(--separator-subtle);
+  /* 照 DSH 的 bannerWrap：外层先铺一层**不透明**的页面底，挡住滚上来的代码；
+     真正的 banner 颜色在内层 header 上。之前把 banner 色直接铺在 sticky 外层，
+     深色 token 叠加后仍可能透出代码（用户 2026-10-21 的截图）。 */
+  background-color: var(--bg-content);
+}
+
+.ai-code__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 14px;
+  /* 内层 banner 用**自己的** token（照 DSH 的 `markdown-code-block-banner`）：
+     浅色与代码同色、靠分隔线读出头；深色比代码浅一档。
+     原来叠的那层 `--bg-hover` 会把浅色压深约 4.5%，整块看着发黑。 */
+  background-color: var(--code-block-banner);
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+}
+
+.ai-code__lang {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  line-height: 18px;
+  color: var(--text-secondary);
+}
+
+.ai-code__copy {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+
+/* 复制键是普通的图标按钮，hover 走**图标按钮那一套**（浅蓝底 + 强调色，与
+   `IconButton` 的中性档同配方）。原来用 `--bg-pressed`（按下态的中性灰），
+   跟全仓其它图标钮不是一套 —— 用户 2026-11-06 的截图问"为什么没按 hover 的 token 来"。 */
+.ai-code__copy:hover {
+  color: var(--accent-primary);
+  background: var(--accent-soft);
+}
+
+.ai-code__pre {
+  margin: 0;
+  padding: 16px;
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
+  overflow-x: auto;
+  background: var(--code-block-bg);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.ai-code__pre code {
+  font-family: var(--font-mono);
+  /* DSH `--dsw-font-markdown-code-block` = 11/19。 */
+  font-size: var(--text-caption);
+  line-height: 19px;
+  background: transparent;
+  padding: 0;
+  white-space: inherit;
+}
+
+/* highlight.js 主题色（对齐应用语义色，明暗自适应） */
+.ai-code__pre .hljs-comment,
+.ai-code__pre .hljs-quote {
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+.ai-code__pre .hljs-keyword,
+.ai-code__pre .hljs-selector-tag,
+.ai-code__pre .hljs-tag {
+  color: var(--status-purple);
+}
+
+.ai-code__pre .hljs-string,
+.ai-code__pre .hljs-attribute,
+.ai-code__pre .hljs-regexp {
+  color: var(--status-success);
+}
+
+.ai-code__pre .hljs-number,
+.ai-code__pre .hljs-literal {
+  color: var(--status-warning);
+}
+
+.ai-code__pre .hljs-title,
+.ai-code__pre .hljs-section,
+.ai-code__pre .hljs-function .hljs-title {
+  color: var(--accent-primary);
+}
+
+.ai-code__pre .hljs-built_in,
+.ai-code__pre .hljs-type,
+.ai-code__pre .hljs-class .hljs-title {
+  color: var(--status-cyan);
+}
+
+.ai-code__pre .hljs-meta {
+  color: var(--status-info);
+}
+
+.ai-code__pre .hljs-variable,
+.ai-code__pre .hljs-params {
+  color: var(--text-primary);
+}
+
+/* 链接（照 DSH）：常态无下划线，hover / focus 才虚线；字重 500。 */
+.ai-md a {
+  color: var(--accent-primary);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+
+.ai-md a:hover,
+.ai-md a:focus-visible {
+  text-decoration: underline dotted var(--accent-primary);
+}
+
+/* 引用块：只有左侧 2px 竖线，正文颜色不降级（DSH 的 markdown 口径）。 */
+.ai-md blockquote {
+  margin: 16px 0 0;
+  padding-left: 14px;
+  border-left: 2px solid var(--separator-default);
+}
+
+/* 分割线：0.5px、上下 32px（DSH 的 markdown `hr`）。 */
+.ai-md hr {
+  border: none;
+  height: 0.5px;
+  margin: 32px 0;
+  background: var(--separator-subtle);
+}
+
+/* 表格（照 DSH 的 MarkdownText）：
+   · 永远在自己的横向滚动层里，不把整页撑宽；
+   · 列少（<4）时铺满正文，列多时按内容宽横向滚；
+   · 只有横线（表头 0.5px l3、行 0.5px l2），没有竖线/斑马纹；
+   · 单元格 10×16，第一列/最后一列贴齐正文缘。 */
+.ai-table-wrap {
+  /* 表头契约变量（tables.css 统一消费）：本族 = prose */
+  --table-th-pad: 10px 16px;
+  --table-th-bg: transparent;
+  --table-th-border: 0.5px solid var(--table-border-head);
+  --table-th-font: var(--text-control);
+  --table-th-weight: var(--font-weight-medium);
+  --table-th-color: var(--text-primary);
+  --table-th-lh: 22px;
+
+  max-width: 100%;
+  margin: 16px 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.ai-table-wrap table {
+  width: 100%;
+  max-width: none;
+  border-collapse: collapse;
+  font-size: var(--text-control);
+  line-height: 22px;
+}
+
+/* 装不下正文列时：表格按内容宽排，宽度与负外边距由 `TableBlock` 实测后给
+   （伸进两侧留白，照 DSH 的 `.md-table-wide`）；还装不下就在这层横向滚。 */
+.ai-table-wrap--bleed table {
+  width: max-content;
+  max-width: max-content;
+}
+
+.ai-table-wrap th,
+.ai-table-wrap td {
+  text-align: start;
+  padding: 10px 16px;
+  min-width: 100px;
+  max-width: min(30vw, 320px);
+  font-size: var(--text-control);
+  line-height: 22px;
+}
+
+.ai-table-wrap th {
+  border: none;
+  /* 表头线与行线只差两个点（DSH：border-l3 12% / border-l2 10%）——
+     用 `--separator-strong`（30%）会明显粗一档。 */
+  border-bottom: 0.5px solid var(--table-border-head);
+  font-weight: var(--font-weight-medium);
+}
+
+.ai-table-wrap td {
+  border: none;
+  border-bottom: 0.5px solid var(--table-border-row);
+}
+
+.ai-table-wrap th:first-child,
+.ai-table-wrap td:first-child {
+  padding-left: 0;
+}
+
+.ai-table-wrap th:last-child,
+.ai-table-wrap td:last-child {
+  padding-right: 0;
+}
+
+.ai-table-wrap table code {
+  font-size: var(--text-caption);
+}
+
+/* 列表 marker 跟正文一起降一级（DSH 的 `li::marker`）。 */
+.ai-md li::marker {
+  color: var(--text-secondary);
+}
+
+/* Markdown 里的图片：不超出正文、大圆角（DSH 的 markdown image）。 */
+.ai-md img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0;
+  border-radius: var(--r-xl);
+  background: var(--bg-surface);
+  object-fit: contain;
+}
+
+/* 任务列表的 checkbox：不要浏览器默认的大间距。 */
+.ai-md input[type='checkbox'] {
+  margin: 0 8px 0 0;
+  accent-color: var(--text-secondary);
+}
+
+/* 正文首尾贴齐：Markdown 的第一段/最后一段不留多余段距。 */
+.ai-md > :first-child {
+  margin-top: 0;
+}
+
+.ai-md > :last-child {
+  margin-bottom: 0;
+}
+
+/* 本轮失败（照 DSH 的 TurnErrorItem）：红点 + 红色标题 + 次级色的一句话。 */
+.ai-error {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  padding: 2px 0;
+  font-size: var(--text-control);
+  line-height: var(--lh-control);
+}
+
+.ai-error > .dot {
+  margin-top: 5px;
+}
+
+.ai-error__copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ai-error__title {
+  margin-right: 6px;
+  color: var(--status-error);
+  font-weight: var(--font-weight-semibold);
+}
+
+.ai-error__message {
+  color: var(--text-secondary);
+}
+
+.ai-error__code {
+  color: var(--text-tertiary);
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+
+.ai-thinking {
+  margin-bottom: 6px;
+}
+
+@keyframes ai-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 思考正文（照 DSH 的 compact MarkdownText）：13/20、次级色、没有盒子。
+   长思考在自己的区域里滚，不把一轮撑到看不见底。 */
+.ai-thinking__body {
+  max-height: 240px;
+  overflow-y: auto;
+  color: var(--text-tertiary);
+  font-size: var(--text-control);
+  line-height: var(--lh-control);
+}
+
+/* 停止（照 DSH 的 `.stopped` 小胶囊）：11/18、灰底、贴左。 */
+.ai-msg__stopped {
+  align-self: flex-start;
+  padding: 0 6px;
+  border-radius: var(--r-lg);
+  background: var(--bg-neutral-fill);
+  color: var(--text-tertiary);
+  font-size: var(--text-caption);
+  line-height: 18px;
+}
+
+/* 思考里的紧凑排版：同一个 Markdown 渲染器，换一档尺度。 */
+.ai-md--compact {
+  font-size: var(--text-control);
+  line-height: var(--lh-control);
+  color: var(--text-tertiary);
+}
+
+.ai-md--compact p {
+  margin: 4px 0;
+}
+
+.ai-md--compact :is(h1, h2, h3, h4, h5, h6) {
+  margin: 8px 0 4px;
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: var(--font-weight-semibold);
+  color: inherit;
+}
+
+.ai-md--compact :is(ul, ol) {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+
+.ai-md--compact li + li {
+  margin-top: 2px;
+}
+
+.ai-md--compact li > p {
+  margin: 4px 0;
+}
+
+.ai-md--compact blockquote {
+  padding-left: 8px;
+}
+
+.ai-md--compact hr {
+  margin: 8px 0;
+}
+
+.ai-md--compact .ai-inline-code {
+  padding: 0 3px;
+  border-radius: var(--r-sm);
+  font-size: 1em;
+}
+
+.ai-md--compact .ai-code {
+  margin: 8px 0;
+  border-radius: var(--r-lg);
+}
+
+.ai-md--compact .ai-code__header {
+  padding: 6px 10px;
+}
+
+.ai-md--compact .ai-code__pre {
+  padding: 8px 10px;
+}
+
+.ai-md--compact .ai-code__pre code {
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+
+.ai-md--compact .ai-table-wrap {
+  margin: 8px 0;
+}
+
+.ai-md--compact .ai-table-wrap th,
+.ai-md--compact .ai-table-wrap td {
+  padding: 4px 8px;
+  font-size: var(--text-callout);
+  line-height: var(--lh-callout);
+}
+
+/* ── 附件预览（agent 输入框）────────────────────────────────────────
+   照 DSH：小方图 + 右上角 hover 才露出的移除键（用户 2026-10-19）。
+   粘贴与「+」走同一条 `addAttachments`，所以这里只长一次。 */
+
+.agent__attach-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-1);
+}
+
+/* `@` 引用（输入卡）：挑中之后在输入框上方排一行小胶囊，发出去之前可以逐条摘掉。 */
+.agent__ref-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  margin-bottom: var(--sp-1);
+}
+
+.agent__ref-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  height: var(--control-h-sm);
+  padding: 0 var(--sp-1) 0 var(--sp-2);
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+  font-size: var(--text-caption);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.agent__ref-chip__remove {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-full);
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: var(--text-2xs);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.agent__ref-chip__remove:hover {
+  background: var(--error-soft-active);
+  color: var(--status-error);
+}
+
+.agent__attach-item {
+  position: relative;
+  /* 48px = DSH 的 composer 缩略图档（thumbnail）。 */
+  width: 48px;
+  height: 48px;
+}
+
+/* 点缩略图看大图：鼠标是放大镜（用户 2026-10-19）。 */
+.agent__attach-open {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-lg);
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.agent__attach-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* DSH 的 thumbnail 用 contain（不裁图），四周 2px 内边距。 */
+  object-fit: contain;
+  padding: 2px;
+  border-radius: var(--r-lg);
+  /* 浅蓝边框，不要一圈白的（用户 2026-10-19）。 */
+  border: 1px solid var(--accent-soft-active);
+  background: var(--bg-elevated);
+}
+
+/* 移除键：缩略图右上角的小圆点，hover / 键盘聚焦才出现。
+   红 hover 是全仓"关闭 / 删除"的同一条配方。 */
+.agent__attach-remove {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-full);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: var(--text-caption);
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity var(--t-fast),
+    background var(--t-fast),
+    color var(--t-fast);
+}
+
+.agent__attach-item:hover .agent__attach-remove,
+.agent__attach-remove:focus-visible {
+  opacity: 1;
+}
+
+.agent__attach-remove:hover {
+  border-color: transparent;
+  background: var(--error-soft-active);
+  color: var(--status-error);
+}
+
+/* ==========================================================================
+   对话原语（按 DSH 的结构重搭 · 尺寸收进 Eidon 的 4px 网格）
+   ========================================================================== */
+
+/* 状态点：槽位固定 10px、芯只有 6px —— 槽位固定才能让同一列的标题永远对齐。 */
+.dot {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+}
+
+.dot::after {
+  content: '';
+  position: absolute;
+  inset: 20%;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.dot[data-state='done'] {
+  color: var(--status-success);
+}
+
+.dot[data-state='warning'] {
+  color: var(--status-warning);
+}
+
+.dot[data-state='error'] {
+  color: var(--status-error);
+}
+
+.dot[data-state='idle'] {
+  color: var(--text-tertiary);
+}
+
+/* "进行中"是唯一非圆点的状态：一枚 14px 转圈（轨道 + 转动的弧，同一个 1.5s 周期）。 */
+.dot-spin {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--text-tertiary);
+}
+
+.dot-spin__track,
+.dot-spin__arc {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.dot-spin__track {
+  opacity: 0.25;
+}
+
+.dot-spin__arc {
+  stroke-dasharray: 12 150;
+  transform-origin: center;
+  animation:
+    dot-spin 1.5s linear infinite,
+    dot-dash 1.5s ease-in-out infinite;
+}
+
+@keyframes dot-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes dot-dash {
+  0% {
+    stroke-dasharray: 12 150;
+    stroke-dashoffset: 0;
+  }
+
+  50% {
+    stroke-dasharray: 24 150;
+    stroke-dashoffset: -6;
+  }
+
+  100% {
+    stroke-dasharray: 12 150;
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot-spin__arc {
+    animation: none;
+    stroke-dasharray: 18 150;
+    stroke-dashoffset: -3;
+  }
+}
+
+/* 微光：真内容照常渲染，另叠一份被渐变扫过的副本 —— 文字本身不变，只是被扫亮。 */
+.shimmer {
+  position: relative;
+  display: inline-grid;
+  min-width: 0;
+  max-width: 100%;
+  vertical-align: top;
+}
+
+.shimmer__content {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.shimmer__sweep {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  pointer-events: none;
+  color: transparent;
+  background: linear-gradient(90deg, transparent 35%, var(--shimmer-peak) 50%, transparent 65%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: shimmer-sweep 1.5s steps(48, end) 0.3s infinite;
+}
+
+@keyframes shimmer-sweep {
+  from {
+    background-position: 200% 0;
+  }
+
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer__sweep {
+    display: none;
+  }
+}
+
+/* 一行可折叠的记录。 */
+.drow {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.drow__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-tertiary);
+  font-family: inherit;
+  font-size: var(--text-control);
+  line-height: 24px;
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--t-fast);
+}
+
+.drow__head:hover {
+  color: var(--text-secondary);
+}
+
+/* 图标槽 16px：常态是状态点，hover / 键盘聚焦时**原地**换成箭头（DSH 的
+   `iconIdle` / `chevronHover` 叠在同一格里）—— 不并排画两个图标。 */
+.drow__leading {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.drow__icon-idle,
+.drow__chevron {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.drow__chevron {
+  opacity: 0;
+  transition: opacity var(--t-fast);
+}
+
+.drow__icon-idle {
+  transition: opacity var(--t-fast);
+}
+
+.drow__head:hover .drow__icon-idle,
+.drow__head:focus-visible .drow__icon-idle {
+  opacity: 0;
+}
+
+.drow__head:hover .drow__chevron,
+.drow__head:focus-visible .drow__chevron {
+  opacity: 1;
+}
+
+/* 展开态一直显示箭头（折叠态才把槽位还给状态点）。 */
+.drow__head[aria-expanded='true'] .drow__icon-idle {
+  opacity: 0;
+}
+
+.drow__head[aria-expanded='true'] .drow__chevron {
+  opacity: 1;
+}
+
+/* 标题/分隔点/摘要自己带间距，微光容器不再额外加 gap（否则会变成 24px）。 */
+.drow .shimmer__content,
+.ai-run .shimmer__content {
+  gap: 0;
+  align-items: center;
+}
+
+/* 标题与摘要之间那枚 2px 分隔点（DSH 的 `separator`）。 */
+.drow__sep {
+  flex: none;
+  width: 2px;
+  height: 2px;
+  margin: 0 8px;
+  border-radius: var(--r-full);
+  background: var(--text-tertiary);
+}
+
+.drow__title {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* 标题 + 分隔点 + 摘要是**一组**：一起被微光扫过，也一起吃掉剩余宽度。
+   没有它时，无微光/有微光两种状态会得到不同的 flex 间距。 */
+.drow__label {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
+}
+
+.drow__head > .shimmer {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.drow .shimmer__content {
+  width: 100%;
+  min-width: 0;
+}
+
+.drow .shimmer__sweep {
+  overflow: hidden;
+}
+
+.drow__collapsed {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-control);
+  line-height: var(--lh-control);
+}
+
+/* 失败的工具行：摘要保持红（DSH 的 `errorSummary`），标题与图标仍是中性色。 */
+.drow__head[data-tone='error'] .drow__collapsed {
+  color: var(--status-error);
+}
+
+.drow__head[data-tone='warning'] .drow__collapsed {
+  color: var(--status-warning);
+}
+
+.drow__spacer {
+  flex: none;
+  width: 8px;
+  min-width: 8px;
+}
+
+.drow__trailing {
+  flex: none;
+  font-size: var(--text-control);
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+}
+
+.drow__body {
+  padding: 4px 0 4px 22px;
+  min-width: 0;
+}
+
+/* ==========================================================================
+   对话区：按 DSH 的骨架重排（尺寸/颜色走 Eidon 的 token 与 4px 网格）
+   --------------------------------------------------------------------------
+   DSH 的三条结构性口径（之前我做错了，所以怎么调颜色都不像）：
+   ① **用户消息是气泡**（右对齐、窄），**助手消息没有气泡**（整宽正文，无头像）；
+   ② 正文收在一条**居中列**里，不是一串卡片；
+   ③ 输入区是一张**圆角卡**（吸底 + 上方渐变淡出），不是一行输入框。
+   本节在旧样式之后，覆盖消息与输入区那几处。
+   ========================================================================== */
+
+/* ② 居中列：正文整宽，最大宽度收住行宽（太长的一行读起来很累）。 */
+.agent__column {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: var(--agent-content-width);
+  margin: 0 auto;
+}
+
+/* 一轮的容器（照 DSH 的 flow）：**轮内**行距 6px；轮与轮之间由 `.agent__column`
+   的 16px 给出。只有把一轮收进一个盒子里，才谈得上"组跨消息"还不串到下一轮。 */
+.agent__turn {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* 回复与相邻过程行之间 12px（6 gap + 6 margin，照 DSH 的 `--dsh-chat-flow-gap:12px`）。 */
+.agent__turn > .ai-msg--assistant[data-reply] {
+  margin-top: 6px;
+}
+
+/* 轮级组头（已完成，用时 …）与它下面的过程之间 16px（DSH 的 turn-process 前后 16）。 */
+.agent__turn > .turn-process {
+  margin-bottom: 10px;
+}
+
+/* ① 用户消息：右对齐气泡 + 末尾一行"时间 / 复制"。
+   气泡用**浅蓝底**，文字区至少占 70% 的列宽（用户 2026-10-19："圆角矩形太窄了，
+   文字的宽度可以占到整体视宽的 70% 左右"）。纯图片消息不画气泡。 */
+
+.ai-msg--user .ai-msg__text {
+  max-width: 100%;
+  padding: 10px 16px;
+  /* 用户 2026-10-20："比 dsh 更圆"；DSH 的 bubble 用 xl(20)，这里按肉眼对齐收到 16。 */
+  border-radius: var(--r-xl);
+  background: var(--bubble-user);
+  line-height: 22px;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* 图片是**独立的一行**，在文字气泡上面（照 DSH 的 attachmentRow）。
+   不套气泡底色 / 内边距，因此图片四周不会出现一条留白（用户 2026-10-19）。 */
+.ai-msg__attachments {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  max-width: 100%;
+}
+
+/* 点图放大：鼠标是放大镜（用户 2026-10-19）。 */
+.ai-msg__image-btn {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-xl);
+  background: transparent;
+  cursor: zoom-in;
+}
+
+/* 单图：长边最多 240px，按原比例自适应、不放大（DSH 的单图规则）。
+   多图：DSH 的 64px tile，统一裁成方形。 */
+.ai-msg__image {
+  display: block;
+  max-width: 240px;
+  max-height: 240px;
+  /* 照 DSH 的 `MessageImage.frame`：0.5px 中性细边 + radius-xl(20) + hover 底。 */
+  border: 0.5px solid var(--separator-subtle);
+  border-radius: var(--r-xl);
+  background: var(--bg-neutral-fill);
+  object-fit: cover;
+}
+
+.ai-msg__attachments--many .ai-msg__image {
+  width: 64px;
+  height: 64px;
+}
+
+/* `@` 引用：用户挑中的数据集 / 页面，画在气泡上方一行（与图片同一层，但更安静）。
+   它是"模型拿到的是哪一条"的凭据 —— 名字会改、也可能重名，所以标签只是回看用的，
+   不需要点击。 */
+.ai-msg__refs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--sp-1);
+  max-width: 100%;
+}
+
+.ai-msg__ref {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  /* 22 高由 16 的行高 + 2×3 的内边距撑出来（控制高度梯子只认 24/28/32/36）。 */
+  padding: 3px var(--sp-2);
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-sm);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: var(--text-caption);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* 末尾那行：时间 + 复制（编辑靠 hover 才现身）。安静地贴在气泡右下角。
+   时间用等宽数字，一列消息的时间不会左右跳。 */
+.ai-msg__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  /* 历史消息不画这一排时，这里只剩一只空盒子：**定高留住**，显形 / 收起都不跳
+     （按钮 24px，和空着时同高）。显隐不归 CSS 管 —— 见下面「轮末动作行」那一节。 */
+  min-height: var(--control-h-sm);
+  color: var(--text-tertiary);
+  font-size: var(--text-callout);
+  line-height: 1;
+}
+
+.ai-msg__time {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+  /* 日期 + 时刻**不许折成两行**（窄对话里动作行放不下时，宁可挤旁边也不把「11月5日」
+     和「16:54」拆开 —— 用户 2026-11-06）。当天只显示时刻，规则在 `formatMessageClock`。 */
+  white-space: nowrap;
+  flex: none;
+}
+
+.ai-msg__copy--done {
+  color: var(--accent-primary);
+}
+
+/* 助手消息：没有气泡、没有头像 —— 就是正文（布局在文件上半段定义）。 */
+
+/* 正文/错误跟在过程行后面时，DSH 是 12px（6 gap + 6 margin）。 */
+.ai-msg--assistant > .ai-msg__text:not(:first-child),
+.ai-msg--assistant > .ai-error:not(:first-child),
+.ai-msg--assistant > .ai-msg__stopped:not(:first-child) {
+  margin-top: 6px;
+}
+
+/* 会话发起（空对话）：居中的一个落点。
+   不铺能力清单、不做建议卡片 —— 只说明"这是什么地方"与"怎么发出去"。 */
+.agent__hero {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  min-height: 0;
+  padding-bottom: var(--sp-4);
+  text-align: center;
+}
+
+/* 大标题：唯一的焦点。不加副标题、不加提示（DSH 也没有）。 */
+.agent__hero-title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--text-title);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.33;
+  letter-spacing: -0.01em;
+}
+
+/* ==========================================================================
+   对话页（用户 2026-10-19：会话不再弹窗，直接在主视区）
+   --------------------------------------------------------------------------
+   同一个组件两种皮：浮窗那套（定位 + 边框 + 圆角 + 阴影 + 动画）在这里全部退掉，
+   它现在就是主视区里的一页 —— 铺满、无边框、无阴影、不定位。
+   ========================================================================== */
+
+/* 页签：对话 / 轨迹 —— 只剩文字与一条下划线，不是按钮堆。 */
+.agent__tabs {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  height: 100%;
+}
+
+.agent__tab:hover {
+  color: var(--text-secondary);
+}
+
+/* ==========================================================================
+   会话发起（hero）—— 照 DSH 的姿态复刻
+   --------------------------------------------------------------------------
+   DSH 实测（`bocITq_*` + `yhfFVG_*`）：
+   · 整个 stack 居中，宽 = 输入卡宽（712px），竖直方向居中；
+   · 大标题 26px/500 **居中**，没有副标题、没有按键提示、没有建议卡片；
+   · 工作区行在卡片**上方**（左对齐），卡里只有"输入 + 工具行"；
+   · 卡片是大圆角 + 柔和投影 + 宽裕内边距，输入区 36px 起。
+   这里尺寸走 Eidon 的 token（圆角用 --r-xl 10px —— 本仓规定不许 16–24px 卡片圆角，
+   视觉上取最大一档），结构与比例照 DSH。
+   ========================================================================== */
+
+/* 成对的弹性留白：把「标题 + 卡片」这一组整体压到竖直中间。 */
+.agent__hero-spacer {
+  flex: 1 1 0;
+  min-height: var(--sp-6);
+}
+
+.agent[data-phase='hero'] .agent__column {
+  flex: 0 0 auto;
+}
+
+/* 工作区/模式那一行：在卡片**外面**、左对齐，安静得像一句注释。 */
+.agent__card-top {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  max-width: var(--agent-content-width);
+  margin: 0 auto;
+  color: var(--text-tertiary);
+  padding: 0 0 var(--sp-2);
+}
+
+/* 安静的下拉：没有边框、没有底色、没有浏览器默认控件长相。
+   光标可点，hover 才升一级颜色 —— DSH 的 picker 就是这个脾气。 */
+.agent__card-select {
+  max-width: 100%;
+  padding: 2px var(--sp-1);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-tertiary);
+  font-family: inherit;
+  font-size: var(--text-body);
+  cursor: pointer;
+  appearance: none;
+  transition:
+    color var(--t-fast),
+    background var(--t-fast);
+}
+
+.agent__card-select:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+
+.agent__card-select:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.agent__tab {
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-tertiary);
+  font-family: inherit;
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  transition: color var(--t-fast);
+}
+
+.agent__tab:hover {
+  color: var(--text-secondary);
+}
+
+.agent__tab--on {
+  border-bottom-color: var(--accent-primary);
+  color: var(--text-primary);
+}
+
+.agent__card-select--model {
+  max-width: 220px;
+  text-overflow: ellipsis;
+}
+
+/* 正文**顶部留白**（用户 2026-10-20："第一条会话，太贴顶了，留一点空间"）。
+   只在 active 相位加：hero 的竖直居中是对着「整个窗口」量过的，别动它。
+   数值照 DSH 的 `.scroll { padding-top: 16px }`。
+   **留白放在 column，不放在滚动容器上**：滚动容器的 padding 是透明的，
+   吸顶的代码 banner 会停在 padding 下面，滚上来的代码从这 16px 里露出来
+   （用户 2026-10-21 的截图）。padding-top:0 后 banner 才能贴到滚动区真正顶部。 */
+.agent[data-phase='active'] .agent__body {
+  padding-top: 0;
+}
+
+.agent[data-phase='active'] .agent__column {
+  padding-top: var(--sp-4);
+}
+
+/* 标志 + 标题：E 在左、文字在右，整组居中。
+   标志与侧栏品牌位是**同一个** `EidonMark`，这里只给它一块浅蓝底（用户 2026-10-19）。 */
+.agent__hero-lockup {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.agent__hero-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  /* 比标题（24px）大一档，像一枚小号 app 图标；两件在同一条水平线上。 */
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-md);
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+}
+
+/* 项目那一行：hover / 展开的底色**左缘**跟输入卡对齐（用户 2026-10-19）。
+   右缘保持原样 —— 只包住图标+文字+箭头，不拉满整行（用户随后纠正：
+   "是左侧，右侧还是保持原来那个就好"）。
+   行内左边原先有 4px，现在归零；图标仍离卡片左缘 12px（按钮自己的内边距补回来）。 */
+
+/* 项目 = **这段对话在哪儿**。照 DSH 的 `workspace` 按钮口径：主文字色 + 500 字重
+   （DSH 是 `label-primary` / `font-weight:500` / 28px / 8px 内边距），不是一个跟
+   辅助控件同灰的静默下拉 —— 用户 2026-10-21："太不显眼，容易忽略"。
+   走默认档（`[data-empty]`，即"无项目"）时退回次级色：空选择不该被喊成重点。 */
+.agent__card-top .agent__picker-trigger {
+  padding-left: var(--sp-3);
+  color: var(--text-primary);
+  font-weight: var(--font-weight-medium);
+  /* **常态透明**：只在 hover / 展开时给一层底。常驻底色会被读成"一直悬停"
+     （用户 2026-10-21："这个 hover 怎么常驻了"）—— 它靠颜色与字重被看见，
+     不靠一块常亮的底。 */
+}
+
+.agent__card-top .agent__picker-trigger:not(:disabled):hover {
+  background: var(--bg-neutral-fill);
+}
+
+/* 展开/选中态：只有它带蓝字（hover 只染底） */
+.agent__card-top .agent__picker-trigger[aria-expanded='true'] {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+
+.agent__card-top[data-empty] .agent__picker-trigger {
+  color: var(--text-secondary);
+  font-weight: var(--font-weight-normal);
+}
+
+/* 文件夹那枚图标走**强调色**（用户 2026-10-21："用蓝色的"）：它是这一行唯一表示
+   "这段对话落在哪个项目"的图形线索，染蓝之后一眼就能定位；文字仍是主文字色，
+   不把整枚 chip 变成蓝色块（一个强调色只用在一处）。 */
+.agent__card-top .agent__picker-leading {
+  color: var(--accent-primary);
+}
+
+/* 没选项目时退回次级色：那时它不代表任何项目。 */
+.agent__card-top[data-empty] .agent__picker-leading {
+  color: var(--text-tertiary);
+}
+
+/* 发起面的一行提示：说事实 + 给一个直接入口（没有可用模型时才有）。 */
+.agent__hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  margin: var(--sp-3) auto 0;
+  color: var(--text-tertiary);
+  font-size: var(--text-caption);
+}
+
+.agent__link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-primary);
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+}
+
+.agent__link:hover {
+  text-decoration: underline;
+}
+
+/* ==========================================================================
+   模型 / 推理等级选择器（用户 2026-10-19，样式照 DSH）
+   --------------------------------------------------------------------------
+   整块只有一个触发器：常态就把"用哪个模型 + 想多深"两个值摆出来（少写文字）。
+   点开是菜单，两行（模型 / 推理等级），点哪行就地展开选项（手风琴）。
+   ========================================================================== */
+
+.agent__picker {
+  position: relative;
+  min-width: 0;
+}
+
+.agent__picker-trigger {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  max-width: 260px;
+  height: var(--control-h-md);
+  padding: 0 var(--sp-2);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  /* 用户 2026-10-20："需批准和模型名称都用更深的灰色" —— 从 tertiary(0.38)
+     升到 secondary(0.58)；hover / 展开再升一档到 primary。 */
+  color: var(--text-secondary);
+  font-family: inherit;
+  /* 控件档 13px（DSH 的 `cl2Rlq_trigger` / `wXeviG_trigger` 都是 13/20）；
+     字重照 DSH：项目 / 自主档位是 500，模型那枚是 400（见 `.agent__model-picker`）。 */
+  font-size: var(--text-control);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--lh-control);
+  cursor: pointer;
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+}
+
+.agent__picker-trigger:hover {
+  background: var(--bg-neutral-fill);
+}
+
+/* 展开/选中态：只有它带蓝字（hover 只染底） */
+.agent__picker-trigger[aria-expanded='true'] {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+
+/* 触发器最前面的图标（项目那枚文件夹）：它跟文字是**同一枚控件**，
+   所以画在按钮里面 —— 底色才会把图标和文字一起罩住（用户 2026-10-19）。 */
+.agent__picker-leading {
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.agent__picker-model {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 推理等级常态比模型名更安静：它是修饰，不是主语。 */
+.agent__picker-level {
+  flex: none;
+  color: var(--text-tertiary);
+  opacity: 0.85;
+}
+
+.agent__picker-caret {
+  flex: none;
+}
+
+.agent__picker-trigger[aria-expanded='true'] .agent__picker-caret {
+  transform: rotate(180deg);
+}
+
+/* 模型那枚触发器照 DSH 是 400（`cl2Rlq_trigger`）；项目 / 自主档位是 500
+   （`bocITq_workspace` / `wXeviG_trigger`）。 */
+.agent__model-picker .agent__picker-trigger {
+  font-weight: var(--font-weight-normal);
+}
+
+/* 模型列表项照 DSH 的 `.modelName` 是 13/18（同一菜单里的其他行是 13/20）。 */
+.agent__model-menu .sel__opt {
+  line-height: 18px;
+}
+
+/* 菜单面板（`Menu` 原语 portal 到 body）：位置与层级归定位层 —— 往哪边开、哪条边对齐
+   由各组件传给 `Menu`（模型：往上、右缘对齐；项目：往下、左缘对齐；自主档位 / `+`：往上、左缘对齐）。
+   面板自己必须留在文档流里，否则定位层量出来是 0×0。 */
+.agent__picker-menu {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  /* 照 DSH 的菜单面板：宽度跟内容走、夹在 [240, 420] 与窗口之间，高度上限 360；
+     内边距 4、圆角取浮层那一档（10）—— 行的圆角 6 正好同心（10 − 4）。 */
+  min-width: min(240px, calc(100vw - 32px));
+  max-width: min(420px, calc(100vw - 32px));
+  max-height: min(360px, calc(100vh - 96px));
+  /* 面板自己**不滚**：滚的是里面的选项列表，于是底部的「新建项目…」永远留在视野里
+     （照 DSH：面板 overflow hidden，列表自己 overflow-y auto）。
+     注意别在注释里写 CSS 花括号 —— 下方测试用"第一个右花括号"切片，会被截断。 */
+  overflow: hidden;
+  padding: var(--sp-1);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-lg);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-lg);
+}
+
+/* 项目菜单：宽度**跟内容走**（照 DSH 的 `width: max-content`），但下限与通用菜单一致
+   —— 144（DSH 的 `._list_4ub78`）。项目名短的时候不再留一条 240px 的空白
+   （用户 2026-10-21 之前提的），也不会窄到比自主档位那枚还小（同日："要统一成 144 下限"）。 */
+.agent__picker-menu.agent__picker-menu--projects {
+  width: max-content;
+  min-width: 144px;
+}
+
+/* 自主档位这类短菜单：宽度跟内容走，不套 268px 的下限
+   （用户 2026-10-20："这个弹窗太宽了"）。
+   下限/上限照 DSH 的通用菜单（`._list_4ub78`）：min 144、max 360；
+   之前是 160，量出来比 DSH 宽一档（用户 2026-10-21："这个好像有点宽了"）。 */
+.agent__picker-menu.agent__picker-menu--compact {
+  min-width: 144px;
+  width: max-content;
+  max-width: min(360px, calc(100vw - 32px));
+}
+
+/* 带搜索的菜单（项目 / 模型）：搜索框按 100% 占满，所以面板给一个下限，
+   否则「宽度跟内容走」会把它压到只有几个字宽（用户 2026-10-21 要求与模型那套拉齐）。
+   写在 `--projects` / `--compact` 之后：同权重时靠后生效，盖掉它们的 min-width。 */
+.agent__picker-menu.agent__picker-menu--searchable {
+  min-width: min(240px, calc(100vw - 32px));
+}
+
+.agent__picker-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  /* 照 DSH 的 `.cell`：34px 高、13/20、左右 8。 */
+  height: 34px;
+  padding: 0 var(--sp-2);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: var(--text-control);
+  line-height: var(--lh-control);
+  text-align: left;
+  cursor: pointer;
+}
+
+.agent__picker-row:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+
+.agent__picker-row-label {
+  flex: none;
+}
+
+.agent__picker-row-value {
+  flex: 1;
+  overflow: hidden;
+  color: var(--text-tertiary);
+  text-align: right;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.agent__picker-chev {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  color: var(--text-tertiary);
+}
+
+/* 搜索（照 DSH：12px、透明底、5/7 内边距、右侧 24px 圆形清除钮）。 */
+.agent__picker-search {
+  position: relative;
+  flex: none;
+  margin: 2px 0 3px;
+}
+
+.agent__picker-search input {
+  width: 100%;
+  height: auto;
+  /* 右侧留出清除钮的位置（DSH 是 34，这里按 24px 钮 + 4px 边留 30）。 */
+  padding: 5px 30px 5px 7px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: var(--text-callout);
+  line-height: normal;
+  outline: none;
+}
+
+.agent__picker-search input::placeholder {
+  color: var(--text-tertiary);
+}
+
+/* 全局 `input:focus` 会给强调色边框 + 焦点环；搜索框在菜单里，照 DSH 保持透明。 */
+.agent__picker-search input:focus {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.agent__picker-search-clear {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-full);
+  background: transparent;
+  color: var(--text-tertiary);
+  font-family: inherit;
+  font-size: var(--text-callout);
+  line-height: 1;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.agent__picker-search-clear:hover,
+.agent__picker-search-clear:focus-visible {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+
+/* 列表与底部固定项之间的那条线（照 DSH 菜单里「添加工作区…」上面那条）。 */
+.agent__picker-divider {
+  flex: none;
+  height: 0;
+  margin: var(--sp-1) 0;
+  border-top: 0.5px solid var(--separator-subtle);
+}
+
+/* 搜索时的键盘高亮行（焦点留在搜索框里，↑/↓ 只挪高亮）：跟 hover 同一配方 ——
+   灰底、不改字色（它不是"选中"，选中是 `aria-checked`）。 */
+
+/* 选中态：**蓝底 + 蓝字**（勾与文字一起）—— 用户 2026-10-21：
+   "有选中态的…选中蓝底蓝字"。之前只给了蓝字、没有底色，所以选中那行看着"只是打了个勾"。 */
+
+/* 完全权限的盾牌是红的：唯一"不再拦你"的一档。 */
+.agent__mode-icon--danger {
+  color: var(--status-error);
+}
+
+/* ==========================================================================
+   输入卡（**唯一一处定义**）
+   --------------------------------------------------------------------------
+   历史包袱：这块在文件里曾有**三代**规则（430 / 1040 / 1306 行各一套），
+   靠后的那份才生效 —— 于是"改前两代"等于没改（2026-10-19 用户：
+   "发光和没对齐都是假修啊，根本没变动"）。三代已合成下面这一份，别往别处再复制。
+   ========================================================================== */
+
+.agent__composer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  width: 100%;
+  max-width: var(--agent-content-width);
+  margin: 0 auto;
+  padding: var(--sp-2) var(--sp-2) var(--sp-1);
+  /* 素边框：一条 1px 分隔线。投影只属于 Level-2 浮层，面板靠边框分界。 */
+  border: 1px solid var(--separator-default);
+  /* DSH 的输入卡是 `--dsw-radius-panel: 28px`（`--r-2xl`）。早先那条注释把档位
+     抄成了 radius-lg，2026-10-21 按 DSH 源码改回来。 */
+  border-radius: var(--r-2xl);
+  background: var(--bg-surface);
+  box-shadow: none;
+  /**
+   * **显式压在队列 dock 之上**（用户 2026-10-20："输入框又被压在下面了"）。
+   *
+   * 只靠 DOM 顺序不够：队列面板有 `backdrop-filter`（会建合成层），WebKit 里
+   * 它会盖过后面的兄弟 —— 实测卡片的上边框在队列条下方整段消失。给卡片建一个
+   * z-index:1 的层叠上下文，队列（z-index auto）就稳定在它下面，那 3px 重叠
+   * 才是"卡片盖住队列下沿"。子元素（模型菜单等）都在这个上下文里，仍然是
+   * 卡片内部最高的一层。
+   */
+  position: relative;
+  z-index: 1;
+}
+
+.agent__composer .agent__input {
+  min-height: var(--control-h-cta);
+  /* 按内容长高，**到 336px 才滚**（DSH 的 `--dsh-composer-text-max-height: 336px`）。
+     `height` 由 JS 按 `scrollHeight` 写；这里写死上限是兜底，防止 JS 没跑时无限高。 */
+  max-height: 336px;
+  overflow-y: hidden;
+  /* 左内边距要和下面工具行一致（都是 --sp-2），否则 + 那一格比文字缩进 4px，
+     放大看就是"歪的"（用户 2026-10-19 两次点到）。 */
+  padding: 4px var(--sp-2) 0 var(--sp-2);
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: var(--text-body);
+  /* 行高照 DSH 的输入卡（`.yhfFVG_card` 的 24px），不是 1.6 的 22.4 —— 多行时
+     行距会跟 DSH 对不上（用户 2026-10-21 要求输入卡整体拉齐）。 */
+  line-height: 24px;
+  resize: none;
+  outline: none;
+}
+
+.agent__composer .agent__input::placeholder {
+  color: var(--text-tertiary);
+}
+
+/* 工具行：上下等边距 + 居中（之前上 2 下 4，整排看着低一格）。 */
+.agent__composer-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 2px var(--sp-2);
+}
+
+.agent__composer-spacer {
+  flex: 1;
+}
+
+/* 这一排每一件都是 28px 见方，一条水平线对齐（用户："发送键没对齐"）。 */
+:is(.agent__send, .agent__attach) {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--control-h-md);
+  height: var(--control-h-md);
+  /* 必须显式 0：按钮的默认/继承 padding 会把 16px 的图标挤出 28px 的盒子中心
+     （2026-10-19 的一条断裂选择器列表就把 24px 横向 padding 套到了发送键上，
+     表现是"图标偏了、按钮看着不是正方"）。 */
+  padding: 0;
+  border: 0;
+  /* 与卡片同一个圆角 token：用户要求"曲率跟外面的大圆角矩形一致"。 */
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: background var(--t-fast);
+}
+
+.agent__attach {
+  /* 灰底（用户 2026-10-20："搞个灰底吧，然后 hover 也要有样式"）。
+     亮色是 #f2f2f5 的浅灰，暗色是比卡片再深一档的灰，两边都能看出这是枚按钮。 */
+  background: var(--bg-surface-secondary);
+  color: var(--text-secondary);
+  font-size: var(--text-body);
+}
+
+.agent__attach:hover,
+.agent__attach[aria-expanded='true'] {
+  background: var(--bg-pressed);
+  color: var(--text-primary);
+}
+
+.agent__send {
+  /* 照 DSH 的 `.yhfFVG_primary` 的**圆形**（border-radius 999px），尺寸并进控件梯子的
+     CTA 档 36（2026-10-22 用户："并到 36 吧"；DSH 自己是 34，差 2px 换掉两个裸值）。
+     它和「+」不同尺寸（DSH 也是主按钮更大）：基础 28 只留给「+」。 */
+  width: var(--control-h-cta);
+  height: var(--control-h-cta);
+  border-radius: var(--r-full);
+  background: var(--accent-primary);
+  color: var(--text-on-accent);
+  /* **不要过渡**：发送 ↔ 停止是图标瞬间替换，底色若还走 120ms 渐变，
+     那 120ms 里就是"新图标 + 旧颜色"（用户 2026-10-20："颜色变化和 icon 变化不是 sync"）。
+     状态切换必须同帧：底色也直接切。 */
+  transition: none;
+  /* 图标用 grid 居中；`line-height: 0` 清掉行盒带来的基线偏移。 */
+  line-height: 0;
+}
+
+.agent__send > svg {
+  display: block;
+}
+
+.agent__send:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+/* 生成中的那一枚是**停止**：红底 + 白图标（用户 2026-10-20："停止的那个按钮改成红底"）。 */
+.agent__send--stop {
+  background: var(--status-error);
+}
+
+.agent__send--stop:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--status-error) 88%, var(--mask-opaque));
+}
+
+.agent__send:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ChoiceMenu 的选项：一行"名字 + 一句说明"，比 ModelPicker 那种纯值列表多一行灰字。
+   几何照 DSH 的通用菜单项（`._item_4ub78`）：最小高 34、内边距 6/8。 */
+
+/* 名字吃掉剩余宽度，于是**勾贴右缘**（照 DSH：菜单项的 label 是 `flex:1`）。
+   否则 `min-width` 撑出来的那点余量全堆在勾的右边，读起来就是"宽而空"
+   （用户 2026-10-21 看自主档位菜单："这个好像有点宽了"）。
+   带图标的那几行名字包在 `.agent__picker-option-main` 里，所以那一层也要 flex 1，
+   否则它只按内容宽、勾还是紧贴文字。 */
+
+/* ==========================================================================
+   `+` 的菜单（文件 / 目标 / 计划 / 反馈）
+   --------------------------------------------------------------------------
+   跟模型选择器共用 .agent__picker-menu 那套外观；这一块只补"名称 + 说明"两列的行，
+   以及**未接入项置灰**的样式。置灰必须看得出是"不能点"，不能只是颜色淡一点。
+   ========================================================================== */
+
+.agent__attach-menu {
+  flex: none;
+}
+
+.agent__attach-menu__panel {
+  min-width: 268px;
+}
+
+/* `@` 提到的是"名字 + 类型"两列：同名数据集只能靠类型分开，所以类型一定要在。 */
+.agent__picker-menu--mentions {
+  min-width: min(280px, calc(100vw - 32px));
+  max-width: min(420px, calc(100vw - 32px));
+}
+
+.agent__mention-row.is-active {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+
+.agent__mention-row__icon {
+  flex: none;
+  color: var(--text-tertiary);
+}
+
+.agent__mention-row__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.agent__mention-row__kind {
+  flex: none;
+  color: var(--text-tertiary);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+
+.agent__attach-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  /* 跟三个弹窗同一档：最小高 34、内边距 6/8、13/20（DSH 的通用菜单项）。 */
+  min-height: 34px;
+  height: auto;
+  padding: 6px var(--sp-2);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: var(--text-control);
+  line-height: var(--lh-control);
+  text-align: left;
+  cursor: pointer;
+}
+
+.agent__attach-row:hover:not(:disabled) {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+
+.agent__attach-row__icon {
+  flex: none;
+  color: var(--text-tertiary);
+}
+
+.agent__attach-row__label {
+  flex: none;
+}
+
+.agent__attach-row__hint {
+  flex: 1;
+  overflow: hidden;
+  color: var(--text-tertiary);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  text-align: right;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 未接入：整行降透明度 + 光标是"不可用"，并且不给 hover 反馈。 */
+.agent__attach-row:disabled {
+  color: var(--text-tertiary);
+  cursor: default;
+  opacity: 0.55;
+}
+
+.agent__attach-row:disabled .agent__attach-row__icon {
+  opacity: 0.7;
+}
+
+
+/* ==========================================================================
+   图片大图预览（输入框附件 / 已发送消息图，用户 2026-10-19）
+   --------------------------------------------------------------------------
+   点图打开，点背景 / ✕ / Esc 关闭。层级压在普通浮层之上（输入卡本身有 z-index 20）。
+   ========================================================================== */
+
+.image-preview {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-6);
+  background: var(--overlay-scrim-strong);
+  cursor: zoom-out;
+}
+
+.image-preview__img {
+  max-width: 92vw;
+  max-height: 88vh;
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-image);
+  cursor: default;
+}
+
+.image-preview__close {
+  position: absolute;
+  top: var(--sp-4);
+  right: var(--sp-4);
+  display: grid;
+  place-items: center;
+  width: var(--control-h-lg);
+  height: var(--control-h-lg);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-full);
+  background: var(--overlay-control-bg);
+  color: var(--text-on-accent);
+  font-family: inherit;
+  font-size: var(--text-body);
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+}
+
+.image-preview__close:hover {
+  background: var(--error-soft-active);
+  color: var(--status-error);
+}
+
+/* ==========================================================================
+   对话正文的宽度把手（照 DSH，用户 2026-10-20）
+   --------------------------------------------------------------------------
+   正文两侧、离正文边 24px 各一条 10px 的拖动带；hover / 拖动时在指针的 Y 处
+   亮一条 2px 的竖线（上下各 8px 实线、再向外 28px 渐隐）。拖动是对称改宽：
+   拖右侧向右 dx，正文两边一起外扩 2dx（逻辑在 ConversationWidthHandle）。
+   ========================================================================== */
+
+.agent-width-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 5;
+  width: max(0px, min(10px, calc((100% - var(--agent-content-width)) / 2 - 48px)));
+  cursor: col-resize;
+  /* 触屏上别让浏览器把手势当成滚动。 */
+  touch-action: none;
+}
+
+.agent-width-handle[data-side='left'] {
+  right: calc(50% + var(--agent-content-width) / 2 + 24px);
+}
+
+.agent-width-handle[data-side='right'] {
+  left: calc(50% + var(--agent-content-width) / 2 + 24px);
+}
+
+/* 与 `.splitbar` 同一个视觉语言（2026-11-03）：**1px、无圆头、强调色**。
+   区别只在"什么时候看得见"—— 这条是**把手**不是**边界**：常驻一条缝会从对话中间
+   划一道线，所以只在 hover / 拖动时光标附近显形（36px 渐隐）。
+   厚度/颜色此前是 2px + --separator-strong，跟页内那条 1px 强调色缝对不上。 */
+.agent-width-handle::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: linear-gradient(
+    to bottom,
+    transparent calc(var(--agent-handle-y, 50%) - 36px),
+    var(--accent-primary) calc(var(--agent-handle-y, 50%) - 8px),
+    var(--accent-primary) calc(var(--agent-handle-y, 50%) + 8px),
+    transparent calc(var(--agent-handle-y, 50%) + 36px)
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-fast);
+}
+
+.agent-width-handle[data-side='left']::after {
+  right: 4px;
+}
+
+.agent-width-handle[data-side='right']::after {
+  left: 4px;
+}
+
+.agent-width-handle:hover::after,
+.agent-width-handle[data-dragging]::after {
+  opacity: 1;
+}
+
+.agent-width-handle[data-dragging] {
+  z-index: 8;
+}
+
+/* ==========================================================================
+   输入卡的滚动座（照 DSH 的 composerSeat，用户 2026-10-20）
+   --------------------------------------------------------------------------
+   输入卡放在**滚动容器内部**并 sticky 到底：滚动条因此从对话顶部一直贯到
+   应用底部（原来输入卡在滚动区外，滚动条止于输入卡上方）。
+   座子向两侧吃掉 `.agent__body` 的 24px 内边距，让渐变铺到滚动条边上。
+   ========================================================================== */
+
+.agent__composer-seat {
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  flex: none;
+  margin-inline: calc(-1 * var(--sp-6));
+  /* 底部只剩 4px（照 DSH 的输入条 root：`padding: 0 16px 4px`）——
+     之前是 16px，加上统计条那 26px，整块离窗口底比 DSH 高了 14px
+     （用户 2026-10-20："这个不够贴底"）。 */
+  padding: var(--sp-3) var(--sp-6) var(--sp-1);
+  background: linear-gradient(180deg, transparent 0, var(--bg-content) 32px);
+}
+
+/* 换会话的 settling：座子保留在 DOM 里（refs / 座高不变），
+   但整块不可见、不可点 —— DSH 也是 `visibility:hidden`。 */
+.agent__composer-seat[data-loading='true'] {
+  /* 读历史这一程**照样把输入卡画出来**（用户 2026-11-19："这个对话框可以提前加载吧"）：
+     骨架只占正文那一块，输入卡一直在原位 —— 往后一步冒出来会把这整块顶一下。
+     只是这一程会话还没接上，不给点，所以只关指针。 */
+  pointer-events: none;
+}
+
+/* 读历史的骨架（`ConversationSkeleton`）与它的样式在共享层 `styles/states.css`：
+   打开会话时外壳的路由骨架也画它，那时这份文件还没下载（2026-11-04）。 */
+
+/* hero 里输入卡是"标题 + 卡片"那一组的成员，不吸底。
+   底部 padding 必须归零：否则组按盒子居中、文字/卡片会被顶高（用户 2026-10-20：
+   "好像没有完全居中"）。 */
+.agent[data-phase='hero'] .agent__composer-seat {
+  position: static;
+  margin-inline: 0;
+  padding: 0;
+  background: none;
+}
+
+.agent[data-phase='hero'] .agent__hero {
+  padding-bottom: 0;
+}
+
+/* hero 的视觉中心是整个应用窗口（含 44px 顶栏），不是"顶栏以下"那块：
+   底部补一段顶栏高度，顶栏就不会只算进上边距（用户 2026-10-20 量到
+   应用顶 -> 标题 345px、输入框底 -> 应用底 300px，差的正是顶栏）。 */
+.agent[data-phase='hero'] .agent__body {
+  padding-bottom: var(--global-topbar-height);
+}
+
+/* 确认卡 / 待注入 也进了这座子：收成与输入卡同宽的卡片，不再是通栏。 */
+.agent__composer-seat .agent-approve {
+  max-width: var(--agent-content-width);
+  margin: 0 auto var(--sp-2);
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-lg);
+}
+
+.agent__composer-seat .agent__hint {
+  margin: var(--sp-2) auto 0;
+}
+
+/* ==========================================================================
+   轮次轨道（照 DSH 的 TurnNavigator，用户 2026-10-20）
+   --------------------------------------------------------------------------
+   正文右侧一条竖轨，每轮一枚 10px 节距的刻度：hover 出「提示词 + 回复」预览，
+   点一下跳到那一轮。视觉、节距、渐隐、跟随逻辑都照 DSH；
+   **只有当前刻度按用户要求改成蓝色长条**（DSH 是黑色）—— 别改回 `--text-primary`。
+   它挂在滚动容器外面（`.agent` 里），所以正文滚它不滚。
+   竖直带 = 顶栏下沿到输入卡上沿：座子高度由 React 量了写进
+   `--agent-composer-height`（0 时用 180px 兜底）。
+   ========================================================================== */
+
+.ai-turn-rail {
+  --turn-preview-height: 100px;
+  position: absolute;
+  right: 12px;
+  top: calc((100% - var(--agent-composer-height, 180px)) / 2);
+  transform: translateY(-50%);
+  z-index: 7;
+  width: 28px;
+  max-height: min(max(0px, calc(100% - var(--agent-composer-height, 180px) - 64px)), 420px);
+  contain: layout;
+  cursor: pointer;
+}
+
+.ai-turn-rail__scroller {
+  position: relative;
+  max-height: inherit;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.ai-turn-rail__scroller::-webkit-scrollbar {
+  display: none;
+}
+
+/* 还能往上 / 往下滚时，那一端渐隐 —— 不留一条硬边（DSH 的 24px 渐隐带）。 */
+.ai-turn-rail__scroller--fade-top {
+  mask-image: linear-gradient(to bottom, transparent 0, var(--mask-opaque) 24px 100%);
+}
+
+.ai-turn-rail__scroller--fade-bottom {
+  mask-image: linear-gradient(to bottom, var(--mask-opaque) 0 calc(100% - 24px), transparent 100%);
+}
+
+.ai-turn-rail__scroller--fade-top.ai-turn-rail__scroller--fade-bottom {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    var(--mask-opaque) 24px calc(100% - 24px),
+    transparent 100%
+  );
+}
+
+.ai-turn-rail__marks {
+  position: relative;
+}
+
+/* 刻度 = 10px 高的一格可点区，横条画在 `::before` 上。
+   长短靠 scaleX（.6 / .9 / 1），不改宽度 —— 这样变换是**矢量**的，不抖布局。 */
+.ai-turn-rail__mark {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 10px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  cursor: pointer;
+}
+
+.ai-turn-rail__mark::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 20px;
+  height: 2px;
+  border-radius: var(--r-full);
+  background: var(--turn-mark);
+  transform: translateY(-50%) scaleX(0.6);
+  transform-origin: 100%;
+  transition:
+    transform var(--dur-140) ease,
+    background-color var(--dur-140) ease;
+}
+
+/* 还没挂进正文的老轮次：**短一截、淡一点**（照 DSH 的 markUnloaded：
+   `transform: scaleX(.4)` + `opacity: .6`）。点它才会把那几轮补进来再跳 ——
+   刻度长短就是"这一轮现在在不在正文里"的读数。 */
+.ai-turn-rail__mark--unloaded::before {
+  opacity: 0.6;
+  transform: translateY(-50%) scaleX(0.4);
+}
+
+/* hover / 聚焦出的那一枚：长一点、深一点（DSH 的 markPreview）。 */
+.ai-turn-rail__mark--preview::before {
+  background: var(--turn-mark-hover);
+  transform: translateY(-50%) scaleX(0.9);
+}
+
+/* 未加载的刻度被 hover 时也要回到正常长度（否则光标压上去没有任何反馈）。 */
+.ai-turn-rail__mark--unloaded.ai-turn-rail__mark--preview::before {
+  opacity: 1;
+}
+
+/* 当前这一轮：最长的一条 —— **蓝色**（用户 2026-10-20 点名改的那一处）。 */
+.ai-turn-rail__mark--active::before {
+  background: var(--accent-primary);
+  transform: translateY(-50%) scaleX(1);
+}
+
+.ai-turn-rail__mark:focus-visible {
+  outline: none;
+}
+
+.ai-turn-rail__mark:focus-visible::before {
+  background: var(--accent-primary);
+  transform: translateY(-50%) scaleX(1);
+}
+
+/* 键盘焦点的那一格再套一圈环：刻度只有 2px，光靠变色不够确定。 */
+.ai-turn-rail__mark:focus-visible::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 20px;
+  border-radius: var(--r-sm);
+  outline: 1px solid var(--focus-ring);
+  outline-offset: -1px;
+}
+
+/* 这一轮还在生成：呼吸。 */
+.ai-turn-rail__mark--busy::before {
+  animation: ai-turn-rail-busy 1s ease-in-out infinite;
+}
+
+@keyframes ai-turn-rail-busy {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* 预览卡：贴在轨道左侧 10px，纵向跟着**那枚刻度**走。
+   `top` 由组件算好内联给（刻度中心 − 半卡，再夹进**轨道框**；DSH 同口径 ——
+   所以贴到底部那几枚时卡片停住、永远不会越过最低那根条子）。
+   圆角/描边/投影/字号一律照 DSH 的预览卡（radius-lg 16、0.5px 描边 + 两层极浅影、
+   提示词 500 13/20）。 */
+.ai-turn-rail__preview {
+  position: absolute;
+  top: 0;
+  right: calc(100% + 10px);
+  box-sizing: border-box;
+  width: min(300px, calc(100cqw - 120px));
+  max-height: var(--turn-preview-height);
+  padding: 10px 12px;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  border: 0;
+  background: var(--turn-preview-bg);
+  color: var(--text-primary);
+  box-shadow:
+    0 0 0 0.5px var(--separator-subtle),
+    var(--shadow-turn-preview);
+  pointer-events: none;
+  transition: top var(--dur-140) cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: ai-turn-rail-preview-in 120ms ease-out;
+}
+
+.ai-turn-rail__prompt {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+  font-size: var(--text-control);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--lh-control);
+}
+
+.ai-turn-rail__response {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  margin-top: 4px;
+  color: var(--turn-mark-hover);
+  font-size: var(--text-callout);
+  line-height: var(--lh-callout);
+}
+
+@keyframes ai-turn-rail-preview-in {
+  from {
+    opacity: 0;
+    transform: translateX(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-turn-rail__mark::before,
+  .ai-turn-rail__preview {
+    transition: none;
+  }
+
+  .ai-turn-rail__mark--busy::before,
+  .ai-turn-rail__preview {
+    animation: none;
+  }
+}
+
+/* ==========================================================================
+   轮次导航（窄栏，用户 2026-11-11）
+   --------------------------------------------------------------------------
+   正文窄到右侧轨道收起时，顶栏 action 区那枚按钮点开的就是这里：每轮一行、标题是
+   那一轮的提问；悬停某一行在**右侧**浮一张预览卡（提问一行 + 回复三行）。
+   面板直接沿用对话菜单那一套（`.agent__picker-menu` + `.sel__list--menu`）——
+   这里只补宽度与那张卡，别另立一套菜单外观。
+   ========================================================================== */
+
+/* 尺寸与内边距**照左侧栏的下拉菜单**（`.ws-proj-menu`）：面板 4、圆角 `--r-md`、`--shadow-md`；
+   宽度跟着提问走、最多 232（长提问由 `.sel__label` 省略号截断，完整那句在悬浮卡里）。
+   **高度上限 = 整 9 行**（用户 2026-11-11："最多显示 9 个会话"）：行高 = 8 + 20 + 8 = 36，
+   9 × 36 + 面板上下各 4 = 332。多出来的在列表里滚（`.agent__picker-menu` 是 overflow hidden，
+   所以必须让包着列表的那一层自己受限，否则它撑高、被面板裁掉、永远滚不动）。 */
+.ai-turn-menu {
+  min-width: min(200px, calc(100vw - 32px));
+  width: max-content;
+  max-width: min(232px, calc(100vw - 32px));
+  max-height: min(calc(2 * var(--sp-1) + 9 * (2 * var(--sp-2) + var(--lh-control))), calc(100vh - 96px));
+  padding: var(--sp-1);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-md);
+}
+
+/* 包着列表的那一层：面板是 flex 列 + overflow hidden，这一层不跟着收就会把列表撑高
+   （`min-height: auto` 的弹性子项不肯缩），列表于是永远滚不动（用户 2026-11-11："并不能滚动"）。 */
+.ai-turn-menu__body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* 行：与 `.ws-proj-menu__item` **逐项一致**（量出来的那组：14px / 8·12 / 行高 20 → 36 高、
+   行间不留缝）。共享那档是 13px + 28 固定高 + 2px 缝，所以这里要逐条盖掉。 */
+.ai-turn-menu .sel__list {
+  gap: 0;
+  padding: 0;
+}
+
+.ai-turn-menu .sel__opt {
+  height: auto;
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--text-body);
+  line-height: var(--lh-control);
+}
+
+/* 现在读到的那一轮 = 左侧栏下拉的"生效项"：**只有行尾那枚勾是蓝的**，
+   字保持主文字色、不铺底（用户 2026-11-11："选中样式…都不一样"—— 之前铺了蓝底，那是 hover 的样子）。
+   `aria-current` 由 `MenuRows` 的 `currentIndex` 落到那一行上。 */
+.ai-turn-menu .sel__opt.sel__opt--selected {
+  background: transparent;
+  color: var(--text-primary);
+}
+
+/* 还没挂进正文的老轮次：**灰一档**（与右侧轨道那截短刻度同一个读数，用户 2026-11-11：
+   "未加载的字体变成灰色吧，现在没有区分"）。点它照样会先补页再跳。 */
+.ai-turn-menu .sel__opt.ai-turn-menu__item--unloaded:not(.sel__opt--selected) {
+  color: var(--text-tertiary);
+}
+
+/* hover 才是浅蓝底 + 蓝字（与 `.ws-proj-menu__item:hover` 同一条配方）。 */
+.ai-turn-menu .sel__opt:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+}
+
+/* 预览卡：外观与右侧轨道那张卡同一套（`--turn-preview-bg` / 同一份描边与投影 /
+   提示词一行、回复三行），只是位置由 React 算好内联给（挂在悬停那一行的右侧）。 */
+.ai-turn-menu__preview {
+  position: fixed;
+  z-index: var(--z-tooltip);
+  box-sizing: border-box;
+  width: 280px;
+  max-height: 100px;
+  padding: 10px 12px;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: var(--turn-preview-bg);
+  color: var(--text-primary);
+  box-shadow:
+    0 0 0 0.5px var(--separator-subtle),
+    var(--shadow-turn-preview);
+  pointer-events: none;
+}
+
+.ai-turn-menu__prompt {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+  font-size: var(--text-control);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--lh-control);
+}
+
+.ai-turn-menu__response {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  margin-top: 4px;
+  color: var(--turn-mark-hover);
+  font-size: var(--text-callout);
+  line-height: var(--lh-callout);
+}
+
+/* ==========================================================================
+   会话统计条（照 DSH 的 StatsPills + ContextMeter，用户 2026-10-20）
+   --------------------------------------------------------------------------
+   输入卡下面那一行：`1 轮 67 步 · 243 tok/s` / `6.9M tok · 缓存命中 98%` / 环 16%。
+   尺寸、间距、字号与面板内容都照 DSH；**唯一改的是圆环已用部分的颜色**：
+   DSH 是深灰，Eidon 按用户要求用强调色蓝（`--accent-primary`）。
+   左两枚一组靠左、上下文环靠右（用户给的图就是这个分布）。
+   ========================================================================== */
+
+.ai-stats {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  max-width: var(--agent-content-width);
+  margin: 0 auto;
+  padding-top: 4px;
+  /* 空态也占这一行（22 + 4 padding = 26px）：新会话开始生成后读数才陆续出现，
+     若此时才把这一行撑出来，输入卡会被顶得往上一跳（用户 2026-10-20："整个前端会抖动"）。
+     数字用等宽字形，tok/s 与 token 数变化时也不会左右抖。 */
+  min-height: 22px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+  font-size: var(--text-callout);
+  line-height: 20px;
+}
+
+.ai-stats__group {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ai-stats__context {
+  display: inline-flex;
+}
+
+.ai-stats__pill {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+}
+
+/* 一枚读数：图标 + 文本，13/12px 的小字；hover / 展开只垫一层浅底。 */
+.ai-stats__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 1px 8px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--text-tertiary);
+  font: inherit;
+  font-size: var(--text-callout);
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+}
+
+.ai-stats__trigger svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.ai-stats__trigger:hover {
+  background: var(--bg-neutral-fill);
+}
+
+/* 展开/选中态：只有它带蓝字（hover 只染底） */
+.ai-stats__trigger[aria-expanded='true'] {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+
+.ai-stats__trigger:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 0;
+}
+
+.ai-stats__sep {
+  /* 两侧只留 flex gap 的 6px（原来再叠 6px margin，一个中点两侧各 12px，太散）。 */
+  margin: 0;
+  color: var(--separator-default);
+}
+
+/* 上下文那枚在 DSH 里是正文档（13px），比前两枚大 1px。 */
+.ai-stats__context .ai-stats__trigger {
+  font-size: var(--text-control);
+}
+
+/* 上下文环：14px、2px 描边；**已用部分 = 蓝色**（用户点名的那一处）。 */
+.ai-stats__ring-track {
+  fill: none;
+  stroke: var(--separator-default);
+  stroke-width: 2px;
+}
+
+.ai-stats__ring-fill {
+  fill: none;
+  stroke: var(--accent-primary);
+  stroke-width: 2px;
+  stroke-linecap: round;
+}
+
+/* 小卡片：贴在读数上方 8px，Level-2 浮层（阴影只出现在这里）。 */
+/* 卡片的**层级**挂在定位层上（`Popover` → `AnchoredLayer` 的 positioner），不在面板上。
+   `--z-float`(20) = 高于对话正文（`--z-content` 0）、低于菜单（999）与模态（1000）
+   —— 用户 2026-11-06："应该是要在对话文本上面，但是在各种弹窗、菜单下面的"。 */
+.ai-stats__panel-layer {
+  z-index: var(--z-float);
+}
+
+.ai-stats__panel {
+  box-sizing: border-box;
+  width: max-content;
+  min-width: min(300px, calc(100vw - 24px));
+  max-width: min(440px, calc(100vw - 24px));
+  padding: 16px;
+  border-radius: var(--r-lg);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  box-shadow: var(--shadow-md);
+  font-size: var(--text-callout);
+  line-height: var(--lh-callout);
+  animation: ai-stats-panel-in 140ms ease-out;
+}
+
+.ai-stats__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 8px;
+  color: var(--text-primary);
+  font-weight: var(--font-weight-medium);
+}
+
+.ai-stats__title-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ai-stats__title-label svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.ai-stats__title-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.ai-stats__rule {
+  margin-bottom: 10px;
+  border-top: 0.5px solid var(--separator-subtle);
+}
+
+.ai-stats__details {
+  display: grid;
+  grid-template-columns: minmax(76px, auto) minmax(0, 1fr);
+  gap: 6px 16px;
+  margin: 0;
+}
+
+.ai-stats__details dt {
+  min-width: 0;
+  margin: 0;
+  color: var(--text-tertiary);
+}
+
+.ai-stats__details dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* 上下文卡片照 DSH 窄一档（264px）：只有一行读数 + 一条占用条。 */
+.ai-stats__panel--context {
+  width: min(264px, calc(100vw - 24px));
+  min-width: 0;
+  padding: 12px;
+  line-height: 20px;
+}
+
+.ai-stats__ctx-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ai-stats__ctx-headline {
+  color: var(--text-tertiary);
+}
+
+.ai-stats__ctx-percent {
+  color: var(--text-primary);
+  font-weight: var(--font-weight-medium);
+}
+
+.ai-stats__ctx-figures {
+  margin-left: auto;
+  color: var(--text-primary);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.ai-stats__ctx-bar {
+  display: flex;
+  gap: 1px;
+  height: 4px;
+  margin: 10px 0 12px;
+  border-radius: var(--r-full);
+  background: var(--bg-neutral-fill);
+  overflow: hidden;
+}
+
+.ai-stats__ctx-segment {
+  flex: none;
+  min-width: 2px;
+  height: 100%;
+  border-radius: var(--r-full);
+  background: var(--text-tertiary);
+}
+
+/* 三块分项的颜色（照 DSH：系统中性 / 工具紫 / 对话蓝）。 */
+.ai-stats__ctx-segment--system {
+  background: var(--text-tertiary);
+}
+
+.ai-stats__ctx-segment--tools {
+  background: var(--status-purple);
+}
+
+.ai-stats__ctx-segment--messages {
+  background: var(--accent-primary);
+}
+
+/* 分项图例：8px 色块 + 名称，右侧是 ~token。 */
+.ai-stats__ctx-rows {
+  margin: 6px 0 0;
+  padding: 0;
+}
+
+.ai-stats__ctx-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 0;
+}
+
+.ai-stats__ctx-row dt {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  color: var(--text-secondary);
+}
+
+.ai-stats__ctx-row dd {
+  margin: 0;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.ai-stats__swatch {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: var(--r-xs);
+}
+
+.ai-stats__swatch--system {
+  background: var(--text-tertiary);
+}
+
+.ai-stats__swatch--tools {
+  background: var(--status-purple);
+}
+
+.ai-stats__swatch--messages {
+  background: var(--accent-primary);
+}
+
+@keyframes ai-stats-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-stats__trigger {
+    transition: none;
+  }
+
+  .ai-stats__panel {
+    animation: none;
+  }
+}
+
+/* ==========================================================================
+   轮末动作行（照 DSH 的 MessageIconActions，用户 2026-10-20）
+   --------------------------------------------------------------------------
+   复制 · 重新生成 · 分支（暂未支持，置灰）· 用量药丸 · 时间。
+   只挂在**一轮的收尾消息**上（`turnUsage` 在那条），常驻显示。
+   ========================================================================== */
+
+.ai-msg__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--control-h-md);
+  /* DSH：动作行与前方正文/扩展内容相隔 20px（这里 6 gap + 14 margin）。
+     左缘再回 6px，让 28px 按钮的**图标**与正文左缘对齐。 */
+  margin-top: 14px;
+  margin-left: -6px;
+}
+
+/* 历史轮的动作行**不进 DOM**；最新一轮常驻（`data-actions-reveal='always'`）。
+   这里只剩一个空盒子，`height` 常驻 —— 显形 / 收起都不跳高度。
+
+   **显隐别再加回样式表**（用户 2026-11-06，这一排改了四轮）：`opacity: 0`、
+   `visibility: hidden`、`:hover` / `:focus-within` / `@media (hover: …)` 都试过 —— 它们
+   只是"让这一层不绘制"，而应用内 WebView（WKWebView）对这次绘制失效的记账不可靠，屏幕上
+   留下的是**旧栅格**：取消 hover 之后那排按钮还挂着，再压到某枚按钮上，只有那一小块被重绘
+   才"消失"（用户原话："跟缓存留在画面上了一样"）。现在的口径是 `MessageRow` 的
+   `useRowReveal`：不显示就不渲染（DOM 里没有的东西不需要重绘），用量弹窗开着时把这一排留住。
+   守卫：`src/styles/agentActionsReveal.test.ts` + `AgentWindow.transcript.test.tsx`。 */
+
+/* 28px 的方形图标钮（DSH 的 `.action`）：图标 15px、圆角 8px、hover 只垫浅底。 */
+.ai-msg__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-h-md);
+  height: var(--control-h-md);
+  padding: 6px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+}
+
+.ai-msg__icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* 轮末那一排的动作图标略大一档（DSH 的 `[data-clock=end]` = 17px）。 */
+.ai-msg__actions .ai-msg__icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.ai-msg__icon:hover:not([data-unavailable]) {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+
+/* 暂未支持的分支：看得见、点不动（不给实现留假的入口）。 */
+.ai-msg__icon[data-unavailable] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.ai-msg__icon[data-unavailable]:hover {
+  background: none;
+  color: var(--text-tertiary);
+}
+
+.ai-msg__actions .ai-msg__time {
+  font-size: var(--text-callout);
+  color: var(--text-tertiary);
+}
+
+/* 用量药丸：数据库图标 + `用量 9.8M tok`，点开明细。 */
+.ai-msg__usage-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--control-h-md);
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text-tertiary);
+  font-size: var(--text-callout);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--t-fast);
+}
+
+.ai-msg__usage-pill svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+
+.ai-msg__usage-pill:hover {
+  background: var(--bg-neutral-fill);
+}
+
+/* 窄对话（三栏里那条 320 的竖栏）：动作行放不下「用量 1.8K tok」那段字，
+   只留那枚数据库图标（用户 2026-11-06）—— 触发器还是同一枚按钮，无障碍名照旧是整句读数。 */
+@container (max-width: 480px) {
+  .ai-msg__usage-label {
+    display: none;
+  }
+
+  .ai-msg__usage-pill {
+    justify-content: center;
+    width: var(--control-h-md);
+    padding: 0;
+  }
+}
+
+/* 展开/选中态：只有它带蓝字（hover 只染底） */
+.ai-msg__usage-pill[aria-expanded='true'] {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+
+/* 窄屏收成图标（DSH 的 480px 断点）。 */
+@media (max-width: 480px) {
+  .ai-msg__usage-pill {
+    width: 28px;
+    justify-content: center;
+    padding: 6px;
+  }
+
+  .ai-msg__usage-label {
+    display: none;
+  }
+}
+
+/* 用量明细卡片（Level 2）：覆盖 Popover 的默认内边距/描边/圆角，照 DSH 的 stat dialog。
+   单类名就够：本文件在 `products` 层，压过 `primitives` 层的 `.pop`（那个类名是哈希的，拼不出来）。 */
+.ai-usage-pop {
+  padding: 16px;
+  border: 0;
+  border-radius: var(--r-lg);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: var(--text-callout);
+  line-height: var(--lh-callout);
+  overflow-y: auto;
+}
+
+.ai-usage__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 8px;
+  color: var(--text-primary);
+  font-weight: var(--font-weight-medium);
+}
+
+.ai-usage__title-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ai-usage__title-label svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.ai-usage__title-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.ai-usage__rule {
+  margin-bottom: 10px;
+  border-top: 0.5px solid var(--separator-subtle);
+}
+
+.ai-usage__details {
+  display: grid;
+  grid-template-columns: minmax(76px, auto) minmax(0, 1fr);
+  gap: 6px 16px;
+  margin: 0;
+}
+
+.ai-usage__details dt,
+.ai-usage__details dd {
+  min-width: 0;
+  margin: 0;
+}
+
+.ai-usage__details dt {
+  color: var(--text-tertiary);
+}
+
+.ai-usage__details dd {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.ai-usage__route {
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================================================
+   排队 dock：逐条复刻 DSH 的 QueueDock（2026-10-20）
+   --------------------------------------------------------------------------
+   DSH 的取值：dock-inset 8px ×2 + 卡片（内容宽 +32px） ⇒ 面板**每边比卡片窄 16px**；
+   面板 padding 2px 0、上圆角 16、**没有下边框**、负外边距压进卡片 3px
+   （DSH 是 stack-gap 6px + 3px，它那边有 gap、我们这边没有）。
+   头/行都是 36px 高，动作钮 28px 圆形，缩略图 24px。
+   ========================================================================== */
+
+.agent__queue {
+  box-sizing: border-box;
+  width: calc(100% - 32px);
+  max-width: calc(var(--agent-content-width) - 32px);
+  /* 压进卡片 3px：卡片（后面的兄弟、且在上一层）盖住队列的下沿，
+     这样队列是"塞在输入卡下面"，不是浮在它上面（用户 2026-10-20：
+     "依然是浮在对话框上面的"）。这里**不许** position/z-index。 */
+  margin: 0 auto -3px;
+  flex: none;
+}
+
+.agent__queue-panel {
+  /* 上下不再留 2px：那点内边距会让计数头的 hover 灰底缩一圈（"没铺满"）。
+     呼吸改到列表上（见 `.agent__queue-list`），头就能铺到面板边缘，
+     上圆角交给面板的 `overflow: hidden` 去裁。 */
+  padding: 0;
+  overflow: hidden;
+  border: 0.5px solid var(--separator-subtle);
+  border-bottom: 0;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  /* 菜单表面（照 DSH 的 `.panel:before`：`--dsw-specific-menu` + 40px 模糊）。
+     之前是一块不透明的浅灰 `--bg-surface-secondary`，在深色主题下比卡片还深，
+     看着像个凹坑；DSH 这块是**半透明的菜单层**，比底色亮一点。 */
+  background: var(--bg-menu);
+  backdrop-filter: var(--menu-blur);
+}
+
+/* 多条时的计数头：36px，行首队列图标 + 「N 条排队消息」+ 折叠箭头。
+   头本身是按钮，带 DSH 的 8px 圆角（hover 底色才看得出圆角）。 */
+.agent__queue-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 36px;
+  padding: 4px 12px;
+  border: 0;
+  /* 圆角交给面板（`overflow: hidden` + 16px 上圆角）去裁：
+     自己带 8px 圆角会让 hover 灰底在两侧缩进、看着"没铺满"。 */
+  border-radius: 0;
+  background: none;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.agent__queue-header:hover:not(:disabled) {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+
+/* 编辑中头不能点（DSH 同）：别让一次收起把正在改的那行藏起来。 */
+.agent__queue-header:disabled {
+  cursor: default;
+}
+
+.agent__queue-count {
+  flex: auto;
+  min-width: 0;
+  font-size: var(--text-control);
+  font-weight: var(--font-weight-medium);
+  line-height: 24px;
+}
+
+.agent__queue-list {
+  /* **不滚动**：展开就长高（用户 2026-10-20："dsh 排队的展开并不是滑动，
+     而是一直增加高度"）。之前照 DSH 源码写了 `max-height: 180px; overflow-y: auto`，
+     但实机里两条消息就出现了内层滚动条、最后一行还被卡片切掉 —— 那正是不该有的
+     嵌套同向滚动。2px 的上下呼吸从面板挪到这里，计数头才能铺满。 */
+  margin: 0;
+  padding: 2px 0;
+  list-style: none;
+}
+
+.agent__queue-row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 4px 5px 4px 12px;
+  border-radius: var(--r-md);
+}
+
+.agent__queue-row + .agent__queue-row {
+  box-shadow: inset 0 1px 0 var(--separator-subtle);
+}
+
+/* 行首队列图标（单条时）与头上的那枚：都是 14px 的 grid 槽（DSH 的 `.lead`）。 */
+.agent__queue-lead {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--text-tertiary);
+}
+
+.agent__queue-chevron {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--text-tertiary);
+}
+
+/* 图片附件缩略图（DSH 的附件条：24px 小方块、4px 间距，最多占 55% 行宽）。 */
+.agent__queue-thumbs {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  min-width: 0;
+  max-width: 55%;
+  overflow: hidden;
+}
+
+.agent__queue-thumb {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 0.5px solid var(--separator-subtle);
+  border-radius: var(--r-sm);
+  background: var(--bg-surface);
+  object-fit: cover;
+}
+
+.agent__queue-preview {
+  flex: auto;
+  min-width: 0;
+  overflow: hidden;
+  /* DSH 的 `label-primary-dimmed` **不是**"浅一档的灰"：浅色 #151517、深色
+     #ebeef2 —— 几乎是正文色（只比 primary 浅一点点）。之前用
+     `--text-secondary`（0.58 alpha）明显偏浅（用户 2026-10-20："排队条文本的
+     字体和颜色跟 dsh 对不上"）。字体是 DSH 的 `--dsw-font-xs-13`：13/20、400。 */
+  color: var(--text-primary);
+  font-size: var(--text-control);
+  line-height: var(--lh-control);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 行内编辑（照 DSH 的 InlineEditor 的位置与字号）：同一行、同一字号，
+   去掉浏览器默认输入框外观，只留光标。Enter 保存 / Esc 取消。 */
+.agent__queue-edit {
+  flex: auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  outline: none;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: var(--text-control);
+  line-height: var(--lh-control);
+}
+
+.agent__queue-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+}
+
+/* 圆形小动作钮（DSH 的 `.action`：28px / 999px）。 */
+.agent__queue-action {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--control-h-md);
+  height: var(--control-h-md);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-full);
+  background: none;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+}
+
+.agent__queue-action:hover:not(:disabled) {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+
+.agent__queue-action:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* 长会话分页的「加载更早」（照 DSH 的历史分页，用户 2026-10-20）。
+   它就在正文顶部，是**唯一**的补历史入口 —— 往上滚不会自动加载
+   （用户 2026-10-20："网上滚就自动加载了，不太好"）。 */
+.agent__load-earlier {
+  align-self: center;
+  margin: 0 auto var(--sp-3);
+  padding: 4px 10px;
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-sm);
+  background: var(--bg-surface);
+  color: var(--text-tertiary);
+  font-size: var(--text-callout);
+  cursor: pointer;
+}
+
+.agent__load-earlier:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+
+/* 回到底部（照 DSH）：只有不在跟随最新消息时才出现。
+   位置照 DSH 的 `.toBottomSlot`：
+   · 右侧对齐到**内容列右缘**再内缩 16px（`padding-right: max(side+16, (100%-content)/2)`）；
+   · 浮在输入卡上沿之上 16px（`bottom: composer + 16`）；
+   · 圆形，尺寸走控件梯子的 CTA 档 36（DSH 的 `.toBottom` 是 34；2026-10-22 一并并档）。
+   座高是实测值（`--agent-composer-height`）；没量到时兜底 132px（DSH 也给了兜底，
+   不能兜 0 —— 那会让按钮掉到最底下、压在统计条上，用户 2026-10-20 的截图就是这样）。 */
+.agent__to-bottom {
+  position: absolute;
+  right: calc((100% - var(--agent-content-width)) / 2 + var(--sp-4));
+  bottom: calc(var(--agent-composer-height, 132px) + var(--sp-4));
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-h-cta);
+  height: var(--control-h-cta);
+  padding: 0;
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-full);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-120) ease,
+    color var(--dur-120) ease;
+}
+
+.agent__to-bottom:hover {
+  /* 这枚是**浮在正文上**的圆钮，常态底色是不透明的 `--bg-surface`。
+     直接换成 `--accent-soft` 会让按钮变成 12% alpha 的蓝膜 —— 正文字从里面透出来，
+     看起来"太透"、也读不出是一次点击反馈（用户 2026-11-06 的截图）。
+     所以把同一档浅蓝**合成**到面板色上：颜色不变，底仍然不透明。 */
+  background: color-mix(in srgb, var(--accent-primary) 18%, var(--bg-surface));
+  color: var(--accent-primary);
+}
+
+/* ==========================================================================
+   运行中（照 DSH 的 RunningStatus，用户 2026-10-20）
+   --------------------------------------------------------------------------
+   DSH：可选的一条 0.5px 分割线 + 一行蓝色流光文字
+        `深度求索中，用时 12秒 ···`
+   Eidon：纯文字 `Eidosing，用时 12秒 ···`，没有鲸鱼图标。
+   字号取 DSH 的运行档（正文 14 − 2 = 12/22），颜色用强调蓝。
+   ========================================================================== */
+.ai-run {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  color: var(--accent-primary);
+  font-size: var(--text-callout);
+  line-height: 22px;
+}
+
+.ai-run__divider {
+  width: 100%;
+  height: 0.5px;
+  margin: 8px 0 10px;
+  /* 用 default 而不是 subtle：0.5px 的 subtle 在深色截图里几乎看不见。 */
+  background: var(--separator-default);
+  pointer-events: none;
+}
+
+.ai-run__content {
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.ai-run__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   轮末「本轮改动」卡片（DSH 的 ChangedFiles，Eidon 里是画布组件）
+   --------------------------------------------------------------------------
+   位置：收尾正文之后、动作行之前。头 60px、图标块 40px、标题 13/20、统计 10/16；
+   行 11/18、最多先露 4 行，再展开。整张卡与前方内容相隔 20px（6 gap + 14 margin）。
+   ========================================================================== */
+.ai-changes {
+  /* 与前方正文/扩展内容相隔 20px（DSH 的 turn-tail 口径）。 */
+  margin-top: 14px;
+  overflow: hidden;
+  border: 0.5px solid var(--separator-subtle);
+  border-radius: var(--r-xl);
+  background: var(--bg-surface);
+}
+
+.ai-changes[data-single='true'] {
+  border-color: var(--separator-default);
+}
+
+.ai-changes__header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 60px;
+  padding: 8px 10px;
+  background: var(--bg-surface-secondary);
+}
+
+.ai-changes__tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0.5px solid var(--separator-subtle);
+  border-radius: var(--r-md);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+}
+
+.ai-changes__titles {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ai-changes__title {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: var(--text-control);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--lh-control);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ai-changes__stat {
+  overflow: hidden;
+  color: var(--text-tertiary);
+  font-size: var(--text-caption);
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ai-changes__list {
+  margin: 0;
+  padding: 0;
+  border-top: 0.5px solid var(--separator-subtle);
+  list-style: none;
+}
+
+.ai-changes__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  min-height: 24px;
+  margin: 0;
+  padding: 7px 18px 7px 14px;
+  border: 0;
+  background: none;
+  color: var(--text-tertiary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ai-changes__row:hover:not(:disabled),
+.ai-changes__row:focus-visible {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+
+.ai-changes__row:disabled {
+  cursor: default;
+}
+
+.ai-changes__name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--text-callout);
+  line-height: var(--lh-callout);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ai-changes__kind {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  line-height: 18px;
+}
+
+.ai-changes__row[data-kind='add'] .ai-changes__kind {
+  color: var(--status-success);
+}
+
+.ai-changes__row[data-kind='update'] .ai-changes__kind {
+  color: var(--accent-primary);
+}
+
+.ai-changes__row[data-kind='remove'] .ai-changes__kind {
+  color: var(--status-error);
+}
+
+.ai-changes__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 10px 18px 10px 14px;
+  border: 0;
+  background: none;
+  color: var(--text-tertiary);
+  font: inherit;
+  font-size: var(--text-callout);
+  line-height: var(--lh-callout);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ai-changes__toggle:hover {
+  background: var(--bg-neutral-fill);
+}
+
+.ai-changes__toggle svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  transition: transform var(--dur-100) ease;
+}
+
+.ai-changes__toggle[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-changes__toggle svg {
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   一轮的过程组头（照 DSH 的 TurnProcessNodeView）
+   --------------------------------------------------------------------------
+   `已完成，用时 3分48秒`：33px 高、14/24、次级色、底边 0.5px；
+   后面的数字走等宽。点一下收起/展开整轮的过程行。
+   与下一行的距离由 `.agent__turn > .turn-process` 统一给（轮内 gap 6 + 10 = 16）；
+   没有过程行的轮也画这条行，但它是**静态**的（`disabled`、无 chevron）。
+   ========================================================================== */
+.turn-process {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  height: 33px;
+  margin: 0;
+  padding: 0 0 8px;
+  border: 0;
+  border-bottom: 0.5px solid var(--separator-default);
+  background: none;
+  color: var(--text-tertiary);
+  font-family: inherit;
+  font-size: var(--text-body);
+  line-height: 24px;
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--dur-100);
+}
+
+.turn-process:hover {
+  color: var(--text-secondary);
+}
+
+/* 没有过程行的轮：这条行只是一条分隔线，不可点、不换色。 */
+.turn-process:disabled {
+  cursor: default;
+}
+
+.turn-process:disabled:hover {
+  color: var(--text-tertiary);
+}
+
+.turn-process:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+.turn-process__label {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* DSH 的 `durationNumber`：只有数字走等宽 / 等宽数字，单位仍用正文。 */
+.turn-process__duration {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.turn-process__chevron {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-left: 4px;
+  transition: transform var(--dur-100);
+}
+
+.turn-process[data-open] .turn-process__chevron {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .turn-process,
+  .turn-process__chevron {
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   一步过程组的组头（照 DSH 的 ChatGroupSeat / ProcessGroupHeader）
+   --------------------------------------------------------------------------
+   DSH 不是只画一行「思考」：思考/工具过程会收成一个组，组头完成态读作
+   「已完成分析」。14px tertiary、gap 6、无边框；左侧槽位常态是活动图标，
+   hover / 展开换成 chevron。展开时组头下留 8px。
+   ========================================================================== */
+.step-process {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-tertiary);
+  font: inherit;
+  font-size: var(--text-body);
+  line-height: 24px;
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--dur-100);
+}
+
+.step-process:hover {
+  color: var(--text-secondary);
+}
+
+.step-process:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--r-xs);
+}
+
+.step-process[data-open] {
+  padding-bottom: 8px;
+}
+
+.step-process__leading {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+}
+
+.step-process__leading svg {
+  width: 14px;
+  height: 14px;
+}
+
+.step-process__activity,
+.step-process__chevron {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity var(--dur-100);
+}
+
+.step-process__chevron {
+  opacity: 0;
+}
+
+.step-process:hover .step-process__activity,
+.step-process:focus-visible .step-process__activity,
+.step-process[data-open] .step-process__activity {
+  opacity: 0;
+}
+
+.step-process:hover .step-process__chevron,
+.step-process:focus-visible .step-process__chevron,
+.step-process[data-open] .step-process__chevron {
+  opacity: 1;
+}
+
+.step-process__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step-process,
+  .step-process__activity,
+  .step-process__chevron {
+    transition: none;
+  }
+}
+
+/* ── 过程组（照 DSH 的 ChatGroupSeat）───────────────────────────────────── */
+
+.step-group {
+  min-width: 0;
+}
+
+/* 组体：超过 400px（或半屏）就在组里滚，上下各 24px 渐隐。
+   收起用 `hidden`（挂载保留）—— 滚动位置与卡片展开状态都不丢。 */
+.step-group__body {
+  max-height: min(400px, 50vh);
+  overflow-y: auto;
+  overscroll-behavior-y: auto;
+  scrollbar-gutter: stable;
+  /* 开合走高度过渡（JS 给显式高度，见 ProcessGroup 的 `visible`/`height`）。 */
+  transition: height var(--dur-160) cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.step-group__body[hidden] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step-group__body {
+    transition: none;
+  }
+}
+
+.step-group__body[data-scroll-up] {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, var(--mask-opaque) 24px);
+  mask-image: linear-gradient(to bottom, transparent 0, var(--mask-opaque) 24px);
+}
+
+.step-group__body[data-scroll-down] {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    var(--mask-opaque) calc(100% - 24px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(to bottom, var(--mask-opaque) calc(100% - 24px), transparent 100%);
+}
+
+.step-group__body[data-scroll-up][data-scroll-down] {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    var(--mask-opaque) 24px calc(100% - 24px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    var(--mask-opaque) 24px calc(100% - 24px),
+    transparent 100%
+  );
+}
+
+/* 成员行之间 6px（DSH 的 `--dsh-chat-flow-gap`）；组头与组体之间由组头的
+   `[data-open]` padding-bottom: 8px 给出。 */
+.step-group__content {
+  display: flex;
+  flex-direction: column;
+}
+
+.step-group__content > * + * {
+  margin-top: 6px;
+}
+
+/* 不分组（完全展开 / 运行中的详细档）：没有组头，也不设上限，让行直接铺开。 */
+.step-group--flat .step-group__body {
+  max-height: none;
+  overflow: visible;
+  scrollbar-gutter: auto;
+}
+
+/* ── 选中态在 hover 时保持不变 ────────────────────────────────────────
+   用户 2026-10-21：选中了就不该再退化成 hover 态（灰底）。
+   `:hover` 挂在**带选中态的那一段**上（`.active .icon` 这类后代规则不会被误挂到后代）。
+   放在文件末尾，保证压过同权重的 `:hover` 灰底。
+   ─────────────────────────────────────────────────────────────── */
+.agent__card-top .agent__picker-trigger[aria-expanded='true']:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+.agent__picker-trigger[aria-expanded='true']:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+.ai-stats__trigger[aria-expanded='true']:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+.ai-msg__usage-pill[aria-expanded='true']:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+
+/* 工具结果的结构化视图（2026-11-11）。
+   这些类从 ToolCard 第一天就在用，但一直到这次补表格视图都没有任何样式 ——
+   展开一条工具卡片看到的是裸 span。这里按对话正文的密度补一套：字段行 + 结果网格。 */
+.agent-tool__table {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--sp-2) 0;
+}
+.agent-tool__field {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-xs);
+}
+.agent-tool__field:hover {
+  background: var(--row-hover);
+}
+.agent-tool__field-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: var(--text-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agent-tool__field-type,
+.agent-tool__field-stat,
+.agent-tool__field-range {
+  flex: none;
+  color: var(--text-tertiary);
+  font-size: var(--text-caption);
+}
+.agent-tool__field-stat {
+  font-variant-numeric: tabular-nums;
+}
+.agent-tool__field-range {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agent-tool__page {
+  padding: 2px var(--sp-2);
+  color: var(--text-secondary);
+  font-size: var(--text-caption);
+}
+.agent-tool__quality {
+  padding: 2px var(--sp-2);
+  color: var(--status-warning);
+  font-size: var(--text-caption);
+}
+.agent-tool__more {
+  padding: 2px var(--sp-2);
+  color: var(--text-tertiary);
+  font-size: var(--text-caption);
+}
+.agent-tool__grid {
+  display: flex;
+  flex-direction: column;
+  overflow-x: auto;
+}
+.agent-tool__grid-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(64px, 1fr);
+}
+.agent-tool__grid-row + .agent-tool__grid-row {
+  border-top: 1px solid var(--separator-subtle);
+}
+.agent-tool__grid-cell {
+  min-width: 0;
+  padding: 2px var(--sp-2);
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: var(--text-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agent-tool__grid-row--head .agent-tool__grid-cell {
+  color: var(--text-tertiary);
+  font-weight: 500;
+}
+
+/* 输入卡上方的浮窗（2026-11-12）：提问与任务都长在这里，不占用对话正文。
+   材质照同一套形制 —— 菜单表面（`--bg-menu` + 40px 模糊）+ 发丝边框 + `--r-lg`，
+   **没有投影**：投影只属于 Level-2 浮层（模态 / 菜单），这块是输入卡的一部分。
+   宽度与队列条同一条外沿（两边各让 16），所以三块左右对齐成一列。 */
+.agent-dock {
+  box-sizing: border-box;
+  /* 与输入卡**同一个盒子**（`width:100%` + `--agent-content-width`）：
+     它俩是同一列上的兄弟，左右边缘必须落在同一条竖线上。
+     早先照队列条写了 `calc(100% - 32px)`（那是"塞在卡片下面"的形制），
+     结果任务卡比输入卡窄 16px，两侧各露一道缝（用户 2026-11-12 圈图："这宽度是不是该对齐的啊"）。 */
+  width: 100%;
+  max-width: var(--agent-content-width);
+  margin: 0 auto var(--sp-2);
+  overflow: hidden;
+  border: 0.5px solid var(--separator-subtle);
+  border-radius: var(--r-lg);
+  background: var(--bg-menu);
+  backdrop-filter: var(--menu-blur);
+}
+
+/* 状态条里的零件（任务 / 目标共用）。这一组值来自 DSH 的 `TodoPanel`：
+   标题 13/24、进度 13/20、行 20 高、头 36 高、左右 12。 */
+.agent-dock__header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 36px;
+  padding: 4px var(--sp-3);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.agent-dock__header:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+
+.agent-dock__lead,
+.agent-dock__chevron {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--text-tertiary);
+}
+
+.agent-dock__title {
+  flex: none;
+  font-size: var(--text-control);
+  font-weight: var(--font-weight-medium);
+  line-height: 24px;
+}
+
+.agent-dock__progress {
+  flex: auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-tertiary);
+  font-size: var(--text-control);
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent-dock__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  /* 清单最多 20 项：给它一条 180 的边，长了在里面滚（卡片本身不再长高）。 */
+  max-height: 180px;
+  margin: 0;
+  padding: var(--sp-1) var(--sp-3) var(--sp-2);
+  overflow-y: auto;
+  list-style: none;
+}
+
+.agent-dock__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-control);
+  line-height: 20px;
+}
+
+.agent-dock__row[data-status='in_progress'] {
+  color: var(--text-primary);
+}
+
+.agent-dock__row[data-status='completed'] {
+  color: var(--text-tertiary);
+}
+
+.agent-dock__glyph {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+}
+
+.agent-dock__content {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 目标：同一张状态条，但只有一行 —— 没有折叠箭头，行尾是编辑键。
+   行高与任务卡的头一致（36），两张卡叠在一起时节奏相同。 */
+.agent-dock__goal {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 4px var(--sp-2) 4px var(--sp-3);
+}
+
+.agent-dock__goal-text {
+  flex: auto;
+  min-width: 0;
+  overflow: hidden;
+  /* 内容是用户写的，比进度那种元信息重一档（二级色）；标题仍是主色。 */
+  color: var(--text-secondary);
+  font-size: var(--text-control);
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 提问这张换一档次材质：它是"另一张输入卡"，不是状态条 ——
+   实心输入面 + 1px 素边框 + 比输入卡小一档的圆角（DSH 也是 input-major + radius-xl 配
+   panel 圆角的输入卡）。去掉菜单材质的模糊：底是实心的，模糊没有意义还多一层合成。 */
+.agent-dock--ask {
+  /* 上面比下面多 4：eyebrow 是 11px 的小字，贴到 12 会像被卡片上沿压住
+     （DSH 那张是 20/16/0/24；我们按 4px 网格取 16）。 */
+  padding: var(--sp-4) var(--sp-3) var(--sp-3);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-xl);
+  background: var(--bg-surface);
+  backdrop-filter: none;
+}
+
+/* 确认卡：改动落地前的最后一道闸门。
+   形制照 DSH 的 `ApprovalCard`：**三段** —— 警告色条（在等你）/ 正文（要改什么）/ 动作行（两枚键）。
+   材质与任务卡、提问卡区分开：实心输入面 + 警告色描边 + Level-2 投影，
+   因为它是这一屏里唯一"不点就不往下走"的东西（用户 2026-11-16："这个还是好丑"）。 */
+.agent-dock--approve {
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--status-warning) 45%, transparent);
+  border-radius: var(--r-xl);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: none;
+}
+
+.agent-approve__strip {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 10px var(--sp-4);
+  background: var(--warning-soft);
+  /* 比 `--status-warning` 压暗一档：那条警告色是给**点**用的，直接当 13px 正文读
+     对比度不够（DSH 的 `state-warn-primary` 也是压暗过的琥珀）。点跟着 currentColor 一起走。 */
+  color: color-mix(in srgb, var(--status-warning) 72%, var(--text-primary));
+  font-size: var(--text-control);
+  line-height: var(--lh-control);
+}
+
+.agent-approve__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  /* 预览可能有好几行（一次 patch 改十几处）：给一条上限，长了在卡里滚，卡片不再长高。 */
+  max-height: 120px;
+  overflow-y: auto;
+  padding: var(--sp-3) var(--sp-4) 0;
+}
+
+.agent-approve__title {
+  color: var(--text-primary);
+  font-size: var(--text-card);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--lh-card);
+}
+
+.agent-approve__preview {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-control);
+  line-height: var(--lh-control);
+}
+
+.agent-approve__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4) 14px;
+}
+
+.agent-ask {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  /* 卡片有边：最多 60vh / 520（照 DSH），多了在中间那截里滚 —— 800×600 也收得住。 */
+  max-height: min(60vh, 520px);
+}
+
+/* 中间那截（问题 + 选项 + 自由回答）自己滚；头（页码）与尾（跳过 / 提交）固定。 */
+.agent-ask__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* 头：左边是问题自带的 eyebrow（可空），右边是分页。 */
+.agent-ask__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  min-height: 20px;
+}
+
+.agent-ask__eyebrow {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-tertiary);
+  font-size: var(--text-caption);
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 右侧那一组：可多选的提示 + 分页。eyebrow 自己吃剩余宽度（过长省略），
+   这一组不吃宽度，位置稳定在右缘。 */
+.agent-ask__head-aside {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+/* 「可多选」：选题的框单选 / 多选长得一样（用户 2026-11-12），能多选这件事只剩这里说。
+   做成小胶囊（蓝字 + 浅蓝底），不再是一片灰字 —— 灰字在这行里读不出来是个"标记"。 */
+.agent-ask__hint {
+  padding: 0 var(--sp-1);
+  border-radius: var(--r-xs);
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+  font-size: var(--text-caption);
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+/* 倒计时读数：11px 等宽数字 + 三级色。它是"还剩多久"，不是按钮。 */
+.agent-ask__timer {
+  color: var(--text-tertiary);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+/* 「慢慢回答」：文字按钮（比「跳过」低一档 —— 它是关于等待本身的设置，不是一次作答）。 */
+.agent-ask__wait {
+  padding: 0 var(--sp-1);
+  border: 0;
+  border-radius: var(--r-xs);
+  background: none;
+  color: var(--text-tertiary);
+  font-size: var(--text-caption);
+  line-height: 16px;
+  cursor: pointer;
+}
+
+.agent-ask__wait:hover {
+  background: var(--row-hover);
+  color: var(--text-primary);
+}
+
+.agent-ask__pager {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+/* 翻页是 20 见方的图标钮：常态只有三级色，hover 才铺一层灰。 */
+.agent-ask__step {
+  display: grid;
+  place-items: center;
+  /* 翻页是**控件**，高度走控件梯子（24）；行里那枚 20 的序号牌是装饰件，另一回事。 */
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-full);
+  background: none;
+  color: var(--text-tertiary);
+  cursor: pointer;
+}
+
+.agent-ask__step:hover:not(:disabled) {
+  background: var(--row-hover);
+  color: var(--text-primary);
+}
+
+.agent-ask__step:disabled {
+  color: var(--text-disabled);
+  cursor: default;
+}
+
+.agent-ask__count {
+  color: var(--text-tertiary);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+}
+
+/* 问题本身：16 / 500（DSH 的 title 档），三行以内的长度是常态。 */
+.agent-ask__title {
+  color: var(--text-primary);
+  font-size: var(--text-card);
+  font-weight: var(--font-weight-medium);
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+
+/* 选项整行竖排（DSH 同）：40 高的行、行首序号（多选是勾选框）、说明排在标签下面。 */
+.agent-ask__options {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: var(--sp-1);
+}
+
+.agent-ask__option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  /* 10 + 20(行高) + 10 = 40：单行时框与文字正好落在行的中线上；
+     换成 8 会留 4px 富余全压在下面，看着就是"框和文字没对齐"（用户 2026-11-12）。 */
+  padding: 10px 8px 10px 4px;
+  border: 0.5px solid transparent;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.agent-ask__option:hover {
+  background: var(--row-hover);
+}
+
+/* 选中**不铺底纹**（用户 2026-11-12："就框里打上勾、字体变蓝就行了，不用底纹了"）：
+   状态只由"框里的勾 + 字色"说清，hover 仍然是那一层灰 —— 也不再有"hover 把选中压回灰"
+   这条要防的事。 */
+.agent-ask__option[aria-pressed='true'] {
+  background: transparent;
+}
+
+/* 行首那只 20 的盒子：**形状即语义** —— 单选是圆（里面一颗实心点），多选是方框（选中打勾）。
+   两者同一只盒子、同一条基线、同一种 1px 描边，只是"里面那个记号"不同，
+   所以并排时不会一个显得大一个显得小（用户 2026-11-12：两种外观，但要好看）。 */
+.agent-ask__marker {
+  display: grid;
+  flex: 0 0 20px;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  /* 与首行行框（20）逐像素同高，不再额外下移 2 —— 那 2px 就是"框偏上"的来源。 */
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-xs);
+  background: transparent;
+  color: var(--accent-primary);
+}
+
+.agent-ask__option[aria-pressed='true'] .agent-ask__marker {
+  border-color: var(--accent-primary);
+  background: transparent;
+  color: var(--accent-primary);
+}
+
+/* 单选：把方角收成圆（同一只 20 的盒子，半径走满就成圆），内点用伪元素画。 */
+.agent-ask__marker[data-shape='radio'] {
+  border-radius: var(--r-full);
+}
+
+.agent-ask__marker[data-shape='radio']::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-full);
+  background: currentColor;
+  /* 从 0 长到 1：选中那一下有"点上去"的实感，又不至于跳动。 */
+  transform: scale(0);
+  transition: transform var(--t-fast);
+}
+
+.agent-ask__option[aria-pressed='true'] .agent-ask__marker[data-shape='radio']::after {
+  transform: scale(1);
+}
+
+.agent-ask__option-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.agent-ask__option-label {
+  color: var(--text-primary);
+  font-size: var(--text-body);
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.agent-ask__option[aria-pressed='true'] .agent-ask__option-label {
+  color: var(--accent-primary);
+}
+
+.agent-ask__option-desc {
+  color: var(--text-tertiary);
+  font-size: var(--text-caption);
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+
+/* 回答气泡（2026-11-12）：一批问答一条，右对齐，复用用户气泡的壳。
+   问题浅一档、答案正常 —— 气泡里"我答了什么"才是主体。 */
+.agent-answer .ai-msg__text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.agent-answer__item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.agent-answer__question {
+  color: var(--text-secondary);
+  font-size: var(--text-caption);
+  line-height: 16px;
+}
+
+.agent-answer__value {
+  color: var(--text-primary);
+  font-size: var(--text-body);
+  line-height: 22px;
+}
+
+.agent-ask__input {
+  width: 100%;
+  height: var(--control-h-md);
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: var(--text-body);
+}
+
+.agent-ask__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+}
+
+/* 清单卡片：状态是**符号 + 字色**（圆圈 / 半实心 / 勾），行里不再叠一遍"待办 / 进行中"。 */
+.agent-todo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-2) 0;
+}
+
+.agent-todo__row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: 2px var(--sp-2);
+  color: var(--text-secondary);
+  font-size: var(--text-body);
+  line-height: 22px;
+}
+
+.agent-todo__icon {
+  flex: none;
+  margin-top: 4px;
+  color: var(--text-tertiary);
+}
+
+.agent-todo__row--in_progress {
+  color: var(--text-primary);
+}
+
+.agent-todo__row--in_progress .agent-todo__icon {
+  color: var(--accent-primary);
+}
+
+.agent-todo__row--completed {
+  color: var(--text-tertiary);
+}
+
+.agent-todo__row--completed .agent-todo__text {
+  text-decoration: line-through;
+}
+
+}

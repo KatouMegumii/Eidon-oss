@@ -1,0 +1,47 @@
+@layer pages {
+  /* ---------------------------------------------------------------------------
+   * 设置 → 工作区 → 回收站（2026-11-17）
+   *
+   * 一张 `.ap-rows` 卡：每条占一行（图标 + 名字 / 类型与时间 + 恢复 / 彻底删除），
+   * 最后一行只放「清空回收站」。卡片描边与行分隔线由 layout.css 提供。
+   * ------------------------------------------------------------------------- */
+  .wst__main {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .wst__icon {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    color: var(--text-tertiary);
+  }
+
+  /* 空态那句：字号跟行标题同一档（用户 2026-11-17："这字也改成跟其他的一样大"），
+     颜色仍然是三级灰（层级靠颜色，不靠字号）。 */
+  .wst__empty {
+    font-size: var(--text-body);
+    color: var(--text-tertiary);
+  }
+
+  .wst__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .wst__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    flex-shrink: 0;
+  }
+
+  /* 删除类图标常态就是红的（危险档默认只在 hover 变红）。 */
+  .wst__danger {
+    color: var(--status-error);
+  }
+}

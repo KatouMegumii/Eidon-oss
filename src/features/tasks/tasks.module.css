@@ -1,0 +1,137 @@
+/* 任务中心（导入任务行）
+ *
+ * 2026-10-22 D 档：`.job-item*` 从 `import.css` 按归属拆出（22 条规则 / 128 行）。
+ * 与 `import.css` 同在 pages 层（见 styles/layers.css），级联不变。
+ * 注意：行内错误已收成通用的 `.inline-error`（states.css），这里不再给别处借用。
+ */
+
+@layer pages {
+/* ── Import history panel (persistent) ──────────────────────────────────── */
+
+.job-item__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-1);
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+}
+
+.job-item__dataset {
+  color: var(--text-secondary);
+}
+
+.job-item__time {
+  color: var(--text-tertiary);
+}
+
+/* ── Individual job row ───────────────────────────────────────────────────── */
+
+.job-item {
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--separator-default);
+}
+
+.job-item:last-child {
+  border-bottom: none;
+}
+
+.job-item__row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.job-item__label {
+  flex: 1;
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+}
+
+.job-item__rows {
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+  min-width: 5rem;
+  text-align: right;
+}
+
+.job-item__status-icon {
+  flex-shrink: 0;
+}
+.job-item__status-icon--ok {
+  color: var(--status-success);
+}
+.job-item__status-icon--error {
+  color: var(--status-error);
+}
+.job-item__status-icon--warn {
+  color: var(--status-warning);
+}
+.job-item__status-icon--muted {
+  color: var(--text-tertiary);
+}
+.job-item__status-icon--running {
+  animation: spin 1s linear infinite;
+}
+
+.job-item__cancel-btn,
+.job-item__retry-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  border: none;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background var(--dur-150),
+    color var(--dur-150);
+}
+
+.job-item__cancel-btn:hover {
+  background: var(--accent-soft-hover);
+  color: var(--status-error);
+}
+.job-item__retry-btn:hover {
+  background: var(--accent-soft-hover);color:var(--sidebar-item-fg);
+}
+
+.job-item__progress-track {
+  margin-top: var(--sp-2);
+  height: 4px;
+  /* 4px 高的进度条：浏览器把 --r-xs 等比压到 2px，视觉零变化 */
+  border-radius: var(--r-xs);
+  background: var(--separator-default);
+  overflow: hidden;
+}
+
+.job-item__progress-fill {
+  height: 100%;
+  border-radius: var(--r-xs);
+  background: var(--accent-primary);
+  transition: width var(--dur-250) ease;
+}
+
+.job-item__error {
+  margin-top: var(--sp-2);
+  font-size: var(--text-caption);
+  color: var(--status-error);
+}
+
+.job-item__warnings {
+  margin-top: var(--sp-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.job-item__warning {
+  margin: 0;
+  font-size: var(--text-caption);
+  color: var(--status-warning);
+}
+}

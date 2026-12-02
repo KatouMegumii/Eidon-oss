@@ -1,0 +1,71 @@
+/* 开关（共享件，全站唯一一份）—— 2026-11-03 从 `styles/controls.css` 归位到组件旁边（§10 B 档）。
+
+   两档尺寸对应两种密度，不是两套视觉：
+   - 默认 `md` 40×24，滑块 20 —— 设置页 / 常规表单；
+   - `--sm` 27×15，滑块 11 —— 菜单行、预览工具条、`.dash` 工作台。
+   颜色一律走 `--toggle-off` / `--toggle-on`；`.dash` 只改这两个变量，不动尺寸与状态语义。
+
+   类名是哈希的（2026-11-03 起，见 `vite.config.ts`）：别处要定位就按 `[role='switch']` 或调用方自己的类写
+   （例：`.dash .field-row-label > [role='switch']`），别写 `.switch`。 */
+
+@layer primitives {
+.switch {
+  position: relative;
+  width: 40px;
+  height: 24px;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--r-full);
+  background: var(--toggle-off);
+  cursor: pointer;
+  appearance: none;
+  transition: background var(--t-fast);
+}
+
+.switch:after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  /* 滑块是"压在强调色轨道上的前景"，用 on-accent 而不是裸 #fff */
+  background: var(--text-on-accent);
+  box-shadow: var(--shadow-knob);
+  transition: transform var(--t-fast);
+}
+
+.switch[aria-checked='true'] {
+  background: var(--toggle-on);
+}
+
+.switch[aria-checked='true']:after {
+  transform: translateX(16px);
+}
+
+.switch--sm {
+  width: 27px;
+  height: 15px;
+}
+
+.switch--sm:after {
+  width: 11px;
+  height: 11px;
+}
+
+.switch--sm[aria-checked='true']:after {
+  transform: translateX(12px);
+}
+
+.switch:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.switch:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+}

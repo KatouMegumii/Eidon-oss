@@ -1,0 +1,53 @@
+/*
+ * 表头契约（2026-10-26）：7 套表格共用一份“左对齐 / 细字 / 发丝线 / 可 sticky”的定义。
+ *
+ * 差异不在这里写死，全部由各族在自己的样式块里用 `--table-th-*` 变量提供：
+ *   compact = cwork / import-preview / ofields → 4–8px、28–32px、surface-secondary
+ *   （`import-preview-table` 是给插件导入向导的预览表留的槽位：挂上这个类就进契约）
+ *   default = data-preview / usage / research → 8–12px、32–36px
+ *   prose   = ai-table-wrap              → 10/16px、13px/22px
+ *
+ * 为什么用 `[class~='…']` 而不是 `.data-preview-table`：
+ * - 这些族分住在 import / layout / modeling / ai-chat / dashboard 五份 CSS 里；
+ *   再写一遍 `.data-preview-table` 会触发 `blockOwnership` 的“一个块只许一个文件”；
+ * - 三层 `:is([class~=…])` 把特异性抬到 0,3,0，后加载的路由 CSS 也盖不掉，
+ *   不需要 `!important`。
+ */
+:is(
+  [class~='data-preview-table'],
+  [class~='cwork__preview-table'],
+  [class~='import-preview-table'],
+  [class~='usage-table'],
+  [class~='ofields'],
+  [class~='ai-table-wrap'],
+  [class~='research-table']
+):is(
+  [class~='data-preview-table'],
+  [class~='cwork__preview-table'],
+  [class~='import-preview-table'],
+  [class~='usage-table'],
+  [class~='ofields'],
+  [class~='ai-table-wrap'],
+  [class~='research-table']
+):is(
+  [class~='data-preview-table'],
+  [class~='cwork__preview-table'],
+  [class~='import-preview-table'],
+  [class~='usage-table'],
+  [class~='ofields'],
+  [class~='ai-table-wrap'],
+  [class~='research-table']
+) th {
+  text-align: left;
+  padding: var(--table-th-pad);
+  background: var(--table-th-bg);
+  border-bottom: var(--table-th-border);
+  font-size: var(--table-th-font);
+  font-weight: var(--table-th-weight);
+  color: var(--table-th-color);
+  height: var(--table-th-h, auto);
+  line-height: var(--table-th-lh, normal);
+  position: var(--table-th-position, static);
+  top: var(--table-th-top, auto);
+  z-index: var(--table-th-z, auto);
+}

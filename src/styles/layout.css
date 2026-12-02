@@ -1,0 +1,4256 @@
+/* ─────────────────────────────────────────────
+   Eidon layout system
+   ─────────────────────────────────────────────
+   一条共享外壳（WorkspaceShell：侧栏 + 顶栏 + 内容列）+ 每个页面自己的正文。
+   正文里的工作面板见下面的 PANE 一节（数据集详情与页面编辑器共用）。
+
+   历史：这里原来还有一套"编辑器外壳"的排布（app-shell / app-body / iconbar /
+   left-panel / canvas-area / right-panel / editor-topbar）——页面编辑器改成走
+   共享外壳之后它没有任何使用者，整体删掉了（2026-09-23）。
+   ───────────────────────────────────────────── */
+
+/* ─────────────────────────────
+   GLOBAL TOPBAR
+   ───────────────────────────── */
+
+/* Logo section */
+
+/* Center project meta */
+
+/* Right actions */
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-shrink: 0;
+}
+
+.topbar-icon-btn {
+  position: relative;
+  width: var(--control-h-lg);
+  height: var(--control-h-lg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-sm);
+  color: var(--text-secondary);
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+}
+
+.topbar-icon-btn:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+
+.topbar-icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* ── Topbar selection toolbar (dataset multi-select) ────────────────────── */
+
+.topbar-selection {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.topbar-selection__count {
+  font-size: var(--text-caption);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  margin-right: var(--sp-1);
+  white-space: nowrap;
+}
+
+/* Semantic danger accent for the destructive icon-only topbar action. */
+.topbar-icon-btn--danger {
+  color: var(--status-error);
+}
+
+/* 顶栏里的"开关"按钮点亮态（目前只有预览：进预览后它变成闭眼 + 点亮）。
+   本仓的 active 口径：**只用一个强调色** —— 浅底 + 强调色图标，不加边框不加粗。 */
+.topbar-icon-btn--on,
+.topbar-icon-btn--on:hover {
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+}
+
+.topbar-icon-btn--danger:hover {
+  background: color-mix(in srgb, var(--status-error) 12%, transparent);
+  color: var(--status-error);
+}
+
+/* 顶栏保存那枚："有未保存改动"的小点（图标态不变，只多一个点）。定位容器是按钮本身
+   （`.topbar-icon-btn` 的 position:relative；原来顺带靠 `[data-tooltip]` 给，2026-11-04 那条删了） */
+.topbar-icon-btn__dot {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--r-full);
+  background: var(--accent-primary);
+}
+
+/* Avatar */
+
+/* Theme toggle btn */
+
+/* ─────────────────────────────
+   PAGE FRAME (width containers, guide §10.5.4)
+   ───────────────────────────── */
+.page-frame {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.page-frame--wide {
+  max-width: 1440px;
+  padding: var(--sp-6);
+}
+
+.page-frame--full {
+  max-width: none;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* ── 「对话 | 页面 | 产物」三栏（用户 2026-11-06） ─────────────────────
+   点右侧产物栏里的一个页面：对话收成左边那条 320 的竖栏（280–360 可拖），
+   页面在对话与产物栏之间的视区里打开。栏间那条 1px 缝由 `<Splitter/>` 画，
+   两块面都不画自己的 border —— 与数据集详情、页面编辑器同一条边界规矩。
+   三栏本身由 `app/ChatCanvasSplit.tsx` 组装。 */
+.ws-chat-split {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* 对话：固定宽（宽度由 React 写在行内），内部按自己的可用宽度排版。 */
+.ws-chat-split__chat {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* 栏头（对话 / 编辑器）：与 `.ws-topbar` 同高同底色、同一条底线，
+   左边一枚类型图标 + 一个名字 —— 没有「项目 / 页面」那条二级路径（用户 2026-11-06）。 */
+.ws-split-head {
+  gap: var(--sp-2);
+}
+
+/* `.ws-topbar` 的 `gap: var(--sp-3)` 写在文件后面，单类同权重会把上面这条压掉 ——
+   加上 `.ws-topbar` 凑成两票，四栏栏头才是 `--sp-2`，与外壳顶栏 context
+   （`.ws-topbar__context` 的 gap 也是 `--sp-2`）同一档。否则图标到标题差 4px：
+   点页面进 / 出四栏、栏头在"外壳顶栏 ↔ 四栏栏头"之间切换时就看得到（用户 2026-11-16）。 */
+.ws-topbar.ws-split-head {
+  gap: var(--sp-2);
+}
+
+/* 栏头 / 顶栏 context 里那枚类型图标（对话 = `message-square`、`file-pen`、`package`…）：
+   两处共用一条规则，免得同一个图标在两种外壳里长成两个样子。
+   `align-self: center` 是给顶栏 context 那条 `align-items: baseline` 用的 ——
+   基线对齐会把 svg 顶歪；栏头本来就是居中的，这一句在那儿是空操作。 */
+.ws-split-head__icon,
+.ws-topbar__context-icon {
+  flex: none;
+  align-self: center;
+  color: var(--text-tertiary);
+}
+
+.ws-split-head__title {
+  font-size: var(--text-card);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 对话展开成整屏（用户 2026-11-06）：点了对话栏头的 `panel-right-close`，
+   编辑区让位、对话一路铺到产物栏 —— 产物栏收着时就是真整屏。
+   宽度改由 flex 决定（行内宽度这时不写，所以不会被 `320px` 压住）。 */
+.ws-chat-split--chat-full .ws-chat-split__chat {
+  flex: 1;
+}
+
+/* 预览 = 右侧整个视区（用户 2026-11-09）：对话竖栏让位。
+   **不卸载**（`display: none` 只是不画）：会话的滚动位置、输入框草稿都留着，
+   退出预览原地回来 —— 那边的宽度 / 展开状态这一趟压根没改过。 */
+.ws-chat-split--preview .ws-chat-split__chat {
+  display: none;
+}
+
+/* 对话栏收起（用户 2026-11-19："再点一下会话就把会话栏关掉"）：与预览同一档"让位"
+   （对话宽度收到 0、编辑区吃满），但右侧**产物栏照常在** —— 这一屏只剩「画板 + 产物栏」。
+   静止态才 `display:none`；收 / 放那一程的宽度动画由 `useChatSplitExpand` 走 WAAPI，
+   与侧栏 / 产物栏同一条缓动。 */
+.ws-chat-split--chat-closed .ws-chat-split__chat {
+  display: none;
+}
+
+/* 展开 / 收起正在走（WAAPI 写的是显式 px）：**只有对话栏**改成 `flex: none`
+   （`flex:1` 的 `flex-basis:0` 会把动画写的 width 整个盖掉）。
+   编辑区**仍然是 `flex:1`**：它的宽度由"剩下多少"决定，终态天然等于静止态
+   （含中间那条 1px 缝），收尾不会再差 1px 去重算画布 fit（用户 2026-11-16）。
+   两栏都裁掉溢出，动画这一程是"揭 / 盖"，不是把内容挤变形。 */
+.ws-chat-split[data-animating='true'] .ws-chat-split__chat {
+  flex: none;
+  overflow: hidden;
+}
+
+.ws-chat-split[data-animating='true'] .ws-chat-split__page {
+  overflow: hidden;
+}
+
+/* 让位**不是卸载**：画布里的选中 / 未保存改动都留着，收回来不用重新加载。 */
+.ws-chat-split__page[data-hidden='true'] {
+  display: none;
+}
+
+/* 页面：吃掉剩下的宽度。`.dash-page` 是内容列里的 flex 子项（`flex:1`），
+   所以这一层必须是 flex column —— 换成 block 它就会塌成内容高。 */
+.ws-chat-split__page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* ─────────────────────────────
+   SIDEBAR-FIRST WORKSPACE (spec: 侧栏优先工作台)
+   ─────────────────────────────
+   Layout stack:
+     .ws                → row: .ws-sidebar (280px, full height) + .ws-main
+     .ws-main           → column: .ws-topbar (48px) + .ws-content
+     .ws-topbar         → row: [mac pad?] + __chrome + __context + __drag + __actions
+   Sidebar spans the FULL window height (top edge to bottom); on macOS the
+   native traffic lights float over its top gutter via the overlay title
+   bar. When sidebar is collapsed it is unmounted; .ws-main takes over the
+   full width, and the topbar prepends a traffic-light pad so the toggle
+   button never collides with native window controls. */
+/* Keep .ws as positioning context (pinned macOS chrome). */
+.ws {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  background: var(--bg-window);
+  position: relative;
+}
+
+/* Body row — sidebar + main side by side, below the (optional) Windows
+   app chrome row. */
+.ws-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Fixed sidebar — three-section column layout:
+   top nav (natural height) / project area (flex:1, scrolls) / footer (pinned) */
+.ws-sidebar {
+  /* 默认 / 最小宽度都是 280px（用户 2026-10-20）；React 会把用户拖出来的宽度
+     写到 stage 的内联样式上，这条是首帧兜底。 */
+  width: 280px;
+  min-width: 0;
+  flex-shrink: 0;
+  background: var(--bg-sidebar);
+  /* 右缘那条缝由 `<Splitter/>` 自己画（它是边界本身）—— 这里再画一条就是两条并排，
+     也是 2026-11-03 用户报"这俩 splitter 看着不一样"的根因：外壳是 0.5px subtle 的
+     边框 + 6px 悬停色带，页内是 1px default 的共享缝。 */
+  overflow: hidden;
+  position: relative;
+}
+
+/* Match the collapsed state via CSS BEFORE the hook mounts, so on a
+   fresh render (e.g. after restart when the persisted state is
+   collapsed) the sidebar starts at width:0 instead of flashing at 280
+   for one frame. The hook then owns the animation on subsequent
+   toggles. */
+.ws[data-sidebar-collapsed='true'] .ws-sidebar {
+  width: 0;
+}
+
+/* Fixed-size stage — carries the actual sidebar content (nav, project
+   tree, footer). Absolute positioning + fixed width mean the intrinsic
+   layout never changes while the outer aside shrinks — no squeeze, no
+   re-wrap, no jitter on adjacent elements (context label, main column). */
+.ws-sidebar__stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 280px;
+  display: flex;
+  flex-direction: column;
+  /* DSH 的侧栏内边距：6px 12px；底部交给 footer 自己留 12px，分割线才能通栏。 */
+  padding: 6px 12px 0;
+  /* Left edge anchored, width fixed → the stage NEVER moves and NEVER
+     reflows. Only the aside's `width` animates; the aside's overflow
+     hides everything past aside's right edge (which sweeps leftward
+     during collapse). No jitter on adjacent elements. */
+}
+
+/* Eidon brand lockup — a full-width row (same x-origin as the rows below),
+   no fill; a divider below (see .ws-sidebar__nav) separates it from the nav
+   items. The E mark keeps its light-blue accent-soft tile; content is
+   left-aligned so the icon sits at the same x as the nav icons. Non-interactive. */
+.ws-sidebar__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: var(--row-h-lg); /* match .ws-nav-item height */
+  /* 与下面各行同一条边（用户 2026-11-05：这三块观感太窄）。 */
+  padding: 0;
+}
+.ws-sidebar__brand-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--r-sm);
+  background: var(--accent-soft); /* keep the light-blue tile */
+  color: var(--accent-primary); /* blue E glyph */
+  flex-shrink: 0;
+}
+.ws-sidebar__brand-icon svg {
+  width: 18px;
+  height: 18px;
+}
+.ws-sidebar__brand-words {
+  display: inline-flex;
+  align-items: baseline; /* Eidon + 见微 share a text baseline */
+  gap: var(--sp-1);
+  white-space: nowrap;
+}
+.ws-sidebar__brand-word {
+  font-family: var(--font-brand);
+  /* 用户 2026-10-20："这几个字可以更大一点"；DSH 的品牌字是 18/600。 */
+  font-size: 18px;
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  letter-spacing: 0.05em;
+}
+.ws-sidebar__brand-word-cn {
+  font-size: 16px;
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+
+
+
+/* Splitter — invisible 6px column pinned to the sidebar's right edge.
+   Widens the mouse-target without shifting any content. Cursor turns
+   ew-resize on hover so the affordance is discoverable. */
+.ws-sidebar__nav {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex-shrink: 0;
+  /* 品牌行 -> 新会话 = 12px，且不再画分割线（用户 2026-11-05：
+     "这根线也不要了"）。下半边由 `.ws-sidebar__projects` 的 margin-top 同样给 12px，
+     两边一致。 */
+  /* 品牌行 -> 新会话 = 20px：12px 太挤（用户 2026-11-05："垂直间隔太窄"）。 */
+  margin-top: var(--sp-5);
+  padding-top: 0;
+}
+
+/* ── Project file tree (collapsible, under the global nav) ──────────────── */
+
+/* The project section is the flexible middle region: it takes all remaining
+   vertical space, and only its list scrolls. The footer stays pinned below
+   regardless of how many projects exist. Everything here is a control —
+   no text selection on rapid clicking (the whole-tree collapse header
+   sits directly above the 设置 footer). */
+.ws-sidebar__projects {
+  position: relative;
+  /* 新会话 -> 项目 = 20px，与上面那段对称（用户 2026-11-05）。 */
+  margin-top: var(--sp-5);
+  padding-top: 0;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ws-sidebar__project-header {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  width: 100%;
+  height: var(--row-h-md);
+  /* 与下面各行同一条边（原来是 0 4px，视觉上比行短一截）。 */
+  padding: 0;
+  position: relative;
+  border-radius: var(--r-md);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+}
+
+/* The title keeps its own hover state; the chevron shows the current
+   expand/collapse state of the whole tree on hover. */
+.ws-sidebar__project-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  /* 和项目名同一档（用户 2026-11-05）：它是一组东西的标题，不该比里面的条目还小一号。 */
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-secondary);
+}
+
+/* 标题行与搜索框叠在**同一格**里（用户 2026-11-05：点搜索，整行切换成搜索框）。
+   动画只动 opacity 与 scaleX，两者都从右缘起算 —— 视觉上像是"整行收进搜索按钮、
+   再展开成输入框"，和 DSH 那个手势一致（DSH 的实现在 app.asar 里取不到源码，
+   这里按同一模式复刻：交叉淡出 + 横向展开，时长走仓库的 fast/normal 档）。 */
+.ws-sidebar__project-headline {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  width: 100%;
+  transform-origin: right center;
+  /* 整条都用 token：`--t-fast` 自带 easing，后面不能再拼 `ease`（拼了整条声明非法，
+     动画会静默失效 —— 2026-11-05 踩过，`transition` 算出来是 `all 0s`）。 */
+  transition:
+    opacity var(--t-fast),
+    transform var(--t-fast);
+}
+
+.ws-sidebar__search {
+  position: absolute;
+  /* 上下各溢出 2px：让框和上面的「新会话」**同高同圆角**（36 / --r-md）。
+     标题行本身是 32（--row-h-md），不动布局就不会把下面的树推走；
+     上下各有 12px 空白，溢出这 2px 看不出来（用户 2026-11-05："有点窄，再宽一点"）。 */
+  inset: -2px 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-md);
+  background: var(--bg-surface);
+  opacity: 0;
+  pointer-events: none;
+  transform: scaleX(0.9);
+  transform-origin: right center;
+  transition:
+    opacity var(--t-fast),
+    transform var(--t-normal);
+}
+
+.ws-sidebar__project-header[data-searching='true'] .ws-sidebar__project-headline {
+  opacity: 0;
+  pointer-events: none;
+  transform: scaleX(0.9);
+}
+
+.ws-sidebar__project-header[data-searching='true'] .ws-sidebar__search {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+
+.ws-sidebar__search-icon {
+  flex: none;
+  color: var(--text-tertiary);
+}
+
+.ws-sidebar__search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: var(--text-control);
+  outline: none;
+}
+
+.ws-sidebar__search .ws-sidebar__search-input:focus {
+  /* 外框由 `.ws-sidebar__search` 画；内层 input 不能再套一圈全局 focus 环
+     （`tokens.css` 给 `input:focus` 的 accent 描边 + 阴影会贴在里面，看着像双重边框）。 */
+  outline: none;
+  box-shadow: none;
+  border: 0;
+}
+
+.ws-sidebar__search-input::placeholder {
+  color: var(--text-tertiary);
+}
+
+.ws-sidebar__search-clear {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  border-radius: var(--r-sm);
+  color: var(--text-tertiary);
+}
+
+.ws-sidebar__search-clear:hover {
+  /* 「关闭」控件一律红底红字（仓库统一配方，见 AGENTS「Icon buttons」） */
+  background: var(--error-soft-active);
+  color: var(--status-error);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ws-sidebar__project-headline,
+  .ws-sidebar__search,
+  .ws-artifacts__headline,
+  .ws-artifacts__search {
+    transition: none;
+  }
+}
+
+/* 常驻的三个按钮（用户 2026-11-05：不要 hover 才出来）。 */
+.ws-sidebar__project-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.ws-ctrl-btn {
+  width: var(--control-h-md);
+  height: var(--control-h-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-sm);
+  color: var(--text-tertiary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+}
+
+.ws-ctrl-btn:hover:not(:disabled) {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+
+.ws-sidebar__project-list {
+  /* 拖动时那条插入线是相对它定位的（`position: relative`）；滚动容器也是它，
+     所以横线跟着内容一起滚，不会飘在视口上。 */
+  position: relative;
+  /* 标题 -> 第一条项目 = 12px（用户 2026-11-05：4px 贴着，太挤）。 */
+  margin-top: var(--sp-3);
+  /* 左右不内缩（用户 2026-11-05）：hover 的宽度要跟「新会话」和下面账号行对齐。 */
+  padding: 0 0 var(--sp-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+}
+
+/* Whole-tree collapsed: hide the list from clicks (opacity is driven by
+   useTreeFadeAnim so the fade-out is visible). The list keeps its flex
+   space in the sidebar column — three-section layout stays stable. */
+/* Level 1 — project row (the project itself IS the overview entry) */
+.ws-tree-project {
+  display: flex;
+  flex-direction: column;
+  /* 项目行与它下面的会话之间由 `.ws-tree-pages` 的 margin-top 统一给 8px，
+     这里不要再叠 gap（叠了就是 1 + 8 = 9，和别处对不齐）。 */
+  gap: 0;
+}
+
+.ws-tree-project-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--row-h-lg);
+  /* 右侧不留内边距（用户 2026-11-05）：行内那个 ⋯ 要和标题行右上角的 ⋯ 右对齐。 */
+  padding: 0 0 0 var(--sp-1);
+  border-radius: var(--r-md);
+  color: var(--text-primary);
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background var(--t-normal) ease,
+    color var(--t-normal) ease;
+}
+
+/* 拖动中的那一行：半透明 + 不跟手（插入线说明它会落到哪儿）。
+   用户 2026-11-06："直接拖动排序就好" —— 没有上移 / 下移按钮。 */
+.ws-tree-project-row[data-dragging='true'] {
+  opacity: 0.5;
+}
+
+/* 插入位：2px 的强调色横线，与图层树那条同一种语言（只染缝、不加边框）。 */
+.ws-tree-drop {
+  position: absolute;
+  right: var(--sp-2);
+  left: var(--sp-2);
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent-primary);
+  pointer-events: none;
+}
+
+.ws-tree-project-row:hover {
+  /* 项目行没有选中态（主页已迁走），所以它按**动作行**给 hover：
+     浅蓝底 + 强调色（用户 2026-11-06："没有选中态的不应该是蓝色的那个 hover 吗"）。 */
+  background: var(--accent-soft-hover);
+  color: var(--accent-primary);
+}
+
+/* Folder toggle — one icon shows the level-2 open/closed state
+   (FolderOpen = pages shown, Folder = pages collapsed). */
+.ws-tree-chevron {
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-sm);
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+  cursor: pointer;
+  transition:
+    background var(--t-fast) ease,
+    color var(--t-normal) ease;
+}
+
+/* 文件夹图标跟着行的 hover / 选中一起变蓝 —— 之前只有 `--active` 才变，
+   hover 的时候文字蓝了、图标还是灰的（用户 2026-10-20："这个文件夹怎么没变成蓝色"）。 */
+/* 只在**选中**时变蓝：hover 只染底（用户 2026-10-21） */
+.ws-project-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: var(--font-weight-medium);
+}
+
+/* ••• button — pinned to the right edge by default (width: 0). On row
+   hover it expands to reveal the icon, gently pushing the pinned pin icon
+   leftward. This way the pinned indicator sits at the row's right edge
+   until hover requires space for the actions. */
+.ws-tree-more {
+  width: 0;
+  height: var(--control-h-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-sm);
+  color: var(--text-tertiary);
+  opacity: 0;
+  overflow: hidden;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition:
+    width var(--t-normal) ease,
+    opacity var(--t-normal) ease,
+    background var(--t-fast) ease,
+    color var(--t-fast) ease;
+}
+
+.ws-tree-project-row:hover .ws-tree-more,
+.ws-tree-project-row:focus-within .ws-tree-more {
+  width: 24px;
+  opacity: 1;
+}
+
+.ws-tree-project-row:hover .ws-tree-more,
+.ws-tree-project-row:focus-within .ws-tree-more,
+.ws-tree-more:focus-visible {
+  width: var(--control-h-md);
+}
+
+.ws-tree-more:hover {
+  /* 不再自己染底（用户 2026-11-05：看着像叠了一层）——
+     行已经有一层 hover 底色，按钮再叠一层不同色就会深出一块。
+     只提亮图标，底色统一由行给。 */
+  background: transparent;
+  color: var(--sidebar-item-fg);
+}
+
+/* Pinned indicator — small pin icon on the right side of the row.
+   It stays at the row's right edge by default (••• button is width:0),
+   and smoothly slides left when the ••• hover-reveal expands. */
+.ws-tree-pinned {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  color: var(--accent-primary);
+  flex-shrink: 0;
+}
+
+/* Per-project action menu (fixed at click position — click's bottom-right) */
+.ws-project-menu {
+  /* **不要**写 `position: fixed` / `z-index`：位置与层级归 `Menu` 的定位层
+     （`AnchoredLayer`）。写了 fixed 就脱离那一层，坐标整体错位 —— 2026-11-06 用户报的偏移。 */
+  position: relative;
+  min-width: 140px;
+  padding: var(--sp-1);
+  background: var(--bg-elevated);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  transform-origin: top left;
+  /* Entrance is JS-driven (usePopoverEnterAnim, WAAPI). */
+}
+
+.ws-project-menu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  padding: var(--sp-2) var(--sp-3);
+  border: none;
+  border-radius: var(--r-sm);
+  background: transparent;
+  font-size: var(--text-body);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ws-project-menu__item:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+
+.ws-project-menu__item:disabled,
+.ws-project-menu__item:disabled:hover {
+  /* 灰着的项（「浏览产物」在一个页面都没有时）：不铺 hover 底、不假装能点。 */
+  background: transparent;
+  color: var(--text-disabled);
+  cursor: default;
+}
+
+.ws-project-menu__item--danger {
+  color: var(--status-error);
+}
+
+.ws-project-menu__item--danger:hover {
+  /* 红底**红字**：上一版只换了底，颜色仍被 `.ws-project-menu__item:hover` 的
+     强调蓝接管 —— 用户 2026-11-06 的截图就是"红底蓝字"。
+     共用 token 见 AGENTS「Every close/remove ✕ hovers red-on-red」。 */
+  background: var(--error-soft-active);
+  color: var(--status-error);
+}
+
+/* Level 2 — project pages (only real pages, plain text rows).
+   Expand/collapse is JS-driven (useCollapseAnim, WAAPI). CSS holds only the
+   resting states: closed = max-height 0 + opacity 0 (set inline by the
+   hook after animation), open = natural height. */
+.ws-tree-pages {
+  display: block;
+  overflow: hidden;
+  /* 项目行 → 第一段会话 = 3px，与"会话 ↔ 会话"同一个值（用户 2026-11-05）。 */
+  margin-top: 3px;
+}
+
+.ws-tree-pages[data-open='true'] {
+  opacity: 1;
+}
+
+.ws-tree-pages__inner {
+  /* 会话拖动时那条插入线是相对它定位的（与项目列表同一个 `.ws-tree-drop`）。 */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  /* 行与行之间 3px（用户 2026-11-05）：与"项目行 → 会话段"同一个值，
+     hover / 选中两块底色之间才不会粘在一起。 */
+  gap: 3px;
+}
+
+.ws-tree-page-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--row-h-sm);
+  /* 左缘对齐项目名的**文字**起点（4 + 24 + 8 = 36）；hover 仍是整行宽，
+     只是前面留白 —— 用户 2026-11-05："前面空一点可以，底色要对齐"。 */
+  padding: 0 var(--sp-3) 0 calc(var(--sp-1) + var(--control-h-sm) + var(--sp-2));
+  /* 和项目行 / 导航行同一个圆角（用户 2026-10-20："项目这块还是没用一致的格式"）。 */
+  border-radius: var(--r-md);
+  color: var(--text-secondary);
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background var(--t-normal) ease,
+    color var(--t-normal) ease;
+}
+
+.ws-tree-page-row:hover {
+  background: var(--bg-neutral-fill);
+}
+
+.ws-tree-page-row--active {
+  background: var(--sidebar-item-bg);
+  color: var(--sidebar-item-fg);
+  font-weight: var(--font-weight-medium);
+}
+
+/* 两类子项都有时才出现的分组标题（单一类型不需要标题去区分） */
+.ws-tree-group {
+  margin: var(--sp-2) 0 2px;
+  padding: 0 var(--sp-3);
+  color: var(--text-tertiary);
+  /* 与「项目」标题同一档（用户 2026-11-06："所有的字体跟这个项目一样大"）：
+     层级靠**颜色**表达，不靠字号忽大忽小。 */
+  font-size: var(--text-body);
+  user-select: none;
+}
+
+/* 对话行是个按钮（点了打开浮窗并切过去），外观与页面行一致 */
+.ws-tree-session-row {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  /* 右侧不留内边距 —— 与项目行同一条规矩（用户 2026-11-05 / 2026-11-06）：
+     行末的 ⋯ 要跟项目行的 ⋯、以及「项目」标题行右上角那颗 ⋯ 落在同一条竖线上。
+     基类 `.ws-tree-page-row` 是给页面行留的 12px，这里收掉。 */
+  padding-right: 0;
+  font-family: inherit;
+  font-size: inherit;
+  text-align: left;
+  /* 标题用**主文字色**（用户 2026-11-06）：项目行与对话行都黑着读；
+     之前对话行跟着页面行的 `--text-secondary` 一起灰，归档的再灰就没有对比了。 */
+  color: var(--text-primary);
+}
+
+/* 归档的对话：**灰一档**，跟还在用的分得开（用户 2026-11-06）。
+   放在 `--active` 之前：当前打开的那一段仍然走蓝底蓝字，不被"归档灰"压掉。 */
+/* 被拖的那一行半透明（跟手的那份是 body 下的虚影，见 `lib/dragGhost`）。 */
+.ws-tree-session-row[data-dragging='true'] {
+  opacity: 0.5;
+}
+
+.ws-tree-session-row[data-archived='true'] {
+  color: var(--text-secondary);
+}
+
+/* 会话行是 <button>，上面这条 `background: transparent` 和 `--active` 同权重、
+   又排在后面，会把选中底盖掉（用户 2026-10-20："会话甚至没有选中的样式"）。
+   用双类把它压回来 —— 当前打开的那条会话和页面行一样是蓝底蓝字。 */
+.ws-tree-session-row.ws-tree-page-row--active {
+  background: var(--sidebar-item-bg);
+  color: var(--sidebar-item-fg);
+}
+
+.ws-tree-session-row.ws-tree-page-row--active .ws-tree-session-time {
+  color: var(--sidebar-item-fg);
+  opacity: 0.72;
+}
+
+/* 会话行（用户 2026-11-06）：标题占满剩余宽度，右侧是"时间（+ 常驻 pin）/ 两枚按钮"。
+   hover 时时间与 pin 收走、按钮在原位展开 —— 不做叠层，宽度不会抖。 */
+.ws-tree-session-main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ws-tree-session-row .ws-tree-session-actions {
+  display: flex;
+  flex-shrink: 0;
+  /* 收起时**不留缝**：两枚按钮宽 0，行距若还在，时间右缘就会比按钮右缘缩进去 2px
+     （用户 2026-11-06："xx 天前是不是也应该跟按钮位置右对齐"）。展开时再补回 2px。 */
+  gap: 0;
+  align-items: center;
+}
+
+.ws-tree-session-row:hover .ws-tree-session-actions,
+.ws-tree-session-row[data-menu-open='true'] .ws-tree-session-actions {
+  gap: 2px;
+}
+
+/* 行首那一格图标位 —— 项目行放文件夹图标的那一列（用户 2026-11-06："放在原来 icon 的位置"）。
+   常态放**置顶标记**，hover 原位换成**「置顶 / 取消置顶」按钮**；两件东西叠在同一格里，
+   所以谁出现都不改行宽。外层宽正好一格（`--control-h-sm`），左侧等量负外边距把自己塞进行首的
+   内边距里、右侧再加上行距：两者相加为 0，标题的起点、时间的右缘都不动。 */
+.ws-tree-session-row .ws-tree-session-pin {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  margin-left: calc(-1 * (var(--control-h-sm) + var(--sp-2)));
+}
+
+/* 标记与按钮同一格：格子只有一格宽，28 的按钮居中溢出的那 2px 是透明的，压不到标题。 */
+.ws-tree-session-row .ws-tree-session-pin > * {
+  grid-area: 1 / 1;
+}
+
+/* 这一格的按钮**不做 0 → 28 的展开**，只翻开透明度：展开宽度比格子宽 4px，居中时会被浏览器
+   按起点对齐（图标偏 2px），跟标记对不上。做成和标记同宽同高，位置就完全重合。 */
+.ws-tree-session-row:hover .ws-tree-session-pin .ws-tree-row-btn,
+.ws-tree-session-row[data-menu-open='true'] .ws-tree-session-pin .ws-tree-row-btn {
+  width: var(--control-h-sm);
+  opacity: 1;
+}
+
+/* 常态不占位：按钮宽 0 / 透明（与项目行同一套 `.ws-tree-row-btn`），行 hover 才展开。 */
+.ws-tree-session-row:hover .ws-tree-session-time,
+.ws-tree-session-row:hover .ws-tree-pinned {
+  display: none;
+}
+
+.ws-tree-session-row:hover .ws-tree-row-btn,
+.ws-tree-session-row[data-menu-open='true'] .ws-tree-row-btn {
+  width: var(--control-h-md);
+  opacity: 1;
+}
+
+/* 菜单开着时这一行保持 hover 外观（菜单 portal 到 body，鼠标一进菜单行就 hover 不到了）。 */
+.ws-tree-session-row[data-menu-open='true'] {
+  background: var(--bg-neutral-fill);
+}
+
+/* 对话行右侧的相对时间（今天/昨天/N 天前）——不抢眼，但一眼能看出新旧 */
+.ws-tree-session-time {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding-left: var(--sp-2);
+  color: var(--text-tertiary);
+  /* 时间**保持小一号**（用户 2026-11-06："这个字怎么突然变这么大？"）：
+     上一轮把侧栏文字统一到「项目」那一档时连它一起提了，行里两个同大的字挤在一起。
+     内容是标题，时间是附注 —— 这一档差异是**有意的**。 */
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 「展开其余 N 个对话」——一行低调的文字按钮，不做成第三种行 */
+.ws-tree-more-row {
+  display: flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--text-tertiary);
+  font-family: inherit;
+  /* 同上一档（「展开其余 N 个对话」也是侧栏里的一行字）。 */
+  font-size: var(--text-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ws-tree-more-row:hover {
+  background: var(--sidebar-item-bg);
+  color: var(--sidebar-item-fg);
+}
+
+/* 类型图标：页面是文件、分析是图表（平铺的同类项靠图标区分） */
+.ws-tree-page-icon {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+}
+
+.ws-tree-page-row--active .ws-tree-page-icon,
+.ws-tree-page-row:hover .ws-tree-page-icon {
+  color: inherit;
+}
+
+.ws-tree-page-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 中文的**墨迹**中心比 line-box 中心低约 0.75px（PingFang 的 ascent / descent 不对称），
+   而行是按 line-box 居中的 —— 于是同一行里图标（几何中心）看着比字**高**，字像"沉下去"了。
+   用户 2026-11-06 指着会话行："感觉有点偏下"；量过：14px 的字墨迹中心比行中心低 0.75px。
+   这两处行文字上提 1px 拉回来。相对定位不参与布局：行高、省略号、命中区域都不变。 */
+.ws-tree-session-row .ws-tree-page-label,
+.ws-tree-project-row .ws-project-name {
+  position: relative;
+  top: -1px;
+}
+
+.ws-sidebar__empty {
+  /* 侧栏里的字统一一档（用户 2026-11-06），空态也不破例；层级靠颜色。 */
+  font-size: var(--text-body);
+  color: var(--text-tertiary);
+  padding: var(--sp-2) var(--sp-2);
+}
+
+/* 项目树里的空态（「暂无对话」）：左缘要与上面的会话标题**同一条线**
+   （4 + 24 + 8 = 36，与 `.ws-tree-page-row` 同一个算式）——
+   用户 2026-11-17："为什么这个不跟前面一样对齐到文字嘞"。 */
+.ws-tree-pages .ws-sidebar__empty {
+  padding-left: calc(var(--sp-1) + var(--control-h-sm) + var(--sp-2));
+}
+
+/* Nav item — one accent at a time (light bg + emphasized text/icon).
+   Active/hover uses a smoother 200ms transition for a less jarring switch
+   between routes (esp. project ↔ global nav). */
+.ws-nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  /* DSH 的导航行：32px 高、8px 圆角、14px 正文。
+     左右各 2px 外边距 = 和新会话按钮同一条边（DSH 的 `.panelRow` 也是 `margin: 0 2px`）：
+     之前导航行比按钮宽 4px，用户 2026-10-20："这个按钮和选中态的宽度不一样"。 */
+  margin: 0 2px;
+  height: var(--row-h-md);
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-md);
+  font-size: var(--text-body);
+  color: var(--text-primary); /* 用户 2026-10-21：顶部导航常态黑字 */
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background var(--t-normal) ease,
+    color var(--t-normal) ease;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.ws-nav-item:hover {
+  background: var(--bg-neutral-fill);
+}
+
+.ws-nav-item--active {
+  background: var(--sidebar-item-bg);
+  color: var(--sidebar-item-fg);
+}
+
+.ws-nav-item--active svg {
+  color: var(--sidebar-item-fg);
+  transition: color var(--t-normal) ease;
+}
+
+.ws-nav-item--disabled {
+  color: var(--text-disabled);
+  cursor: default;
+  opacity: 0.9;
+}
+
+.ws-nav-item--disabled:hover {
+  background: none;
+  color: var(--text-disabled);
+}
+
+/* ── 项目列表的「更多」菜单（排序 / 筛选）────────────────────────
+   外观照 DSH 的菜单：分组标题 + 单选行 + 分隔线；生效的那一项右边打勾。 */
+.ws-proj-menu {
+  /* 位置与层级归 `Menu` 的定位层（`AnchoredLayer`）：面板自己不许定位、也不许抬 z-index，
+     否则会脱离那一层、坐标整体错位（2026-11-06 用户报的偏移）。
+     尺寸与外观对齐 `.topbar-menu`（全仓下拉基准档），别自成小一号。 */
+  position: relative;
+  min-width: 200px;
+  padding: var(--sp-1);
+  background: var(--bg-elevated);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-md);
+}
+
+.ws-proj-menu__group {
+  margin: 0;
+  padding: var(--sp-1) var(--sp-2) 2px;
+  color: var(--text-tertiary);
+  font-size: var(--text-caption);
+}
+
+.ws-proj-menu__item {
+  /* 行指标与 `.topbar-menu__item` 一致：14px 正文 + 8/12 内边距 + --r-sm。
+     之前写成 13px + 固定 30 高，比全仓其它下拉小一号（用户 2026-11-06）。 */
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+  width: 100%;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-sm);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: var(--text-body);
+  text-align: left;
+}
+
+.ws-proj-menu__item:hover {
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+}
+
+/* 生效项：图标与文字保持主色，勾用强调色落右缘 */
+.ws-proj-menu__check {
+  margin-left: auto;
+  color: var(--accent-primary);
+}
+
+/* 危险项：红字；hover **红底红字**（`.ws-proj-menu__item:hover` 会把颜色压成强调蓝，
+   所以这条必须排在它后面、并显式再给一次颜色 —— 与 `.ws-project-menu__item--danger`
+   同一条配方，2026-11-06 那次"红底蓝字"的截图就是少了后半句）。 */
+.ws-proj-menu__item--danger,
+.ws-proj-menu__item--danger svg {
+  color: var(--status-error);
+}
+
+.ws-proj-menu__item--danger:hover {
+  background: var(--error-soft-active);
+  color: var(--status-error);
+}
+
+.ws-proj-menu__item--danger:hover svg {
+  color: var(--status-error);
+}
+
+.ws-proj-menu__sep {
+  height: 1px;
+  margin: var(--sp-1) calc(-1 * var(--sp-1));
+  background: var(--separator-subtle);
+}
+
+/* ── 工作台快捷入口（用户 2026-11-05）────────────────────────────
+   标题「工作台」+ 一条拖尾的细线，下面三块方卡：图标在上、名字在下。
+   方卡比"图标行"多出两件事 —— 点得到的面更大、当前在哪一目了然；
+   比"三行列表"少占纵向（三行 ≈ 96px，方卡 ≈ 66px）。 */
+.ws-sidebar__resources {
+  position: relative;
+  flex-shrink: 0;
+  /* 三段间距统一 12（用户 2026-11-05，以"账号框 → 应用底"为基准）：
+     分割线 → 按钮 = padding-top；按钮 → 账号框 = margin-bottom。
+     横向不内缩：要跟账户行底边对齐。 */
+  margin-top: var(--sp-3);
+  margin-bottom: var(--sp-3);
+  padding: var(--sp-3) 0 0;
+}
+
+/* 通栏分割线（用户 2026-11-05：改成 full 左右贴边），与 nav / 页脚同一条口径 */
+.ws-sidebar__resources::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: calc(-1 * var(--sp-3));
+  right: calc(-1 * var(--sp-3));
+  height: 1px;
+  background: var(--separator-subtle);
+  pointer-events: none;
+}
+
+.ws-sidebar__resource-tiles {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.ws-sidebar__resource {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  min-width: 0;
+  padding: var(--sp-2) 4px;
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-md);
+  background: var(--bg-surface);
+  /* 标签用主文字色（用户 2026-11-06："文字也改成黑色"）；图标自己一档灰，见下。 */
+  color: var(--text-primary);
+  /* 三块快捷卡的标签也与「项目」同档（用户 2026-11-06）。
+     字重也跟**项目名**走（`--font-weight-medium`，用户 2026-11-10："这几个文字，都加粗，
+     跟侧边栏具体项目名的那个一样"）；卡里唯一另一个文字是右上角任务数，它自己有 600，不受影响。 */
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-medium);
+  transition:
+    background var(--t-fast) ease,
+    border-color var(--t-fast) ease,
+    color var(--t-fast) ease;
+}
+
+/**
+ * 图标有**自己的颜色槽**（灰），文字是黑的 —— 所以不能用"行拥有颜色、图标继承"
+ * 那条默认配方：这里两者本来就要不同色（用户 2026-11-06："icon 就灰色"）。
+ * 给的是图标自己的类，不写 `svg { color: … }`（那会把卡片里别的图标一起染了）。
+ */
+.ws-sidebar__resource-icon {
+  display: inline-flex;
+  color: var(--text-tertiary);
+  transition: color var(--t-fast) ease;
+}
+
+/**
+ * hover 与选中**分开**（2026-11-18 改口径）。
+ *
+ * 用户："这里的 hover，应该是灰色那个才对啊，因为有选中态，然后选中态的蓝色边框，去掉"。
+ * 上一版（2026-11-06）让 hover 与选中共用同一套蓝，理由是"选中后鼠标划过不该变样"；
+ * 代价是三块卡里**看不出哪块是当前页**——只要指针停在那儿，每块都像选中的。
+ * 现在：hover 是行悬停那档实心灰（`--row-hover`），蓝色只属于选中；
+ * 选中态也不再描一圈蓝边（浅蓝底 + 蓝字已经够），边框回到常态那条细线。
+ */
+.ws-sidebar__resource:hover {
+  background: var(--row-hover);
+}
+
+.ws-sidebar__resource--active,
+.ws-sidebar__resource--active:hover {
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+}
+
+.ws-sidebar__resource--active .ws-sidebar__resource-icon {
+  color: var(--accent-primary);
+}
+
+/* 任务数挂在卡片右上角，不挤图标 */
+.ws-sidebar__resource .task-center__badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+}
+
+.ws-sidebar__footer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  /* 账号框 → 应用底 = 12px（其它两段都以它为基准）；上方不再画分割线。 */
+  padding: 0 0 var(--sp-3);
+  margin-top: 0;
+  flex-shrink: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Startup stage line (流光). Takes its own row above the user block while a boot
+   step is in flight; it is not rendered at all once startup settles, so the idle
+   footer layout is untouched. */
+.ws-sidebar__boot {
+  flex: 1 0 100%;
+  order: -1;
+  padding: 0 var(--sp-1) var(--sp-2);
+  font-size: var(--text-caption);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ws-sidebar__footer .ws-sidebar__user {
+  flex: 1;
+  min-width: 0;
+}
+
+/* User identity row: avatar + name (click → connection center). */
+.ws-sidebar__user {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-md);
+  /* 主文字色（用户 2026-11-06）：账号是"我是谁"，不该比项目名更淡。 */
+  color: var(--text-primary);
+  font-size: var(--text-body);
+  cursor: pointer;
+  transition: background var(--t-normal) ease;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.ws-sidebar__user:hover {
+  background: var(--bg-neutral-fill);
+}
+.ws-sidebar__avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+/* 本机资料的首字母头像（OS-05，`components/ProfileAvatar`）：尺寸由用的地方给，
+   配色按名字落到 6 档图表色板之一（浅底 + 同色字）。 */
+.profile-avatar {
+  --profile-tone: var(--chart-1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: var(--r-full);
+  background: color-mix(in srgb, var(--profile-tone) 16%, transparent);
+  color: var(--profile-tone);
+  font-weight: var(--font-weight-semibold);
+  user-select: none;
+}
+.profile-avatar[data-tone='2'] {
+  --profile-tone: var(--chart-2);
+}
+.profile-avatar[data-tone='3'] {
+  --profile-tone: var(--chart-3);
+}
+.profile-avatar[data-tone='4'] {
+  --profile-tone: var(--chart-4);
+}
+.profile-avatar[data-tone='5'] {
+  --profile-tone: var(--chart-5);
+}
+.profile-avatar[data-tone='6'] {
+  --profile-tone: var(--chart-7);
+}
+.ws-sidebar__avatar.profile-avatar {
+  font-size: var(--text-caption);
+}
+.ws-sidebar__username {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Footer user block → single trigger opening the account popover
+   (设置 / 检查更新 / 退出登录, design Figure 2). ─────────────────── */
+.ws-sidebar__footer-user {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.ws-sidebar__footer .ws-sidebar__user {
+  width: 100%;
+}
+.ws-sidebar__user-gear {
+  margin-left: auto;
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+  transition: color var(--t-fast);
+}
+.ws-sidebar__user:hover .ws-sidebar__user-gear,
+.ws-sidebar__user[aria-expanded='true'] .ws-sidebar__user-gear {
+  color: var(--text-primary);
+}
+/* Account popover — Level-2 overlay, opens upwards above the footer block.
+   位置、层级、宽度（= 账户区宽）在 `controls/Menu.tsx` 的定位层上。 */
+.ws-sidebar__user-menu {
+  position: relative;
+  /* 原来挂在 `.ws-sidebar__footer` 里继承它的 user-select: none；portal 到 body 后自己写上 */
+  -webkit-user-select: none;
+  user-select: none;
+  min-width: 190px;
+  background: var(--bg-surface);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-float);
+  padding: var(--sp-1);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.ws-sidebar__user-menu-item {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-body);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-sm);
+  text-align: left;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.ws-sidebar__user-menu-item svg {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+.ws-sidebar__user-menu-item:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+/* 动作行 hover 是蓝底蓝字：图标必须跟着行走，不能自己留在灰档 */
+.ws-sidebar__user-menu-item:hover svg {
+  color: inherit;
+}
+
+/* ── Settings navigation sidebar (design Figure 1) ──────────────── */
+.ss-nav {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  overflow: hidden;
+}
+.ss-nav__back {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  height: var(--row-h-lg);
+  padding: 0 var(--sp-3);
+  border: none;
+  background: transparent;
+  /* 与主侧栏同一档：正文黑字（2026-11-17 用户："设置侧边栏的字号改成黑色"）。 */
+  color: var(--text-primary);
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-medium);
+  border-radius: var(--r-md);
+  cursor: pointer;
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+  -webkit-user-select: none;
+  user-select: none;
+}
+.ss-nav__back:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+/* 搜索框（2026-11-18）：照会话工具栏那枚搜索的口径 —— **外框由 `.ss-nav__search` 画**
+   （白底 / `--separator-default` 描边 / `--r-md` 角 / 36px），里面的 `Input` 原语只留
+   语义与光标。以前这里自己写了一身：灰底、`--r-sm` 角、聚焦时蓝边 + 2px 蓝环，
+   跟"输入框聚焦只留光标、不画蓝框"（用户 2026-11-05）对不上，还挂了 `user-select: none`
+   导致框里的字选不中。 */
+.ss-nav__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: var(--control-h-cta);
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-md);
+  background: var(--bg-surface);
+  color: var(--text-tertiary);
+}
+.ss-nav__search-icon {
+  flex: none;
+  color: var(--text-tertiary);
+  pointer-events: none;
+}
+/* 内层只吃满那一格：外框已经画好了，这里再画就会出现"框里套框"。 */
+.ss-nav__search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-primary);
+  font-size: var(--text-body);
+  -webkit-appearance: none;
+  appearance: none;
+}
+.ss-nav__search-input:focus {
+  outline: none;
+  border: 0;
+  box-shadow: none;
+}
+.ss-nav__search-input::placeholder {
+  color: var(--text-tertiary);
+}
+.ss-nav__search-clear {
+  flex: none;
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+}
+.ss-nav__search-clear:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+.ss-nav__empty {
+  font-size: var(--text-body);
+  color: var(--text-tertiary);
+  text-align: center;
+  padding: var(--sp-4) var(--sp-2);
+}
+.ss-nav__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding-bottom: var(--sp-3);
+}
+.ss-nav__group-title {
+  /* 与主侧栏的「项目」标题同一档（2026-11-17）：14 / semibold / 二级色。
+     原来 11 / 三级色，两栏并排时设置这边像"小一号的一套字"。 */
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-secondary);
+  /* 与下面行里**图标那一列**同一条左缘（行内边距 8）。 */
+  margin: 0 0 var(--sp-1) var(--sp-2);
+  letter-spacing: 0;
+  line-height: var(--row-h-sm);
+}
+.ss-nav__items {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.ss-nav__item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  /* 与主侧栏的行同一档（2026-11-17）：34 高、`--r-md` 圆角、正文黑字。
+     原来 30 / `--r-sm` / 二级灰，两栏并排时一眼能看出"两个系统"。 */
+  height: var(--row-h-lg);
+  padding: 0 var(--sp-2);
+  border: none;
+  background: transparent;
+  border-radius: var(--r-md);
+  color: var(--text-primary);
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-medium);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+  -webkit-user-select: none;
+  user-select: none;
+}
+.ss-nav__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  flex-shrink: 0;
+}
+.ss-nav__item:hover:not(.ss-nav__item--disabled) {
+  background: var(--bg-neutral-fill);
+}
+.ss-nav__item--active {
+  /* 与 `.ws-nav-item--active` 同一个底色（主侧栏选中态）。 */
+  background: var(--sidebar-item-bg);
+  color: var(--sidebar-item-fg);
+}
+.ss-nav__item--active svg {
+  color: var(--accent-primary);
+}
+.ss-nav__item--disabled {
+  color: var(--text-disabled);
+  cursor: default;
+  opacity: 0.9;
+}
+.ss-nav__item--disabled:hover {
+  background: none;
+  color: var(--text-disabled);
+}
+
+/* 设置页正文（2026-11-17）：主字体跟全站正文同一档 —— `--font-sans` + `--text-body`。
+   全部设置页共用这一个类，不再靠"从 body 继承"这种隐式约定。 */
+.settings-page {
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  color: var(--text-primary);
+}
+
+/* Main column: context topbar + scrollable content */
+.ws-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--bg-content);
+}
+
+/* Workspace topbar — single row inside .ws-main, sitting on top of the
+   scrollable content. All slots live on one line (traffic-pad? + chrome
+   + context + drag + actions).
+   Height 48px + traffic-light y=20 (native 12px lights → center y=26) →
+   topbar center is also y=24, so native traffic lights and the nav
+   chrome share (roughly) the same horizontal baseline. Traffic lights
+   are pushed 2-4px below the geometric center on purpose because their
+   visual weight sits low. */
+.ws-topbar {
+  height: var(--topbar-h);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  background: var(--bg-toolbar);
+  border-bottom: 1px solid var(--separator-default);
+  padding: 0 var(--sp-3);
+  gap: var(--sp-3);
+}
+
+/* 不画标题栏，但**拖拽带保留**（新建对话，2026-10-19）：
+   透明、同高、只把分隔线也透明掉 —— 内容起始位置不跳，窗口仍然能拖。 */
+.ws-topbar.ws-topbar--ghost {
+  background: transparent;
+  border-bottom-color: transparent;
+}
+
+/* Traffic-light padding — legacy slot for collapsed-topbar chrome layout.
+   Not needed now that chrome is position:absolute on .ws. */
+.ws-topbar__traffic-pad {
+  display: none;
+}
+
+/* Nav chrome — sidebar toggle + back/forward, tight cluster. */
+.ws-topbar__chrome {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+/* Pinned chrome (macOS) — anchored to the WORKSPACE root (.ws), NOT to
+   the topbar or sidebar. This means:
+     • On-screen x is fixed at 88px whether the sidebar is expanded (224px)
+       or collapsed (0px). During the sidebar width transition the chrome
+       does not move at all → smooth animation, single button set.
+     • y = topbar_height/2 = 24px (transformed to center).
+     • Left context (below the topbar) is unaffected — content still flows
+       under the pinned chrome because z-index keeps it above.
+   Design doc §21: Traffic Lights + toggle/back/forward share one line. */
+
+/* ── Windows App Chrome (design doc §11–12) ────────────────────────
+   One in-webview row ABOVE the sidebar+main body. Left: toggle/back/
+   forward + application menus (文件/编辑/视图/帮助). Middle: flexible
+   drag region. The native caption buttons (─ □ ×) stay in the OS frame
+   above the webview. */
+.ws-appchrome {
+  height: 36px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  background: var(--bg-toolbar);
+  border-bottom: 1px solid var(--separator-default);
+  /* Only left padding — right side is filled by caption buttons that
+     must reach the window's true edge (Win11 spec: full-height, edge-
+     to-edge). */
+  padding: 0 0 0 var(--sp-2);
+  gap: var(--sp-2);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ws-appchrome__left {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.ws-appchrome__divider {
+  width: 1px;
+  height: 16px;
+  background: var(--separator-default);
+  margin: 0 var(--sp-2);
+  flex-shrink: 0;
+}
+
+.ws-appchrome__menu {
+  position: relative;
+}
+
+.ws-appchrome__menu-btn {
+  height: var(--control-h-md);
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-sm);
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+}
+
+.ws-appchrome__menu-btn:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+
+.ws-appchrome__menu-pop {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 200px;
+  padding: var(--sp-1);
+  background: var(--bg-elevated);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  z-index: var(--z-chrome-menu);
+}
+
+.ws-appchrome__menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  width: 100%;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-sm);
+  font-size: var(--text-body);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ws-appchrome__menu-item:hover:not(:disabled) {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+
+.ws-appchrome__menu-item:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.ws-appchrome__menu-shortcut {
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+}
+
+.ws-appchrome__menu-sep {
+  height: 1px;
+  background: var(--separator-subtle);
+  margin: var(--sp-1) 0;
+}
+
+.ws-appchrome__drag {
+  flex: 1;
+  align-self: stretch;
+  cursor: default;
+  min-width: var(--sp-4);
+}
+
+/* Windows caption buttons — sit at the top-right of the app chrome row,
+   replacing the native ─ □ × since we set decorations:false. Full-height
+   so they read as first-class window controls, tight 46px wide (Win11
+   spec), close button turns red on hover. */
+.ws-appchrome__caption {
+  display: flex;
+  align-self: stretch;
+  flex-shrink: 0;
+}
+
+.ws-caption-btn {
+  width: 46px;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+}
+
+.ws-caption-btn:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+
+.ws-caption-btn--close:hover {
+  background: var(--window-close-hover);
+  color: var(--text-on-accent);
+}
+
+.ws-topbar__chrome--pinned {
+  position: absolute;
+  /* Default (Windows / Linux): no overlay titlebar, no traffic lights →
+     start at the topbar's own padding-left (sp-3 = 12px). macOS
+     overrides this below to leave room for the native traffic lights. */
+  left: var(--sp-3);
+  top: 0;
+  /* Height matches the topbar's CONTENT (48 − 1px border) so the pinned
+     chrome doesn't cover the topbar's bottom border, and the buttons
+     stay centered relative to that content band. */
+  height: 47px;
+  /* 层级：**必须高于页面内容自己的层**（工作台里左栏/右栏 15、工具栏 24、状态栏 25）。
+     侧栏自动收起后，这三枚从侧栏上方挪到了页面内容上方；不靠这层 z-index 抬起来，
+     它们会被工作台的工具栏盖住、连点都点不到（用户 2026-10-10 报"三个 button 的悬浮说明
+     被挡住了"：当时说明是按钮自己的 `::after`，跟着按钮一起被盖。2026-11-04 起说明挂 body，
+     不再受这层影响，按钮本身仍要它）。
+     取 40：高于内容层（≤25），低于外壳菜单 70、内容区菜单 999、模态 1000。 */
+  z-index: var(--z-chrome);
+  pointer-events: auto;
+  padding: 0 var(--sp-2);
+  /* Fully transparent in both states — the padding-left on
+     .ws-topbar__context already reserves the chrome slot, so the context
+     label never runs under the buttons and no background is needed to
+     hide it. Keeping chrome transparent means the topbar's bottom border
+     AND toolbar background (when expanded, the sidebar background) show
+     through naturally. */
+  background: transparent;
+  transition: left var(--t-fast) ease;
+}
+
+/* Pinned chrome buttons visually sit 1px lower than they should when
+   centered geometrically (font/icon optical center is offset). Lift them
+   by 1px so they align with the native traffic lights' visual baseline. */
+.ws-topbar__chrome--pinned .topbar-icon-btn {
+  margin-top: -1px;
+}
+
+.ws-topbar__context {
+  font-size: var(--text-card);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  /* padding-left is set inline by WorkspaceShell (React) — it computes
+     the exact value needed to align with the current page-frame's
+     content column and clamps to the chrome-clear minimum on macOS
+     collapsed states. The transition below is gated by
+     .ws[data-sidebar-animating] so it only runs during the sidebar
+     collapse/expand (180ms, matching the sidebar WAAPI); on resize and
+     route changes the padding snaps instantly. */
+  padding-left: 0;
+}
+
+/* Sidebar toggle window — interpolate the context/actions insets so they
+   slide smoothly with the sidebar width animation, without replaying a
+   delayed transition on every viewport resize or route change. */
+.ws[data-sidebar-animating='true'] .ws-topbar__context {
+  transition: padding-left var(--dur-180) cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+.ws[data-sidebar-animating='true'] .ws-topbar__actions {
+  transition: margin-right var(--dur-180) cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+/* 四栏那一屏没有外壳顶栏，**栏头就是 context**（`app/ChatSplitHeader`）：它那条
+   `padding-left` 必须跟上面同一条补间，否则侧栏收 / 放时它会瞬移。
+   2026-11-16 用户："窄形态下……收起动画 context 又会左右跳"，以及"只有最右边这枚
+   按钮会抖一下"—— 两个是同一件事：侧栏一收，这枚栏头的 padding 从 12 直接跳到 224
+   （让开红绿灯），而对话栏此刻还只有 320 宽 → 栏头内容放不下，右端那簇按钮被栏的
+   `overflow:hidden` 裁掉再随栏宽长回来。补间之后 padding 与栏宽**一起**长，不溢出。 */
+.ws[data-sidebar-animating='true'] .ws-split-head {
+  transition: padding-left var(--dur-180) cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ws[data-sidebar-animating='true'] .ws-topbar__context,
+  .ws[data-sidebar-animating='true'] .ws-topbar__actions,
+  .ws[data-sidebar-animating='true'] .ws-split-head {
+    transition: none;
+  }
+}
+
+/* Parent segment — weaker than the current title (design doc §4). */
+.ws-topbar__context-parent {
+  font-weight: var(--font-weight-medium);
+  color: var(--text-tertiary);
+}
+
+.ws-topbar__context-sep {
+  font-weight: var(--font-weight-medium);
+  color: var(--text-tertiary);
+}
+
+/* The drag region is the flexible space between context and actions
+   (design doc §25). Full toolbar height so the whole vertical band is
+   draggable; no siblings inside — buttons live outside as flex siblings
+   so drag never gets swallowed by nested interactive elements. */
+.ws-topbar__drag {
+  flex: 1;
+  align-self: stretch;
+  cursor: default;
+  min-width: var(--sp-4);
+}
+
+.ws-topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-shrink: 0;
+  /* Right inset is computed by WorkspaceShell and injected inline as
+     `margin-right` so the actions right-align to the page-frame content
+     column, mirroring the context label's left padding. The inline value
+     is 12px on narrow viewports and the centered content inset on wide
+     ones; it also keeps the right-most button's hover tooltip clear of
+     the window edge. */
+}
+
+/* 「新建页面」菜单（`ProjectPageMenu`）：位置与层级在 `controls/Menu.tsx` 的定位层上，
+   贴住点开它的那个按钮（顶栏那枚或页面空态那枚）。 */
+.topbar-menu {
+  position: relative;
+  min-width: 200px;
+  padding: var(--sp-1);
+  background: var(--bg-elevated);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.topbar-menu__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  width: 100%;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-sm);
+  font-size: var(--text-body);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.topbar-menu__item:hover:not(:disabled) {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+
+.topbar-menu__item:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.topbar-menu__hint {
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+
+/* Sidebar titlebar-pad — a top gutter equal to the toolbar height (40px)
+   so the sidebar's first nav item aligns with the toolbar baseline.
+   On macOS the pad becomes a horizontal row holding: the native
+   traffic-lights slot (kept clear so the OS-rendered lights show through)
+   and the nav chrome (sidebar toggle + back/forward). Padding matches the
+   topbar (var(--sp-3) both sides) so the chrome sits at the SAME x as
+   when the sidebar is collapsed — visual anchor stays consistent across
+   toggle. */
+/* Sidebar titlebar-pad — empty 48px top gutter so the sidebar's first nav
+   item aligns with the toolbar baseline. The macOS chrome is NOT here
+   anymore — it's pinned on .ws (see .ws-topbar__chrome--pinned) so it
+   stays put during the sidebar collapse animation. The native traffic
+   lights still float over this pad's left half via the overlay title
+   bar. */
+.ws-sidebar__titlebar-pad {
+  height: 48px;
+  flex-shrink: 0;
+  /* Cancel the sidebar's own top padding so the pad starts at the
+     sidebar's true top edge (traffic lights sit at y=25 from window top,
+     they must overlap this pad, not the nav row below). */
+  margin: calc(-1 * var(--sp-3)) 0 0;
+}
+
+/* macOS: reserve room for the native traffic lights before the chrome
+   buttons — 88px = trafficLightPosition.x (14) + 3 × 14px lights + gaps
+   (~68) + ~20px gap so all three left-side groups get the same visual
+   rhythm. Windows / Linux keep the default left:sp-3 (no lights). */
+.ws[data-platform='mac'] .ws-topbar__chrome--pinned {
+  left: 88px;
+}
+
+/* macOS fullscreen: native traffic lights hide → chrome slides left to
+   take over the freed traffic-light real estate (design doc §21 target:
+   chrome always sits at the top-left corner of the workspace). */
+.ws[data-platform='mac'][data-fullscreen='true'] .ws-topbar__chrome--pinned {
+  left: 12px;
+}
+
+.ws-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Route-page entrance is JS-driven (useRouteEnterAnim, WAAPI) — no CSS
+   keyframes here; the frame's resting state is just opacity: 1. */
+
+/* ─────────────────────────────
+   RIGHT PANEL (properties)
+   ───────────────────────────── */
+
+/* Color swatches */
+
+/* Prop section: item selected header */
+
+/* DuckDB link */
+
+/* ─────────────────────────────
+   BUTTONS
+   ───────────────────────────── */
+
+/* Pale-accent filled secondary button (used on credential cards). */
+
+/* 工具栏里的**动作按钮**（查询导入工具栏、复合数据集配置页右上角那三个）：
+   平时无底色、灰字，hover 变浅蓝底 + 蓝字（与查询导入的「运行」一致），
+   禁用一律半透明 + `cursor: default`，而且 **hover 不再上色**（点不动的东西别给"能点"的反馈）。
+   尺寸不在这里定：图标按钮用 `.btn--icon`(28px)、文字按钮用 `.btn--sm`(24px) 或模块自己那档。 */
+
+/* ─────────────────────────────
+   CARDS (non-editor pages)
+   ───────────────────────────── */
+.card {
+  background: var(--bg-surface);
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-lg);
+  padding: var(--sp-5);
+}
+
+/* Grid layouts */
+
+/* Deprecated legacy containers — kept only for any stray references. */
+
+.page-section {
+  margin-top: var(--sp-6);
+}
+
+/* First child inside a page should not carry the section's top margin —
+   fixes the blank gap left where the page header/subtitle used to be. */
+.page-section:first-child {
+  margin-top: 0;
+}
+
+/* ── Project overview (Step 2 — task hub) ── */
+
+/* Recent tasks */
+
+/* Dataset chips */
+.overview-datasets {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.overview-dataset {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  cursor: pointer;
+  transition: background var(--t-fast);
+}
+
+.overview-dataset:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+
+.overview-dataset__icon {
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+
+/* Green check for the referenced dataset icon; the name keeps its color. */
+.overview-dataset__icon--added {
+  color: var(--status-success);
+}
+
+.overview-dataset__body {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Single-line row: icon + name + field/row counts. */
+.overview-dataset__row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.overview-dataset__name {
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
+}
+
+.overview-dataset__meta {
+  font-size: var(--text-callout);
+  color: var(--text-tertiary);
+}
+
+/* ── Dataset detail (Step 3) — tabs + actions ── */
+
+/* ── Project overview: disabled cards (Feature Gate) ──
+   Legacy .project-card styles were removed with the four-card overview;
+   these disabled-card rules are kept for any future disabled card usage. */
+
+.page-header {
+  margin-bottom: var(--sp-6);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+}
+
+.page-header__left {
+}
+
+/* Badge */
+
+/* Divider */
+.divider {
+  height: 1px;
+  background: var(--separator-subtle);
+  margin: var(--sp-4) 0;
+}
+
+/* ─────────────────────────────
+   DATASET TABLE
+   ───────────────────────────── */
+/* 列表**不套卡片**：没有描边、没有圆角（用户："数据集列表页也把里面嵌套的圆角矩形去掉吧，
+   就跟你之前去掉查询导入页面的一样"）。
+   去掉的只是"面板外围那一圈"：行的内边距照旧（`var(--sp-2) var(--sp-4)`），表头自带下边线、
+   每行自带一条发丝线，所以去掉外框之后层次仍在；`overflow: hidden` 留着，粘性表头才不会被滚出去。 */
+.dataset-table {
+  overflow: hidden;
+}
+
+/* Fill the remaining viewport height: the page wrapper becomes a flex
+   column and the table stretches, with rows scrollable inside. */
+.dataset-page {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.dataset-table--fill {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.dataset-table--fill .dataset-table__header,
+.dataset-table--fill .dataset-table__row {
+  flex-shrink: 0;
+}
+
+.dataset-table__header,
+.dataset-table__row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr 1fr 6rem;
+  align-items: center;
+  padding: var(--sp-2) var(--sp-4);
+  gap: var(--sp-3);
+}
+
+/* Datasets page (workspace list) — 8 columns with a leading checkbox;
+   the status dot merges into the version column. */
+.dataset-table--fill .dataset-table__header,
+.dataset-table--fill .dataset-table__row {
+  grid-template-columns:
+    24px minmax(140px, 2fr) minmax(72px, 0.9fr) minmax(96px, 1fr)
+    minmax(72px, 0.9fr) minmax(72px, 0.9fr) minmax(140px, 1.4fr) 88px;
+}
+
+.dataset-table__header {
+  background: var(--bg-surface-secondary);
+  border-bottom: 1px solid var(--separator-default);
+  font-size: var(--text-caption);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.dataset-table__row {
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--separator-subtle);
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+  transition: background var(--t-fast);
+}
+
+.dataset-table__row:last-child {
+  border-bottom: none;
+}
+
+.dataset-table__row:hover {
+  background: var(--bg-surface-secondary);
+}
+
+/* Clickable rows (deep-link into dataset detail). */
+.dataset-table__row--link {
+  cursor: pointer;
+}
+
+.dataset-table__row--link:hover .dataset-table__name {
+  color: var(--accent-primary);
+}
+
+.dataset-table__name {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dataset-table__source {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--text-secondary);
+}
+
+.dataset-table__rows {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.dataset-table__time {
+  color: var(--text-tertiary);
+  font-size: var(--text-callout);
+}
+
+.dataset-table__version {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+/* Bold status dot — replaces the text badge next to Ver. in both the
+   workspace dataset list and the project overview references. */
+.dataset-status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-full);
+  flex-shrink: 0;
+}
+
+.dataset-status-dot--green {
+  background: var(--status-success);
+}
+
+.dataset-status-dot--blue {
+  background: var(--status-info);
+}
+
+.dataset-status-dot--red {
+  background: var(--status-error);
+}
+
+.dataset-status-dot--amber {
+  background: var(--status-warning);
+}
+
+.dataset-status-dot--gray {
+  background: var(--text-tertiary);
+}
+
+.dataset-table__empty {
+  color: var(--text-tertiary);
+}
+
+/* ── Dataset row checkboxes ─────────────────────────────────────────────── */
+
+.dataset-table__check {
+  width: 20px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dataset-table__check input[type='checkbox'] {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--accent-primary);
+}
+
+/* ── Dataset detail: compact header + line-separated preview (v4 refactor) ── */
+
+.dataset-detail-title {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.dataset-detail-updated {
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+}
+
+/* Header right side: compact Dataset Summary strip (行 / 列 / 空值率). */
+.ds-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  margin-left: auto; /* 靠右：与左侧 v4/来源形成「一条横贯」左右两端 */
+  font-size: var(--text-caption);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ds-summary__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.ds-summary__item svg {
+  width: 12px;
+  height: 12px;
+  color: var(--text-tertiary);
+}
+
+.ds-summary__item b {
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+}
+
+.ds-summary__sep {
+  width: 1px;
+  height: 12px;
+  background: var(--separator-subtle);
+}
+
+/* ─────────────────────────────
+   PANE（工作面板骨架）
+   ─────────────────────────────
+   一块面板 = 卡片（1px 边框 + r-lg + bg-surface）+ 40px 标题行 + 内容盒。
+   `.pane-root` > `.pane-split` > 若干 `.pane`（`--grow` 的那块吃掉剩余宽度），
+   面板之间用 `.splitbar` 拖；数据集详情用 `pane-root--flush` 去掉卡片壳、贴边三栏。
+
+   两个页面在用同一套：**数据集详情（数据预览）** 与 **页面编辑器（画布）**——
+   原来是 `.dataset-detail-*` 私有的一套，页面编辑器要照数据预览的样子做时
+   直接把这套提成共享原语，不再复制第二份。数据集自己的东西（字段列表、
+   `.dataset-detail-page-head`、`.dataset-detail-fields*`）仍留在 dataset 前缀下。
+   ───────────────────────────── */
+.pane-root {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+/* 数据集详情页：顶部 v4+summary 一条横贯带（top bar 下），与三列用水平线分开 */
+.dataset-detail-page-head {
+  flex-shrink: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between; /* v4/来源 左，summary 右（两端） */
+  gap: var(--sp-3);
+  min-height: 40px;
+  padding: 0 var(--sp-3);
+  margin-bottom: 0;
+  background: var(--bg-surface);
+  /* 版本 / 更新于 / 右侧统计 这一条 meta 与下面三栏之间：不可拖的 1px 分隔线 */
+  border-bottom: 1px solid var(--separator-default);
+}
+
+.dataset-detail-page-head .page-header {
+  margin-bottom: 0;
+  width: auto;
+  align-items: center;
+  flex-wrap: nowrap;
+  min-height: 0;
+  height: auto;
+}
+.dataset-detail-page-head .page-header__left {
+  flex: 0 0 auto; /* 左侧不占满，避免把 summary 挤到换行 */
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: nowrap; /* v4 + 标题/来源 同一行 */
+  min-width: 0;
+}
+.dataset-detail-page-head .page-header__left .dataset-detail-title,
+.dataset-detail-page-head .page-header__left .dataset-detail-updated {
+  white-space: nowrap;
+}
+
+.pane-root .page-header {
+  margin-bottom: var(--sp-2);
+}
+
+.pane-split {
+  display: flex;
+  align-items: stretch;
+  flex: 1;
+  min-height: 0;
+  margin-top: 0;
+  gap: 3px; /* 列间小缝隙（卡片隔开） */
+  padding: 0 6px 6px; /* 左/右/底 6px：三卡离可视边缘 6px */
+  position: relative;
+}
+
+.pane {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 0; /* 内容紧贴标题下沿（无额外空隙） */
+  border: 1px solid var(--separator-default); /* 圆角矩形卡片（含标题行） */
+  border-radius: var(--r-lg);
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+
+.pane--grow {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 数据集详情：三栏贴边、同底色、栏间只用 1px .splitbar；不再用卡片外壳。
+   只作用于这一页（`pane-root--flush`），其他 `.pane` 页面保持卡片式。 */
+.pane-root--flush .pane-split {
+  gap: 0;
+  padding: 0;
+  background: var(--bg-surface);
+}
+.pane-root--flush .pane {
+  border: 0;
+  border-radius: 0;
+  background: var(--bg-surface);
+}
+
+.pane-title,
+.pane-title-row {
+  flex-shrink: 0;
+  /* 40px = 与分析面板的工具条同高。原来 32px 时，标题行里的分段控件上下只剩 2px，
+     跟下方工具条里的同一个控件（40px 行）一比就显矮、显挤。 */
+  height: 40px;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start; /* 标题左对齐 */
+  padding: 0 var(--sp-3); /* 卡片内顶部内边距 */
+}
+.pane-title,
+.pane-title-row > .pane-title {
+  /* 只规范"标题文字"本身（三列标题同一字号）。
+     以前这里用裸 `*` 把整行子元素（包括按钮、分段控件）一起改成 600/主色，覆盖掉了
+     `.btn--primary` 的白字与 `.aseg--on` 的浅蓝选中态——两处都被用户看到了。
+     标题行里的控件都自带完整样式（PreviewHeader / .asegs / .btn / .sel），不需要外力。 */
+  font-size: var(--text-control);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+
+/* 标题行：标题文字 + 控件（PreviewHeader 这类）同一行；中栏那条下沿分割线只给 --grow */
+.pane-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  flex-shrink: 0;
+  height: 40px;
+  min-height: 40px;
+}
+.pane--grow .pane-title-row {
+  border-bottom: 1px solid var(--separator-subtle); /* 标题行下的横向分割线 */
+}
+
+/* 数据洞察标题行 ⋯ 按钮（右对齐；点击在左下角弹出下拉） */
+.dw-titlebtn {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  height: var(--control-h-sm);
+  width: var(--control-h-sm);
+  min-width: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-sm);
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+.dw-titlebtn:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+.dw-titlebtn:active {
+  background: var(--bg-pressed);
+  color: var(--text-primary);
+}
+
+/* 数据洞察 ⋯ 下拉：选择展示哪些块（✓ 正常字体=展示；无✓ 灰字体=不展示） */
+.dw-titlemenu {
+  /* 位置与层级归 `Menu` 的定位层（portal 到 body）；面板留在文档流里，否则定位层量出 0×0 */
+  position: relative;
+  min-width: 150px;
+  background: var(--bg-surface);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-float);
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.dw-titleitem {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-callout);
+  font-weight: var(--font-weight-normal);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: var(--r-sm);
+  text-align: left;
+}
+.dw-titleitem:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+.dw-titlecheck {
+  width: 14px;
+  flex-shrink: 0;
+  text-align: center;
+  color: var(--text-primary);
+}
+.dw-titleitem--off {
+  color: var(--text-tertiary);
+}
+
+.pane-box {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+
+/* 拖动条（字段面板 | 数据预览） */
+.dtype-glyph {
+  font-size: var(--text-caption);
+  font-weight: var(--font-weight-semibold);
+  font-family: var(--font-mono);
+  line-height: 1;
+  color: var(--accent-primary);
+  letter-spacing: -0.02em;
+}
+
+/* ── Topbar context name (clickable rename) ─────────────────────────────── */
+
+.ws-context-name {
+  display: inline-flex;
+  align-items: center;
+  /* 窄栏（四栏里那条对话栏）里要能被压窄、把长标题省略掉 */
+  min-width: 0;
+  max-width: 100%;
+  gap: var(--sp-2);
+  font-size: var(--text-card);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  border-radius: var(--r-md);
+  padding: 0 var(--sp-1);
+  transition: background var(--t-fast);
+}
+
+.ws-context-name:hover {
+  background: var(--accent-soft-hover);
+}
+
+.ws-context-name--pending,
+.ws-context-name--pending:hover {
+  /* 标题还没接上（摆框架那一档）：不给"可点改名"的样子 */
+  background: transparent;
+  cursor: default;
+}
+
+/* 名字这一层负责省略：`text-overflow` 只对"块级里直接排文字"成立，
+   放在 flex 容器上不生效（四栏里那条 320 的对话栏会顶出去）。 */
+.ws-context-name__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ws-context-name__icon {
+  flex: none;
+  color: var(--text-tertiary);
+  opacity: 0;
+  transition: opacity var(--t-fast);
+}
+
+.ws-context-name:hover .ws-context-name__icon {
+  opacity: 1;
+}
+
+.ws-context-name-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+/* 改名输入框 = **侧栏那个搜索框**那一套（用户 2026-11-09："这个输入框也跟前面定的样式拉齐，
+   比如类似搜索框那个"）：`--control-h-cta` 高 / 1px 发丝边 / `--r-md` / 左右 `--sp-3` / 白底。
+   原来是 24 高 + 强调色边框 + `--r-sm` + 3px 焦点环 —— 三个值都跟搜索框不一样，
+   而且焦点环本来就违反"焦点只有光标、不画蓝框"（用户 2026-11-05）。 */
+.ws-context-name-edit__input {
+  height: var(--control-h-cta);
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-md);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-normal);
+  min-width: 120px;
+}
+
+.ws-context-name-edit__input:focus,
+.ws-context-name-edit__input:focus-visible {
+  outline: none;
+  border-color: var(--separator-default);
+  box-shadow: none;
+}
+
+/* ── 使用情况：血缘查看器（Lineage Inspector）─────────────────────────── */
+
+/* Toolbar：视图切换（segmented）+ 图缩放控件 */
+.usage-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--sp-2) var(--sp-5);
+  border-top: 1px solid var(--separator-subtle);
+  border-bottom: 1px solid var(--separator-subtle);
+}
+
+.usage-seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-md);
+}
+.usage-seg__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-body);
+  padding: 4px 12px;
+  border-radius: var(--r-md);
+  cursor: pointer;
+}
+.usage-seg__btn svg {
+  width: 14px;
+  height: 14px;
+}
+.usage-seg__btn--on {
+  background: var(--bg-surface);
+  color: var(--accent-primary);
+  font-weight: var(--font-weight-medium);
+  box-shadow: var(--shadow-hairline);
+}
+
+.usage-toolbar__right {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+.ctl-usage {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 26px;
+  height: var(--control-h-md);
+  padding: 0 8px;
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-sm);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-body);
+}
+.ctl-usage:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+.ctl-usage--text {
+  padding: 0 10px;
+}
+.usage-zoom-label {
+  min-width: 42px;
+  text-align: center;
+  font-size: var(--text-caption);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+}
+
+/* Content */
+.usage-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-height: 0;
+}
+
+/* 列表视图 — compact table（同数据集表格语言） */
+.usage-table-wrap {
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+.usage-table {
+  /* 表头契约变量（tables.css 统一消费）：本族 = default */
+  --table-th-pad: var(--sp-2) var(--sp-3);
+  --table-th-bg: var(--bg-surface);
+  --table-th-border: 1px solid var(--separator-subtle);
+  --table-th-font: var(--text-caption);
+  --table-th-weight: var(--font-weight-medium);
+  --table-th-color: var(--text-tertiary);
+
+  width: 100%;
+  border-collapse: collapse;
+}
+.usage-table th {
+  text-align: left;
+  font-size: var(--text-caption);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-tertiary);
+  padding: var(--sp-2) var(--sp-3);
+  border-bottom: 1px solid var(--separator-subtle);
+  background: var(--bg-surface);
+}
+.usage-table td {
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--text-body);
+  border-bottom: 1px solid var(--separator-subtle);
+}
+.usage-table tbody tr:last-child td {
+  border-bottom: none;
+}
+.usage-table tbody tr:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+.usage-row-clickable {
+  cursor: pointer;
+}
+.usage-cell-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+}
+.usage-cell-meta {
+  color: var(--text-secondary);
+}
+.usage-cell-time {
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-caption);
+}
+.usage-cell-nav {
+  color: var(--text-tertiary);
+}
+.usage-table-empty {
+  padding: var(--sp-4);
+  text-align: center;
+  font-size: var(--text-callout);
+  color: var(--text-tertiary);
+}
+
+/* 类型语义色（仅 icon，不用于大面积） */
+.usage-icon--source {
+  color: var(--status-success);
+}
+.usage-icon--dataset {
+  color: var(--accent-primary);
+}
+.usage-icon--project {
+  color: var(--status-purple);
+}
+
+/* Footer：图例 + Summary（只读） */
+.usage-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--sp-2) var(--sp-5);
+  border-top: 1px solid var(--separator-subtle);
+}
+.usage-legend {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  font-size: var(--text-caption);
+  color: var(--text-secondary);
+}
+.usage-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+.usage-legend__rel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-tertiary);
+}
+.usage-legend__line {
+  width: 18px;
+  height: 0;
+  border-top: 1px solid var(--separator-default);
+}
+.usage-summary {
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Hover-only scrollbars are now a global standard (tokens.css) — the
+   panes below just fill their parent so the viewport's height drives the
+   scroll region. ───────────────────────────────────────────────────────── */
+
+.pane-box .preview-scroll {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  border: none;
+  border-radius: 0;
+}
+
+/* ── Right-side drawer (project data, user request) ────────────────────── */
+
+@keyframes drawer-slide-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+/* ── 右侧 Data Wrangler 面板（数据摘要/统计信息/筛选器/排序，可折叠 section）── */
+.pane--dw {
+  width: 300px;
+  flex-shrink: 0;
+}
+
+.pane--dw .pane-box {
+  padding: 0;
+}
+
+/* ── 数据洞察：3 个可折叠 + 可调高 + 独立滚动块（统计信息并入数据摘要）── */
+.dw-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+.dw-blk {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  /* 折叠/展开时平滑过渡块高与邻居再分配（拖分割线时由 .dw-vdrag 关闭，避免拖感滞后） */
+  transition:
+    flex-grow var(--dur-200) ease-out,
+    flex-basis var(--dur-200) ease-out;
+}
+.dw-panel.dw-vdrag .dw-blk {
+  transition: none;
+}
+.dw-blk-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  height: var(--row-h-md);
+  padding: 0 var(--sp-3);
+  /* 点击目标是里面的 `.collapse-toggle`（共享折叠原语），行本身只是条带 */
+  user-select: none;
+  background: var(--bg-surface);
+}
+.dw-blk-head:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+.dw-blk-head svg {
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+.dw-blk-title {
+  font-size: var(--text-callout);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+/* 收起头右侧 ⋯ 按钮（筛选器/排序；靠右） */
+/* 静止色由 IconButton 的 `quiet` 档给（同为 tertiary）；这里不能再写 color：
+   layout 层压过 primitives，会把 `.iconbtn:hover` 的蓝字压回灰色。 */
+.dw-blk-head .dw-headmenu {
+  margin-left: auto;
+}
+.dw-blk-badge {
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-caption);
+  color: var(--accent-primary);
+  font-weight: var(--font-weight-semibold);
+}
+.dw-blk-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable; /* fallback：无 overlay 的引擎预留槽位，滚动条出现/消失都不挤动内容 */
+  padding: 2px var(--sp-3) var(--sp-3);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--bg-surface);
+}
+/* 真·overlay 滚动条（macOS WKWebView 支持）：滚动条浮在内容上、不占布局宽度，
+   出现/消失都无感，内容始终满宽（不用永久预留槽位）。 */
+@supports (overflow: overlay) {
+  .dw-blk-body {
+    overflow-y: overlay;
+    scrollbar-gutter: auto;
+  }
+}
+/* 块间那条边界走 `<Splitter axis="row">`（2026-11-03 收口）：
+   1px 缝 + 11px 命中区 + 键盘，不再自己写 3px 宽的蓝带。 */
+/* 数据摘要下的「统计信息」子区小标题 */
+.dw-subtitle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--text-callout);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  margin: 6px 0 2px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+}
+.dw-subtitle:hover {
+  color: var(--text-primary);
+}
+.dw-subtitle svg {
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+
+.dw-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  align-items: baseline;
+  font-size: var(--text-callout);
+  padding: 2px 0;
+}
+.dw-lbl {
+  color: var(--text-secondary);
+}
+.dw-val {
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.dw-desc {
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+  margin: 2px 0 6px;
+}
+.dw-empty {
+  font-size: var(--text-callout);
+  color: var(--text-tertiary);
+  padding: 4px 0;
+}
+.dw-chk {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-callout);
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 4px 0;
+}
+.dw-chk input {
+  accent-color: var(--accent-primary);
+}
+.dw-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: transparent;
+  color: var(--accent-primary);
+  font: inherit;
+  font-size: var(--text-callout);
+  cursor: pointer;
+  padding: 4px 0;
+  margin-top: 4px;
+}
+.dw-add:hover {
+  opacity: 0.8;
+}
+.dw-cond {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 3px 0;
+  transition: background var(--t-fast);
+}
+/* 条件行 18px 左对齐缘（与组头 grip 同位 → 条件 op/和 落在 line①） */
+.dw-cond-gutter {
+  flex-shrink: 0;
+  width: 18px;
+}
+/* 条件主体（op/值）填满到 Aa 列；右侧固定：Aa + 删除槽位，使 Aa 恒定在 line② */
+.dw-cond-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+.dw-cond-right {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+.dw-del-slot {
+  visibility: hidden;
+  width: var(--control-h-md);
+  height: var(--control-h-md);
+  flex-shrink: 0;
+  display: inline-block;
+}
+.dw-input {
+  flex: 1;
+  min-width: 0;
+  height: var(--control-h-md);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-sm);
+  background: var(--bg-surface);
+  font: inherit;
+  font-size: var(--text-callout);
+  padding: 0 6px;
+  color: var(--text-primary);
+}
+/* 操作符：需要值时定宽（右侧值输入填满至 Aa），无值时撑满（Aa 保持不动） */
+.dw-input.dw-op {
+  flex: 0 0 auto;
+  min-width: 88px;
+  max-width: 44%;
+}
+.dw-input.dw-op--fill {
+  flex: 1 1 auto;
+  max-width: none;
+}
+/* 面板里的下拉（共享 `Select`）：外观由 `.sel` 提供，这里只把它压到这个面板的紧凑档
+   （26px / 12px 字）。选择器必须比 `.sel` 更具体——`controls.css` 在 `layout.css` 之后加载，
+   同权重时它的规则会赢（AGENTS 里那条分工就是这么定的）。 */
+.dw-panel .sel.dw-input {
+  height: var(--control-h-md);
+  font-size: var(--text-callout);
+  padding: 0 6px;
+}
+.dw-input.dw-val {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* 组内「添加条件」左缘对齐 line① */
+.dw-add--indent {
+  align-self: flex-start;
+  margin-left: var(--sp-4);
+}
+
+/* ── 筛选器（两层：筛选器组 → 条件）────────────────────────────── */
+.dw-fgroup {
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-md);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin-top: 6px;
+}
+.dw-fgroup-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+/* 可点击切换的 和/或（点击 和↔或） */
+.dw-logic-toggle {
+  flex-shrink: 0;
+  width: 34px;
+  height: var(--control-h-sm);
+  border: none;
+  border-radius: var(--r-sm);
+  background: var(--bg-neutral-fill);
+  color: var(--accent-primary);
+  font: inherit;
+  font-size: var(--text-caption);
+  font-weight: var(--font-weight-semibold);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+}
+.dw-logic-toggle:hover {
+  background: var(--bg-pressed);
+}
+.dw-logic-toggle--or {
+  color: var(--status-warning);
+}
+/* 与 和/或 同宽占位（对齐列选择） */
+
+/* Aa 区分大小写 */
+.dw-aa[class] {
+  font-size: var(--text-caption);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.3px;
+}
+.dw-aa--on[class] {
+  color: var(--accent-primary);
+  font-weight: var(--font-weight-bold);
+}
+/* 汇总行：N 个筛选器，具有 M 个条件 */
+.dw-summary {
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+  padding: 2px 0;
+}
+
+/* ── 排序（对值进行排序）────────────────────────────────────── */
+.dw-sort-heading {
+  font-size: var(--text-callout);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  padding: 2px 0 0;
+}
+
+/* 排序行 / 筛选组 / 收起头的 ⋯ 菜单 */
+.dw-sort-menu {
+  /* 位置与层级归 `Menu` 的定位层（portal 到 body）；面板留在文档流里，否则定位层量出 0×0 */
+  position: relative;
+  min-width: 170px;
+  background: var(--bg-surface);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-float);
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.dw-mitem {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-callout);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: var(--r-sm);
+  text-align: left;
+}
+.dw-mitem svg {
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+.dw-mitem:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+.dw-mitem:disabled {
+  color: var(--text-tertiary);
+  opacity: 0.5;
+  cursor: default;
+  background: transparent;
+}
+
+/* ⋯ 菜单按钮：hover 显示（Data Wrangler 行/组旁 ⋯）；菜单打开时保持显示 */
+.dw-hoverbtn {
+  opacity: 0;
+  transition: opacity var(--t-fast);
+}
+.dw-cond:hover .dw-hoverbtn,
+.dw-fgroup-head:hover .dw-hoverbtn,
+.dw-hoverbtn.dw-open {
+  opacity: 1;
+}
+
+/* 列头排序菜单 */
+.col-sort-menu {
+  /* 位置与层级归 `Menu` 的定位层（portal 到 body）；面板留在文档流里，否则定位层量出 0×0 */
+  position: relative;
+  min-width: 160px;
+  max-width: 240px;
+  background: var(--bg-surface);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-float-soft);
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.col-sort-menu .cam-item {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cell-menu-head {
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+  padding: var(--sp-1) var(--sp-2);
+  border-bottom: 1px solid var(--separator-subtle);
+  margin-bottom: 2px;
+  white-space: nowrap;
+}
+
+/* 排序拖拽 grip（调整排序依据顺序） */
+.dw-grip {
+  color: var(--text-tertiary);
+  cursor: grab;
+  font-size: var(--text-control);
+  flex-shrink: 0;
+  width: 18px; /* 与条件行 gutter（18px）同位 → 组头字段选择左缘落在 line① */
+  user-select: none;
+}
+.dw-grip:active {
+  cursor: grabbing;
+}
+
+/* 拖拽动效：被拖起的行/组高亮 + 目标插入线（清晰） */
+.dw-cond,
+.dw-fgroup {
+  position: relative;
+}
+.dw-cond.dw-dragging,
+.dw-fgroup.dw-dragging {
+  z-index: 2;
+  background: var(--accent-soft);
+  border-color: var(--accent-primary);
+  box-shadow: var(--shadow-pop);
+  cursor: grabbing;
+  user-select: none;
+}
+.dw-cond.dw-dragging .dw-input,
+.dw-fgroup.dw-dragging .dw-input {
+  opacity: 0.75;
+}
+.dw-drop-line {
+  position: fixed;
+  z-index: var(--z-float);
+  height: 2px;
+  /* 2px 高的插入线：浏览器会把 4px 圆角等比压到 1px，所以视觉上跟原来一样 */
+  border-radius: var(--r-xs);
+  background: var(--accent-primary);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-primary) 32%, transparent);
+  pointer-events: none;
+}
+/* 拖动虚影：浮层复刻被拖行/组，跟随鼠标（保留源行高亮 + 插入线动画） */
+/* 右侧面板标题：左对齐到折叠箭头（与 section 头左缘一致）*/
+.pane--dw .pane-title-row .pane-title {
+  padding-left: 0; /* 标题随 pane-title-row 的 sp-3 左缘对齐折叠箭头 */
+}
+
+/* 数据预览标题左移 4px（与字段/洞察标题视觉齐平）*/
+.pane--grow .pane-title-row .preview-header__title {
+  margin-left: -4px;
+}
+
+/* ── 凭证管理（Credentials / 连接中心）──────────────────────────── */
+
+/* Amber badge used for "需处理 / 即将到期" states. */
+
+/* Spinning animation for the refresh-all action icon. */
+.spin {
+  animation: cred-spin 0.8s linear infinite;
+}
+@keyframes cred-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes cred-check-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ─────────────────────────────────────
+   Appearance settings (主题 cards + 代码预览 rows + 实时预览)
+   Reference-native style: plain section title + muted desc; rows use
+   label/desc left, control right; code preview panels tint to theme bg.
+   ───────────────────────────────────── */
+.ap-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.ap-section-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: 0 var(--sp-2);
+}
+.ap-section-title {
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+.ap-section-desc {
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+  margin: 0;
+}
+
+/* Theme mode cards (浅色 / 深色 / 跟随系统) */
+.ap-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-2);
+}
+
+/* 设置里的行列表：与快捷键那张卡片同一个壳（白底 / 暗色 surface + 细描边）。
+   2026-11-17 用户："这种圆角矩形块，背景都统一改成按键里面的样式吧，这样的灰色确实不好看"
+   —— 原来用 `--bg-surface-secondary`（浅灰），跟 `kb-list` 的白底不是一套。 */
+.ap-rows {
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  background: var(--bg-surface);
+}
+.ap-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+}
+.ap-row + .ap-row {
+  border-top: 1px solid var(--separator-subtle);
+}
+.ap-row__labels {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ap-row__label {
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+}
+.ap-row__desc {
+  font-size: var(--text-caption);
+  color: var(--text-secondary);
+}
+/* 代码主题下拉：外观交给共享 `Select`（.sel 管高度/边框/圆角/caret/四态），
+   这里只管不被挤窄——原来这枚原生 select 自己画了一套边框与内联 SVG 箭头。
+   原来这里还有一条 `min-width: 150px`：换成 `.sel` 之后一直被 controls.css 的
+   `.sel { min-width: 0 }`（同权重、后加载）压掉，从没生效过；上 `@layer` 后 layout 层
+   压过 primitives，它会突然生效把四枚下拉撑到 150px，所以删掉，保持现在的宽度。 */
+.ap-select {
+  flex-shrink: 0;
+}
+
+/* 开关：共享件 `.switch`（components/controls/Switch.tsx），这里不再有 `.ap-switch` */
+
+/* Range (代码字号) */
+.ap-range-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.ap-range {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 150px;
+  height: 4px;
+  border-radius: var(--r-full);
+  outline: none;
+  cursor: pointer;
+}
+.ap-range::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--bg-elevated);
+  border: 1px solid var(--separator-default);
+  box-shadow: var(--shadow-knob);
+}
+.ap-range-value {
+  min-width: 20px;
+  font-size: var(--text-body);
+  color: var(--text-primary);
+  text-align: right;
+}
+
+/* 实时预览 (code preview panels) */
+.ap-preview-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+}
+.ap-preview {
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+.ap-preview__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--separator-subtle);
+}
+.ap-preview__title {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+  /* 标题跟随应用主题，避免在相反模式下看不见。 */
+  color: var(--text-primary);
+}
+.ap-preview__sub {
+  font-size: var(--text-caption);
+  font-weight: var(--font-weight-normal);
+  color: var(--text-secondary);
+}
+/* 徽章本体走共享 `.badge`（size=lg / shape=rect / tone=blue），这里只剩截断与最大宽度 */
+.ap-preview__badge {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ap-preview__body {
+  padding: var(--sp-2) var(--sp-3) var(--sp-3);
+}
+
+/* ─────────────────────────
+   Keyboard shortcuts — search + row list with keycap chips (reference style)
+   ───────────────────────── */
+.kb-root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  width: 100%;
+}
+
+/* 快捷键按**作用域**分组（SQL 编辑器 / 页面编辑器 / 将来的其他模块）：
+   组头一行小字，下面一张卡片列表。见 `lib/pageEditor/canvasShortcuts.ts`。 */
+.kb-group + .kb-list {
+  margin-top: var(--sp-2);
+}
+.kb-list + .kb-group {
+  margin-top: var(--sp-5);
+}
+.kb-group__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-2);
+}
+.kb-group__title {
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+.kb-group__hint {
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+}
+.kb-group__action {
+  margin-left: auto;
+}
+.kb-list {
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  background: var(--bg-surface);
+}
+.kb-icon-btn {
+  width: var(--control-h-lg);
+  height: var(--control-h-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+}
+.kb-icon-btn:hover {
+  background: var(--accent-soft-hover);
+  color: var(--sidebar-item-fg);
+}
+
+/* Keycap chips — each key in its own box, joined by "+" */
+.kb-combo {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 46px;
+}
+.kb-plus {
+  color: var(--text-tertiary);
+  font-size: var(--text-caption);
+  flex-shrink: 0;
+}
+.kb-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 var(--sp-1);
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-sm);
+  background: var(--bg-surface-secondary);
+  color: var(--text-primary);
+  font-size: var(--text-callout);
+  font-weight: var(--font-weight-medium);
+}
+/* Recording prompt chip */
+.kb-keycap--recording {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 96px;
+  height: 26px;
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--accent-primary);
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+  font-size: var(--text-caption);
+}
+.kb-empty {
+  font-size: var(--text-body);
+  color: var(--text-tertiary);
+  text-align: center;
+  padding: var(--sp-6);
+}
+.kb-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-2);
+}
+.kb-legend {
+  flex: 1;
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+  padding: 0;
+  margin: 0;
+}
+.kb-icon-btn--toolbar {
+  color: var(--text-tertiary);
+}
+
+/* 侧栏的「新会话」：DSH 那枚 —— 整宽、描边、圆角、内容**居中**、左边一个 ⊕。
+   它在顶部分割线与「主页」之间，是侧栏里唯一的主行动，但仍用描边而不是实心强调色
+   （强调色留给真正的"发出去"）。 */
+.ws-sidebar__new-chat {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  /* DSH：38px 高、12px 圆角、0.5px 细边、浮起底、14/22/500。
+     高度归控件梯子的 CTA 档 36（2026-10-22 行高收口：38 是控件上的孤立值，不是行）。 */
+  width: 100%;
+  height: var(--control-h-cta);
+  /* 视觉上量到「主页」的图标/文字，而不是 hover 框：按钮 2 + nav gap 2 +
+     行内垂直留白 8 = 12，与上方「分割线 -> 按钮」的 12 对齐。 */
+  margin: 0;
+  padding: 0 var(--sp-3);
+  /* DSH 的 `border-l3`：浅色 12% 黑 / 深色 16% 白 —— 深色下用 `--separator-subtle`
+     （灰 36%）几乎看不见，用户 2026-10-20："dsh 有个边框"。 */
+  border: 0.5px solid var(--button-elevated-border);
+  border-radius: var(--r-md);
+  background: var(--bg-button-elevated);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background var(--t-normal) ease,
+    border-color var(--t-normal) ease;
+}
+
+.ws-sidebar__new-chat:hover {
+  /* 变深（DSH 的 `button-floating-hover`）：之前用 `--bg-hover`（8% 白）是变浅，
+     用户 2026-10-20 指出方向反了。边框保持不动。 */
+  background: var(--button-elevated-hover);
+}
+
+/* 侧栏分割线：贴在 nav / projects / footer 的顶边，向左右各吃 12px 的 stage
+   padding，画到侧栏的两边（用户 2026-10-20："分割线没有到两边"）。 */
+
+/* ── 选中态在 hover 时保持不变 ────────────────────────────────────────
+   用户 2026-10-21：选中了就不该再退化成 hover 态（灰底）。
+   `:hover` 挂在**带选中态的那一段**上（`.active .icon` 这类后代规则不会被误挂到后代）。
+   放在文件末尾，保证压过同权重的 `:hover` 灰底。
+   ─────────────────────────────────────────────────────────────── */
+.ws-tree-page-row--active:hover {
+  background: var(--sidebar-item-bg);
+  color: var(--sidebar-item-fg);
+  font-weight: var(--font-weight-medium);
+}
+.ws-tree-session-row.ws-tree-page-row--active:hover {
+  background: var(--sidebar-item-bg);
+  color: var(--sidebar-item-fg);
+}
+.ws-nav-item--active:hover {
+  background: var(--sidebar-item-bg);
+  color: var(--sidebar-item-fg);
+}
+.ss-nav__item--active:hover {
+  background: var(--accent-soft);
+  color: var(--sidebar-item-fg);
+}
+
+/* 项目行内的两个动作按钮（新对话 / 项目操作）
+   —— 与行共用一层 hover 底色，自己不染底（用户 2026-11-05/06）。 */
+.ws-tree-row-btn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 0;
+  height: var(--control-h-sm);
+  overflow: hidden;
+  color: var(--text-tertiary);
+  border-radius: var(--r-sm);
+  opacity: 0;
+  /* 不做出现/消失动画（用户 2026-11-06）：hover 一来就位，一走就收。
+     注意**不要**加 `:focus-within` —— 点完 ⋯ 焦点还留在按钮上，会让它 hover 结束后不消失。 */
+  transition: color var(--t-fast);
+}
+
+.ws-tree-project-row:hover .ws-tree-row-btn {
+  width: var(--control-h-md);
+  opacity: 1;
+}
+
+.ws-tree-project-row:hover .ws-tree-folder {
+  /* 文件夹是**整行**的指示：跟着行走，行 hover 就变蓝
+     （图标原来写死 tertiary，不继承行的 color）。 */
+  color: var(--accent-primary);
+}
+
+.ws-tree-row-btn:hover {
+  /* 行内这两个按钮**只在悬停到按钮本身**时才变蓝（用户 2026-11-06）；
+     行 hover 时它们保持灰色，避免整行一下子亮四块。
+     底色仍由行给，按钮自己不染底。 */
+  background: transparent;
+  color: var(--accent-primary);
+}
+
+/* 文件夹图标不再是按钮：没有独立底色，跟着行一起亮 */
+.ws-tree-folder {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  color: var(--text-tertiary);
+}
+
+/* 行内两个动作按钮成组：间距 2px（与标题行那三个图标同一档）；
+   靠右对齐，名字再长也不会把它们挤走。 */
+.ws-tree-row-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 2px;
+  align-items: center;
+  margin-left: auto;
+}
+
+/* 项目操作菜单开着时：这一行维持 hover 的外观与按钮可见
+   （用户 2026-11-06；菜单 portal 到 body，鼠标一进菜单行就失焦了）。 */
+.ws-tree-project-row[data-menu-open='true'] {
+  background: var(--accent-soft-hover);
+  color: var(--accent-primary);
+}
+
+.ws-tree-project-row[data-menu-open='true'] .ws-tree-folder {
+  color: var(--accent-primary);
+}
+
+.ws-tree-project-row[data-menu-open='true'] .ws-tree-row-btn {
+  width: var(--control-h-md);
+  opacity: 1;
+}
+
+/* ── 顶栏右端：产物开关 + 页面动作 ───────────────────────────────────
+   两者共用同一根右缘：`alignRight` 由外壳写在这一层（原来在动作区自己身上）。 */
+.ws-topbar__trailing {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+/* 侧栏收放时，右缘那份内边距要跟着补间（原来这条挂在 `.ws-topbar__actions` 上）。 */
+.ws[data-sidebar-animating='true'] .ws-topbar__trailing {
+  transition: margin-right var(--dur-180) cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ws[data-sidebar-animating='true'] .ws-topbar__trailing {
+    transition: none;
+  }
+}
+
+/* ── 右侧「产物」栏（用户 2026-11-06） ───────────────────────────────
+   与左侧栏同一条边界规矩：栏间那条 1px 缝由 `<Splitter/>` 自己画，这一栏**不画 border**。
+   宽度上下限与左栏共用 `lib/shellLayout`（默认 280 / 260–320）。 */
+.ws-artifacts {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  min-width: 0;
+  /* 收 / 放时从左边裁：宽度由 `useSidebarCollapseAnim` 写在行内（与左栏同一个 hook）。 */
+  overflow: hidden;
+
+  /* 与主视区**同一张底**（用户 2026-11-06："格式调成一样的，就白的"）——
+     它是一块工作区，不是侧栏：底色靠那条缝和左栏分开就够了。 */
+  background: var(--bg-content);
+}
+
+/* 内层按**固定宽**排版（宽度从 React 来），外层只负责被裁 —— 与左栏
+   `.ws-sidebar__stage` 同一条思路：动画途中内容不重排，看起来是"盖 / 露"。 */
+.ws-artifacts__inner {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  height: 100%;
+  min-width: 0;
+}
+
+/* 这一栏的头 = **顶栏本身**（`className` 里同时挂着 `.ws-topbar`）：
+   高度 / 内边距 / 那条 context 线 / 底色全从这里继承，这里只留这一栏自己的两件事 ——
+   标题与计数挨得近一点、计数把剩下的宽度吃掉。 */
+.ws-artifacts__head {
+  gap: var(--sp-2);
+}
+
+/* 栏头那枚类型图标（与对话栏、编辑器栏头同一个位置与语义）。 */
+.ws-artifacts__title-icon {
+  flex: none;
+  color: var(--text-tertiary);
+}
+
+/* 与 `.ws-topbar__context` 同一档（16 / semibold）：两栏的标题读起来必须是一个梯子。 */
+.ws-artifacts__title {
+  font-size: var(--text-card);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.ws-artifacts__close {
+  margin-left: auto;
+}
+
+/* ── 面板自己那一行（用户 2026-11-09："产物这里，也跟图层一样"）──────────────
+   与 `.dash .layer-head` **同一套度量**（那一份在画布作用域里、这一份在 shell 里，样式各写一份，
+   数字必须一致）：46 高（= 编辑器工具栏那一档，含 1px 底线）、左右 `--sp-3`、底线通栏且用
+   `--separator-subtle`；左边「N 个页面」，右边三枚 `.ws-ctrl-btn`（搜索 / 新建页面 / 更多）。
+   46 这一档是"切页签时这条线不跳"用的：图层那份也是 46。 */
+.ws-artifacts__head-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+  height: 46px;
+  padding: 0 var(--sp-3);
+  margin-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--separator-subtle);
+}
+
+.ws-artifacts__headline {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  width: 100%;
+  transform-origin: right center;
+  /* 整条都用 token：`--t-fast` 自带 easing，后面不能再拼 `ease`（拼了整条声明非法）。 */
+  transition:
+    opacity var(--t-fast),
+    transform var(--t-fast);
+}
+
+/* 「N 个页面」= 侧栏「项目」/ 图层头那一档：一组东西的标题，不比里面的条目小。 */
+.ws-artifacts__count {
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+  /* 与「N 个图层」同一档、也是**主文字色**（用户 2026-11-10："这个和产物那个，字体都变黑"）：
+     它是这一栏内容的标题，不是附注。 */
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 三枚图标钮靠右；盒子走共享的 `.ws-ctrl-btn`（24 / 14 图标，与侧栏、图层头同一档）。 */
+.ws-artifacts__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+
+/* 搜索框**叠在同一格里**（与侧栏「项目」、图层头同一个手势）：点了原地展开，
+   `opacity` + `scaleX` 从右缘起、两档时长都走 token。 */
+.ws-artifacts__search {
+  position: absolute;
+  top: 50%;
+  left: var(--sp-3);
+  right: var(--sp-3);
+  height: var(--control-h-cta);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-md);
+  background: var(--bg-surface);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%) scaleX(0.9);
+  transform-origin: right center;
+  transition:
+    opacity var(--t-fast),
+    transform var(--t-normal);
+}
+
+.ws-artifacts__head-row[data-searching='true'] .ws-artifacts__headline {
+  opacity: 0;
+  pointer-events: none;
+  transform: scaleX(0.9);
+}
+
+.ws-artifacts__head-row[data-searching='true'] .ws-artifacts__search {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(-50%);
+}
+
+.ws-artifacts__search-icon {
+  flex: none;
+  color: var(--text-tertiary);
+}
+
+/* 框由外面那层 `.ws-artifacts__search` 画：把 `Input` 原语的默认框（padding / border /
+   背景 / 圆角）在这一档里全部打掉，否则会出现"外框 + 内框"。 */
+.ws-artifacts__head-row .ws-artifacts__search-input {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--text-control);
+  color: var(--text-primary);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.ws-artifacts__head-row .ws-artifacts__search-input:focus {
+  outline: none;
+  border: 0;
+  box-shadow: none;
+}
+
+.ws-artifacts__head-row .ws-artifacts__search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+
+.ws-artifacts__search-clear {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text-tertiary);
+  cursor: pointer;
+}
+
+.ws-artifacts__search-clear:hover {
+  /* 「关闭」控件一律红底红字（仓库统一配方，见 AGENTS「Icon buttons」） */
+  background: var(--error-soft-active);
+  color: var(--status-error);
+}
+
+/* 图层 / 组件的落点（用户 2026-11-09）：画布把**同一份面板** portal 进来，容器带 `.dash`，
+   于是画布那份样式表（整份限定在 `.dash` 下）照样命中 —— 不写第二套面板样式。 */
+.ws-artifacts__panel {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* 底部 navigator（`产物 / 图层 / 组件`）：**与编辑器状态栏同高**（`.dash-page` 的 status 行
+   34px）、同一条上边线 —— 两栏的底缘才是齐的（用户 2026-11-09 画的那条红线）。
+   页面没打开时整条不画（状态在 `lib/artifactsNav`）。 */
+.ws-artifacts__nav {
+  display: flex;
+  align-items: stretch;
+  flex: none;
+  height: 34px;
+  border-top: 1px solid var(--separator-default);
+  background: var(--bg-surface);
+}
+
+.ws-artifacts__tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  /* 字色 / 字号跟**左侧栏那三块资源卡**同一档（用户 2026-11-09："字体跳成黑色，大小跟图 2 一致"）：
+     卡片是 `--text-primary` + `--text-body`（14），页签原来灰一档、小一号（13）。
+     不再带图标（同一条要求），所以也不留 `gap`。 */
+  color: var(--text-primary);
+  font-size: var(--text-body);
+  /* 字重与左侧栏的项目名同一档（用户 2026-11-10："这几个文字，都加粗，跟侧边栏具体项目名的那个一样"）。
+     选中那枚**不靠字重**区分 —— 它本来就是强调色 + 底部 2px，三枚一样粗细。 */
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ws-artifacts__tab:hover {
+  color: var(--text-primary);
+}
+
+/* 选中 = 强调色 + 底部那一条 2px（用户 2026-11-09："选中变蓝怎么删掉了？保留吧"）。
+   未选中是黑的（跟资源卡同档），选中的那枚变蓝 —— 一眼能看出当前在哪一块。 */
+.ws-artifacts__tab.active {
+  color: var(--accent-primary);
+}
+
+.ws-artifacts__tab.active::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: var(--accent-primary);
+}
+
+.ws-artifacts__list {
+  /* 纵向排 + 行间 3px（用户 2026-11-16）：与侧栏树 `.ws-tree-pages__inner`、
+     图层树 `.layers-list` **同一个值** —— 两边都是圆角高亮行，挨着排会在四角
+     留出一道"上宽下窄"的缺口，看着像间隔不对；3px 的缝才和那两处一致。 */
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  /* 左右 `--sp-3`：与左侧栏（`.ws-sidebar__stage` 的 12）以及这一栏的栏头同一条留白
+     （用户 2026-11-09："边距也跟左侧边栏拉齐"）。行自己不再加内边距，高亮就贴这条留白起。 */
+  padding: 0 var(--sp-3) var(--sp-2);
+  list-style: none;
+}
+
+/* ── 产物行（用户 2026-11-09："字体、icon 大小，边距也跟左侧边栏拉齐……hover 的时候，
+   出现一个三个点的按钮，样式也和左侧边栏拉齐"）─────────────────────────────
+   与侧栏那些行**同一套度量**：行高 `--row-h-sm`（30）、圆角 `--r-md`、正文 `--text-body`（14）、
+   行内间距 `--sp-2`、时间 `--text-caption` + 三级色 + 等宽数字（= 侧栏「18 天前」那一档）、
+   行末那枚 ⋯ 直接用侧栏的 `.ws-tree-row-btn`（宽 0 + 透明 → `--control-h-md`，不做出现动画，
+   **不吃 `:focus-within`**）。行自己是 `<div>`、标题那截才是 `<button>` ——
+   按钮不能套按钮（侧栏的会话行同一个结构）。 */
+.ws-artifacts__row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--row-h-sm);
+  /* 与左侧栏 / 图层那一份**同一套**：行从 12 那条留白上起（`ul` 的 `--sp-3`），
+     行自己再留 `--sp-1`（4）→ 图标槽 24 → 名字在 36（绝对位置 = 12 + 4 + 24 + 8 = 48，
+     与图层行逐像素同一列）。原来行是 `padding: 0`：图标贴着高亮左缘、名字只到 23，
+     跟隔壁「图层」页签比就是"间距明显不一样"（用户 2026-11-09）。 */
+  padding: 0 var(--sp-3) 0 var(--sp-1);
+  border-radius: var(--r-md);
+  color: var(--text-primary);
+  font-size: var(--text-body);
+  transition: background var(--t-fast);
+}
+
+/* 标题那一段是按钮（点它打开那一页）：占满剩余宽度，图标 + 名字。 */
+.ws-artifacts__main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ws-artifacts__row:hover {
+  background: var(--bg-neutral-fill);
+}
+
+/* 打开着的那一页：与侧栏选中行同一对 token（`--sidebar-item-bg` 渐变 + 强调色 + 500）。 */
+.ws-artifacts__row--active {
+  background: var(--sidebar-item-bg);
+  color: var(--sidebar-item-fg);
+  font-weight: var(--font-weight-medium);
+}
+
+/* 图标槽：宽 24、居中 —— 与图层行的 `.layer-toggle`、侧栏那格图标同一个度量。
+   图标跟着行亮（`.ws-tree-page-row:hover .ws-tree-page-icon` 同一条）。 */
+.ws-artifacts__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-h-sm);
+  color: var(--text-tertiary);
+}
+
+.ws-artifacts__row:hover .ws-artifacts__icon,
+.ws-artifacts__row--active .ws-artifacts__icon {
+  color: inherit;
+}
+
+.ws-artifacts__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 时间靠右（= 侧栏那句「18 天前」）：hover 时**让位**给行末那枚 ⋯。 */
+.ws-artifacts__meta {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding-left: var(--sp-2);
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.ws-artifacts__row--active .ws-artifacts__meta {
+  color: var(--sidebar-item-fg);
+  opacity: 0.72;
+}
+
+.ws-artifacts__row:hover .ws-artifacts__meta {
+  display: none;
+}
+
+/* 行 hover 时行末那枚 ⋯ 从 0 宽展开（与侧栏项目行 / 会话行同一条）。 */
+.ws-artifacts__row:hover .ws-tree-row-btn,
+.ws-artifacts__row[data-menu-open='true'] .ws-tree-row-btn {
+  width: var(--control-h-md);
+  opacity: 1;
+}
+
+/* 菜单开着时这一行保持 hover 外观（菜单 portal 到 body，鼠标一进菜单行就 hover 不到了）。 */
+.ws-artifacts__row[data-menu-open='true'] {
+  background: var(--bg-neutral-fill);
+}
+
+.ws-artifacts__row[data-menu-open='true'] .ws-artifacts__meta {
+  display: none;
+}
+
+/* **选中态不许被 hover / 菜单压成灰**（用户 2026-11-09："选中的时候 hover 不应该变灰"）。
+   `.ws-artifacts__row:hover` 与 `--active` 单类同权重、又是后者先写，所以必须**合起来**
+   再声明一次（与侧栏那条"hover 不许把选中压回灰"同一个判据）。 */
+.ws-artifacts__row--active:hover,
+.ws-artifacts__row--active[data-menu-open='true'] {
+  background: var(--sidebar-item-bg);
+  color: var(--sidebar-item-fg);
+}
+
+.ws-artifacts__empty {
+  /* 吃掉中间的高度：底部那条 navigator 才贴在栏底（与编辑器状态栏对齐）。 */
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: var(--sp-3);
+  font-size: var(--text-control);
+  color: var(--text-tertiary);
+}
+
+/* ── 换页的交叉淡入（View Transitions，2026-11-16）─────────────────────────
+   只给画布舞台命名（`.dash .stage` 的 `canvas-stage`），它那一组旧 / 新快照
+   交叉淡入 160ms —— 外壳（侧栏 / 对话 / 产物栏）这一趟**不重播淡入**。
+
+   **根快照必须画**：View Transition 进行中浏览器只画这套伪元素树（`::view-transition`
+   盖住整屏），活动的 DOM 那一趟是不画的。2026-11-16 试过 `display:none` 藏掉根快照，
+   屏幕上就是"画布以外整片空白、画布（它自己那一组快照）反而还在"—— 用户："为什么
+   画布以外的地方变白啊？画布反而不变白"。
+   所以这里让根快照**不做动画**：旧的一帧立刻换成新的一帧（`opacity` 0 / 1、
+   `animation:none`），外壳看起来纹丝不动，只有舞台在交叉淡入 —— 就是用户说的
+   "之前那一版很好"的那一版。
+   它是一张静态图，本来会冻住整屏 160ms，所以**跑宽度动画时根本不起这趟**：
+   `crossFadePage` 在 `isLayoutAnimating()` 时直接更新，宽度动画开始时还会
+   `skipViewTransition()` 撤掉已经起跑的那一趟（见 `lib/viewTransition`）。
+   不支持的 WebView 不会触发这套伪元素 —— 那边仍走 `CanvasWorkbench` 的 160ms 淡入。 */
+::view-transition-old(canvas-stage),
+::view-transition-new(canvas-stage) {
+  animation-duration: var(--dur-160);
+  animation-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+::view-transition-old(root) {
+  animation: none;
+  opacity: 0;
+}
+
+::view-transition-new(root) {
+  animation: none;
+  opacity: 1;
+}

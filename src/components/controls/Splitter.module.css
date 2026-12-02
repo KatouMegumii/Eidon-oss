@@ -1,0 +1,79 @@
+/* 拖动条（`components/controls/Splitter.tsx`）—— 2026-11-03 从 `styles/controls.css` 归位（§10 B 档）。
+
+   它不是"一条 10px 的带子中间画根线"（那样线周围会留出一圈空白，和左右那种紧贴面板的
+   1px 边界线不是一套观感），而是**一条 1px 的缝合线**：
+   - 元素本身只占 1px，画在元素自己身上 → 线就是那条边界，紧贴、不留空；
+   - 命中区不占布局，由伪元素上下/左右各撑 5px（合计 11px），照样好拖；
+   - 平时 1px 中性线，hover / 拖动中 / 键盘聚焦时**只换颜色**（不变粗）。
+   因为线就是元素自己，两侧面板就不要再各画一条 border 了（否则并排两条）。
+
+   基类用 `:where()` 包起来 = 权重 0：调用方（`pages.css` / `modeling.css` 那几处定位）
+   想怎么定就怎么定，不会被这条基类盖掉。
+
+   ⚠️ 整窗拖动锁（`body.is-dragging-row|col|canvas|layer|window|scrub`）**不在这里**：
+   那些 class 挂在 `<body>` 上，画布拖动 / 图层拖行 / AI 浮窗都不一定渲染 Splitter，
+   跟着搬会让锁在那些页面上失效。它们留在 `styles/controls.css`。
+
+   类名是哈希的（2026-11-03 起，见 `vite.config.ts`）：别的文件写 `.splitbar…` 一律匹配不上。
+   调用方要定位/隐藏就给 `className` 挂自己的类；脚本要认"这是分割条"就用 `[data-splitter]`。 */
+
+@layer primitives {
+:where(.splitbar) {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.splitbar--row {
+  height: 1px;
+  background: var(--separator-default);
+  cursor: row-resize;
+}
+
+.splitbar--row::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -5px;
+  height: 11px;
+}
+
+.splitbar--col {
+  width: 1px;
+  background: var(--separator-default);
+  cursor: col-resize;
+}
+
+.splitbar--col::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -5px;
+  width: 11px;
+}
+
+.splitbar:hover,
+.splitbar--on,
+.splitbar:focus-visible {
+  background: var(--accent-primary);
+}
+
+.splitbar:focus {
+  outline: none;
+}
+
+/* 静态缝：只承担"1px 边界"，不参与交互 —— 没有 resize 光标、没有 11px 命中带，
+   hover 也不会染成强调色（`pointer-events: none` 让它根本收不到 hover）。
+   2026-11-03 之前后两条写在画布那边（`.dash .splitbar--static`）；静态缝只有画布在用，
+   而且这本来就是 `variant="static"` 的定义，于是收回原语。
+   排在 `--row/--col` 之后：同一个类的权重，靠先后赢。 */
+.splitbar--static {
+  cursor: default;
+  pointer-events: none;
+}
+
+.splitbar--static::before {
+  display: none;
+}
+}

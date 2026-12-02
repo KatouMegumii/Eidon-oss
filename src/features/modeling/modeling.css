@@ -1,0 +1,1888 @@
+/* 复合建模（Join 画布）
+ *
+ * 2026-10-22 D 档：从 `pages.css` 按归属拆出（21 条规则 / 225 行）。
+ * 只含 `.jcanvas*`；导入位置紧跟 `pages.css`（原位置），级联不变。
+ */
+/* 空态说明统一用 `.empty-hint`（states.css，与全站 `.empty-state` 同一套规范） */
+
+/* 画布**左下角**那枚小警告牌（原来在左上角，用户觉得难看让挪过来）。
+   **收起时就是一枚带底的方块**：浅琥珀底 + amber 的 `circle-alert`（用户："一开始的底加回去吧"）。
+   展开的文字是它右侧**另一块白底**（见 `.jcanvas__alert-tip`）。
+   它现在是**按钮**（用户："是 hover 显示的，改成点击展开具体提示"）：点一下开关那块文字。 */
+.jcanvas__alert {
+  position: absolute;
+  bottom: var(--sp-2);
+  left: var(--sp-2);
+  z-index: var(--z-float);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--warning-soft);
+  color: var(--status-warning);
+  cursor: pointer;
+  transition: background-color var(--t-fast);
+}
+
+/* 用户："然后那个警告的 icon，现在没有 hover 样式" —— 补上 hover / 按下 / 键盘聚焦。
+   **只加深它自己那档琥珀**：这是一枚**状态**牌子，hover 换成 accent 蓝就成了"第二种强调色"
+   （规范里 active 状态只允许一个强调色）。 */
+.jcanvas__alert:hover {
+  background: color-mix(in srgb, var(--status-warning) 26%, transparent);
+}
+
+.jcanvas__alert:active {
+  background: color-mix(in srgb, var(--status-warning) 34%, transparent);
+}
+
+.jcanvas__alert:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+/* 展开时**不**给图标补描边（曾经补过 `0 0 0 3px`）：那圈不算布局但看得见，于是图标的视觉底边
+   比文字块的底边低 3px —— 用户截图指的就是这个（"说明没有和 icon 的底下面对齐"）。
+   "展开着"这件事由文字块自己说明，不用再加一层光晕。
+   （键盘聚焦那圈 `box-shadow` 是另一回事：只在 `:focus-visible` 时出现，鼠标点不出来。） */
+
+/* 展开的文字块：图标右侧、**白底**、长度跟文字走（`max-content`）。
+   **与图标对齐**（用户："大小没对齐，也没居中"）：底边跟图标**同一条**（都离画布 8px），
+   `min-height: 22px` + 内容居中 —— 单行时它就是 22 高，与图标**一样大、同一条中线**；
+   文字多了往上长（不会顶出画布下沿）。 */
+.jcanvas__alert-tip {
+  position: absolute;
+  bottom: var(--sp-2);
+  left: calc(var(--sp-2) + 22px + 6px);
+  z-index: var(--z-float);
+  display: flex;
+  flex-direction: column;
+  /* `safe center`：内容装得下时就是**垂直居中**（单行 22px 那种，与图标同一条中线）；
+     超过 160px 时退回"从顶部开始"—— 只用 `center` 的话，滚动容器会把第一行顶到框外，
+     怎么也滚不到（flex 居中 + overflow 的老毛病）。 */
+  justify-content: center;
+  justify-content: safe center;
+  gap: var(--sp-1);
+  width: max-content;
+  min-height: 22px;
+  /* **最高 160px**（用户："最大高度，最大 160px"）：内容不满就按实际行高自适应（`min-height`
+     那 22px 是单行的高度，历史定义，不动）；超了自己滚（用户："超出的 160px 的，就通过滚动来显示"）。 */
+  max-height: 160px;
+  /* 文字四周留白（用户："文字离上下左右的都空一点出来，现在这个观感太挤了"）：
+     原来是 `0 var(--sp-2)`——左右各 8、上下贴着边。 */
+  padding: var(--sp-2) var(--sp-3);
+  overflow-y: auto;
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-md);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--text-primary);
+  font-size: var(--text-callout);
+  line-height: var(--line-height-normal);
+  text-align: left;
+  white-space: pre-line;
+  /* 能滚、能选中文字（原来是 hover 浮层，`none` 是为了不挡鼠标） */
+  pointer-events: auto;
+  animation: alertTipIn var(--t-normal) both;
+}
+
+/* ── 提示框里的排版：**一条事实 = 结论一行 + 明细（按来源分组、一条一行）** ──────
+   原来是 `44 个重名列没进结果：销售明细.区域、销售明细.所属中心、…` 这样串成一整段：
+   表名前缀跟着每条明细重复，44 条之后整块糊在一起，看不出重点（用户："这个通知感觉抓不到重点"）。
+   现在分层：结论（600 字重 + 计数在前）→ 组名（来源表，只写一次）→ 明细（一条一行，11px）。 */
+.jcanvas__alert-fact + .jcanvas__alert-fact {
+  margin-top: var(--sp-2);
+}
+
+.jcanvas__alert-title {
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.jcanvas__alert-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin-top: var(--sp-1);
+}
+
+/* 组名（来源表）：明细缩进一级，术语与"结论"分开。
+   字号写死 11px：`--text-label` 在本仓被 legacy 别名盖成了**颜色**（`tokens.css` 里
+   `:root, [data-theme='dark']` 那段后定义优先），拿来当 font-size 会被整条丢掉。 */
+.jcanvas__alert-group-label {
+  font-size: var(--text-caption);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-tertiary);
+  overflow-wrap: anywhere;
+}
+
+/* 明细：一条一行、装不下用省略号，**完整名字在 title 里**（主流通知都是这么处理长清单的） */
+.jcanvas__alert-item {
+  padding-left: var(--sp-3);
+  font-size: var(--text-caption);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 压缩写法那几行（`销售明细：区域、所属中心等 44 个`）：一行一张表，
+   与结论同宽、装不下用省略号（完整那句在 title 里）。 */
+.jcanvas__alert-table {
+  margin-top: 2px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+/* 这个框里的滚动条不用单独写：全站那条（`tokens.css`）现在就是"光标进到可滚区域就显拇指"，
+   早先这里补过一条模块级的，已经删掉（用户后来在卡片的字段列表上又提了一次同样的问题：
+   "怎么没有展示滚动条，不知道滚到哪了啊"——根因是全站那条只在拇指自身上 hover 才显色）。 */
+
+/* 画布本体：点阵背景（随缩放走）、空白处可拖、滚轮缩放。
+   它是这一格的底，所以**没有边框也没有圆角**：边界就是分割区自己的边。 */
+.jcanvas {
+  position: relative;
+  flex: 1 1 auto;
+  /* 别被下面的提示挤成一条缝：至少留住一屏能用来看图的高度 */
+  min-height: 160px;
+  overflow: hidden;
+  background-color: var(--bg-surface);
+  background-image: radial-gradient(circle, var(--separator-default) 1px, transparent 1.4px);
+  cursor: grab;
+  touch-action: none;
+  /* 画布上的东西是"在拖"的，不是"在读"的：不锁的话按住卡片拖到边界后继续拖会选中文字 */
+  user-select: none;
+}
+
+.jcanvas:active {
+  cursor: grabbing;
+}
+
+/* 画布内容分两层：外面那层只管**平移**（屏幕像素），里面那层才是**缩放**。
+   为什么缩放用 `zoom` 而不是 `transform: scale()`：`transform` 是"画好了再拉伸"，图层会沿用
+   旧比例的光栅位图，放大一次文字就糊（用户实测："默认不糊，放大后糊了"）。`zoom` 是布局期
+   缩放，文字重新排版、SVG 重新矢量绘制，放大几倍都清晰。
+   平移必须留在**没被 zoom 的那层**：`zoom` 会把位移一起放大，拖动就会越拖越飘。 */
+.jcanvas__pan {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.jcanvas__layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+/* 连线画在自己的图层里：允许画到视口外（节点可以被拖到负坐标） */
+.jcanvas__edges {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.jcanvas__node {
+  position: absolute;
+  /* 每张卡默认同一层（谁在后面谁在上面，与 DOM 顺序一致） */
+  z-index: 1;
+}
+
+/**
+ * **最近动过的那张卡在最上层**（选中 / 展开字段列表 / 拖动、以及键盘走进去，`JoinCanvas` 里那个
+ * `activeAlias`）。
+ *
+ * 为什么需要：几份来源竖着排在同一列，展开字段列表会把卡片撑高、压到下一张卡身上——
+ * 用户（截图：上面那张卡的字段列表被下面那张卡盖住）："操作谁、点击谁、哪个卡片就该在顶层"。
+ *
+ * **只认"真的动了它"**：不能用 `:hover` 抬层——用户："你希望是点击了（展开字段，选中，拖动）
+ * 这些实际操作了的动作，才会影响展示的层级，hover 上去就到顶层有点变的太频繁了"。
+ * 所以鼠标扫过一排卡片时层级一动不动，除非你在其中一张上按下。
+ */
+.jcanvas__node--active {
+  z-index: 3;
+}
+
+/* 连接器胶囊挂在曲线中点（在卡片之上、被抬起的那张卡之下） */
+.jcanvas__pill {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+}
+
+/* 画布**左上角**那组动作（添加数据源 / 新建筛选 / 新建字段）：一块圆角矩形，一直在。
+   缩放那组还在右上角（用户："三个功能按钮放在左上角，放大缩小自适应还是放在右上角"）。 */
+.jcanvas__corner {
+  position: absolute;
+  top: var(--sp-2);
+  left: var(--sp-2);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--sp-1);
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-md);
+  background: var(--bg-surface);
+}
+
+/* 右上角那组：放大 / 缩小 / 自适应（与"格式化/运行"同一档 .btn--tool） */
+.jcanvas__zoom {
+  position: absolute;
+  top: var(--sp-2);
+  right: var(--sp-2);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--sp-1);
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-md);
+  background: var(--bg-surface);
+}
+
+/* 复合建模 · Join 面板与字段列表（`.cjoin*` / `.flist*`，从 `pages.css` 拆出）
+ * 导入位置紧跟 `pages.css`，级联不变。
+ */
+/* 列表弹窗：**水平 + 垂直居中**，高度跟着内容走；最长高度与代码弹窗同一档
+   （父容器的上下留白就是它），超出之后里面滚动。
+   **不用 `transform: translateY(-50%)` 居中**：那会把卡片提成合成层，而 50% 落在奇数高度上
+   时位移是 `.5px`——合成层里的位图被非整数平移后文字不再对齐设备像素，看着就是糊的
+   （用户实测："这个弹窗很模糊啊"；探针在空态量到 `topFrac: 0.8` + `transform: matrix(…,-81.6992)`）。
+   走布局居中就没有这一层：文字落点仍按整像素对齐。 */
+
+/* ── 列表弹窗（筛选 / 新建字段）──────────────────────────────────────── */
+.flist__head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-shrink: 0;
+  height: 40px;
+  padding: 0 var(--sp-2) 0 var(--sp-3);
+  border-bottom: 1px solid var(--separator-subtle);
+  color: var(--text-secondary);
+}
+
+.flist__title {
+  color: var(--text-primary);
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* 数量放在标题后面（不是标题里）：没有就是没有，不写 `0 条` */
+.flist__count {
+  height: 18px;
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-full);
+  background: var(--bg-surface-secondary);
+  color: var(--text-secondary);
+  font-size: var(--text-caption);
+  font-weight: var(--font-weight-medium);
+  line-height: 18px;
+}
+
+/* 内容区：**提前把滚动条的位置留出来**（`scrollbar-gutter: stable`）——内容一多出现滚动条时，
+   行宽不会突然少 5px、字不会整体挪一下（用户点名要的）。 */
+.flist__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding: var(--sp-2) var(--sp-3) var(--sp-3);
+}
+
+.flist__empty {
+  margin: 0;
+  padding: var(--sp-5) var(--sp-2);
+  color: var(--text-tertiary);
+  font-size: var(--text-callout);
+  line-height: 1.7;
+  text-align: center;
+}
+
+.flist__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flist__row {
+  border-radius: var(--r-md);
+}
+
+.flist__row:hover {
+  /* 有展开态（`--open`）→ hover 灰底、不改字色 */
+  background: var(--bg-neutral-fill);
+}
+
+/* 展开编辑的那一条：底色留住，让人知道改的是它 */
+.flist__row--open {
+  background: var(--bg-surface-secondary);
+}
+/* 展开中再 hover：保持展开态自己的底色，不退回灰 */
+.flist__row--open:hover {
+  background: var(--bg-surface-secondary);
+}
+
+.flist__row-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding-right: var(--sp-1);
+}
+
+/* 行主体本身就是按钮（点一下展开/收起），所以把按钮的默认外观全清掉 */
+/* 字段档：整行都是入口（点空白处 / 「来源」那一列也开编辑卡），所以整行给手型光标。
+   筛选档不给——那一行的入口就是 `flist__row-main` 本身，别让右边那几枚按钮周围看着也能点。 */
+.flist__row-head--click {
+  cursor: pointer;
+}
+
+.flist__row-main {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex: 1;
+  min-width: 0;
+  height: var(--row-h-lg);
+  padding: 0 var(--sp-2);
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.flist__row--readonly .flist__row-main {
+  cursor: default;
+}
+
+.flist__kind {
+  flex-shrink: 0;
+  height: 18px;
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-sm);
+  background: var(--bg-surface-secondary);
+  color: var(--text-secondary);
+  font-size: var(--text-caption);
+  font-weight: var(--font-weight-medium);
+  line-height: 18px;
+}
+
+.flist__row:hover .flist__kind,
+.flist__row--open .flist__kind {
+  background: var(--bg-surface);
+}
+
+.flist__kind--sql {
+  font-family: var(--font-mono);
+}
+
+.flist__name {
+  flex-shrink: 0;
+  max-width: 220px;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: var(--text-callout);
+  font-weight: var(--font-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flist__name--missing {
+  color: var(--text-tertiary);
+}
+
+/* 字段档那一行：徽章 + 名字只占自己那点地方，剩下全给右边那句 SQL */
+.flist__row-main--tight {
+  flex: 0 1 auto;
+}
+
+/* 这一列的**生成 SQL**：清单里就直接写它（不再写"求和（去重 X）（按 Y 分组）"那种人话），
+   点一下开只读窗口复制（跟「配置生成的 SQL」同一个 `.sqlpeek`）。超长自己省略号，完整的那句在窗口里。 */
+.flist__sql {
+  flex: 1;
+  min-width: 0;
+  height: var(--control-h-sm);
+  padding: 0 var(--sp-2);
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+/* hover 只是"这里能点"的暗示：薄底 + 一点边框，不换色（一屏里可能有好几行 SQL） */
+.flist__sql:hover {
+  border-color: var(--separator-default);
+  background: var(--bg-surface-secondary);
+  color: var(--text-primary);
+}
+
+.flist__sql:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.flist__detail,
+.flist__value {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flist__detail {
+  flex-shrink: 1;
+  max-width: 260px;
+}
+
+.flist__value {
+  flex-shrink: 1;
+  max-width: 140px;
+  color: var(--text-primary);
+}
+
+/* 「来源」列：两条路（可视化字段 / 手写 SQL 派生）共用同一个列头与取值形状 */
+.flist__origin {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-1);
+  flex-shrink: 0;
+  /* 筛选那一行里它还在整行按钮**里面**，靠这个自己贴到右边；字段档它已经是行里的兄弟了，
+     SQL 那一段会把剩下的宽度占掉，所以这里再给它一个 auto 也只是"没有富余时靠右" */
+  margin-left: auto;
+  max-width: 220px;
+  padding-left: var(--sp-2);
+}
+
+.flist__origin-label {
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+  font-size: var(--text-caption);
+}
+
+.flist__origin-value {
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flist__remove {
+  flex-shrink: 0;
+}
+
+.flist__form {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  padding: var(--sp-1) var(--sp-2) var(--sp-3);
+}
+
+/* 这一行下面紧跟着别的块（例如关联弹窗里的条件）：底部内边距收掉，间隔交给下一块自己的
+   短分割线，免得两段留白叠起来成一整条空白带。 */
+.flist__form--tight {
+  padding-bottom: 0;
+}
+
+.flist__hint {
+  color: var(--text-tertiary);
+  font-size: var(--text-caption);
+}
+
+.flist__input {
+  height: var(--control-h-sm);
+  min-width: 90px;
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-sm);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: var(--text-callout);
+}
+
+.flist__input:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+}
+
+.flist__input--name {
+  width: 140px;
+}
+
+.flist__input--expr {
+  width: 300px;
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+}
+
+/* 展开表单最左边那对"这一列怎么来"（改类型 / 公式）：一次只亮一个，
+   与规范化里 `.cwork__mode` 同一套做法（浅底 + 强调文字，不加边框不加粗） */
+.flist__kinds {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--r-sm);
+  background: var(--bg-surface-secondary);
+}
+
+.flist__kind-btn {
+  height: var(--control-h-sm);
+  padding: 0 var(--sp-2);
+  border: none;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-caption);
+  cursor: pointer;
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+}
+
+.flist__kind-btn:hover {
+  color: var(--text-primary);
+}
+
+.flist__kind-btn--on {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-weight: var(--font-weight-medium);
+}
+
+/* 手写 SQL 那一块：与可视化的字段分开说清"这块不在这一条路上" */
+.flist__group {
+  margin-top: var(--sp-3);
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--separator-subtle);
+}
+
+.flist__group-title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  margin: 0 0 var(--sp-1);
+  padding: 0 var(--sp-2);
+  color: var(--text-secondary);
+  font-size: var(--text-caption);
+  font-weight: var(--font-weight-medium);
+}
+
+.flist__group-note {
+  color: var(--text-tertiary);
+  font-weight: var(--font-weight-normal);
+}
+
+/* 底部：提示在左、三枚 icon only 动作**靠右**（新建 / 清除所有 / 保存） */
+.flist__foot {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  flex-shrink: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-top: 1px solid var(--separator-subtle);
+}
+
+/* 「未保存」：改过东西但还没点保存（点保存才写回定义） */
+.flist__dirty {
+  color: var(--text-tertiary);
+  font-size: var(--text-caption);
+}
+
+/* 保存时发现没填完：在底部说一句（红），同时把那几行抖一下 */
+.flist__error {
+  color: var(--status-error);
+  font-size: var(--text-caption);
+}
+
+/* 行尾那组 icon 按钮（编辑 / 复制 / 移除）：贴右缘、间距按 4px 网格的最小档 */
+.flist__row-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  flex-shrink: 0;
+}
+
+/* 「清除所有」是清除语义：平时无底（`variant="tool"`），hover 用红色那一套。
+   单类名就够：本文件在 `pages` 层，压过 `primitives` 层的 `.btn--tool:hover`，跟特异性无关。 */
+.flist__clear:hover:not(:disabled) {
+  background: var(--error-soft-active);
+  color: var(--status-error);
+}
+
+/* 有未保存的改动时「保存」亮起来（浅底 + 强调色，只有这一个 accent，不加边框不加粗） */
+.flist__save--on {
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+}
+
+/* 没填完的那一行：抖一下（提示去填）。`prefers-reduced-motion` 时不抖，改成一条红边。 */
+.flist__row--shake {
+  animation: flist-shake 320ms ease-in-out;
+}
+
+/* ── 可视化关联：可拖可缩放的节点画布（ER 风格） ───────────────────────── */
+/* 画布直接铺在分割区里：不套卡片、不要圆角、不留内边距——它本身就是这一格的底。
+   下面的片段行/提示是"画布之外的说明"，所以给它们自己留左右内边距。 */
+.cjoin {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  background: var(--bg-surface);
+}
+
+.cjoin--empty {
+  display: flex;
+  flex-direction: column;
+  /* 位置由 `.empty-hint` 自己定（居中 + 上三分之一），四个空态共用一套 */
+}
+
+.cjoin__stage {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* ── 来源卡片 ────────────────────────────────────────────── */
+.cjoin__card {
+  /**
+   * 宽度**跟着节点盒子走**（`JoinCanvas` 里那颗 `NODE_W`，写在 `.jcanvas__node` 的行内样式上）。
+   *
+   * 为什么不能在这里写死一个 px：卡片和节点盒子是两个宽度，而**连线的端点、自动布局、拖动**
+   * 都用的是节点盒子那颗常量。写死之后两边一改就不一致了——用户报的"这个 badge 明显不是在连线
+   * 居中的位置"就是这么来的：卡片比节点盒子宽 48px，右边那一截盖住了线的左半段，看着就像胶囊
+   * 贴到了左边那张卡上（实测卡片戳出节点 33px）。`width: 100%` 让它永远等于节点盒子。
+   */
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-lg);
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+
+.cjoin__card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  /* 标题行高一点：里面那枚链接图标/垃圾桶也放大到 24px（用户："标题行高可以高一点，
+     对应的 icon 也可以加大一点，这样点击更显眼"） */
+  min-height: 36px;
+  padding: var(--sp-2);
+  background: var(--bg-surface-secondary);
+}
+
+/* 卡片头那枚图标**一律是数据集自己的符号**（与侧栏「数据集」入口同一个），纯展示：
+   关联状态看连线上那枚胶囊，不看这里（用户："卡片上表示链接状态的 icon 不用了，统一都用单主表的
+   那个数据集，然后也不需要可点击了，就纯展示，也不要hover样式"）——所以它固定是蓝底蓝符号，
+   **不可点、没有 hover**；光标跟着画布那支 `grab` 走（整张卡都能拖）。 */
+.cjoin__card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+}
+
+/* 选中的卡片：贴边套一圈蓝描边（**不留缝**：offset 0，描边直接压住卡片自己那条 1px 边框，
+   中间不会露出画布底色——用户实测："蓝框中间有缝隙"）。
+   `outline` 不进盒模型（卡片不会被撑大），一次只选中一张（互斥在组件里保证）；拖动不算选中。 */
+.cjoin__card--sel {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 0;
+}
+
+/* 徽章也能点（点一下把这张表设为主表）：形状不变，只补"能点"的样子 */
+.cjoin__card-badge--pick {
+  border: 0;
+  cursor: pointer;
+}
+
+.cjoin__card-badge--pick:hover {
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+}
+
+.cjoin__card-titlebox {
+  min-width: 0;
+  flex: 1;
+}
+
+.cjoin__card-line {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.cjoin__card-title {
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 只有一个版本时的那段文字：跟名字同一行、比名字淡一档（它不是可点的东西） */
+.cjoin__card-ver {
+  flex: 0 0 auto;
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+
+/* 点一下就地改别名：形状与那行标题一模一样，只是"能点"（hover 给个浅底） */
+.cjoin__card-title--edit {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: text;
+}
+
+.cjoin__card-title--edit:hover {
+  color: var(--accent-primary);
+}
+
+/* 就地改名那个输入框：与标题同一档字号，细边 + 圆角 */
+.cjoin__card-rename {
+  width: 120px;
+  min-width: 0;
+  height: var(--control-h-sm);
+  padding: 0 var(--sp-1);
+  border: 1px solid var(--accent-primary);
+  border-radius: var(--r-sm);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* 卡片元信息行上那个换版本的下拉：比正文小一档，别把那一行撑高 */
+.cjoin__card-verpick .sel__value {
+  font-size: var(--text-caption);
+}
+
+.cjoin__card-badge {
+  flex: 0 0 auto;
+}
+
+/* 卡片上那个版本：不做成"输入框"，做成**一枚小胶囊**（与徽章同一套语言）——
+   用户："版本的选择，能不能做的更好看一点"。底色/边框去掉，hover 给一层浅底。 */
+.cjoin__card-verpick {
+  height: 18px;
+  min-height: 18px;
+  padding: 0 var(--sp-1);
+  gap: var(--sp-1);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--text-caption);
+}
+
+.cjoin__card-verpick .sel__value {
+  font-size: var(--text-caption);
+}
+
+.cjoin__card-verpick:hover {
+  background: var(--bg-surface-secondary);
+  color: var(--text-primary);
+}
+
+/* 主表那枚徽章：与左列主表星标**同一枚金黄**（`--status-warning`）——同一个概念在两处要用同一个颜色 */
+.cjoin__card-badge--primary {
+  background: var(--warning-soft);
+  color: var(--status-warning);
+  border: 1px solid transparent;
+}
+
+.cjoin__card-meta {
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+
+/* 卡片右上角那枚**删除**（垃圾桶）：把这份来源从这次关联里去掉。
+   每张卡片都有（主表也一样，用户："单主表下怎么没有这个删除按钮了嘞"）；
+   hover 沿用"删除 = 红底红图标"那一套。 */
+.cjoin__card-del {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  flex: 0 0 auto;
+  border: none;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+}
+
+.cjoin__card-del:hover {
+  background: var(--error-soft);
+  color: var(--status-error);
+}
+
+/* 折叠态：只列参与关联的键 */
+.cjoin__keys {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: var(--sp-1) var(--sp-2);
+}
+
+.cjoin__key {
+  display: flex;
+  /* 每行之间松一点（用户："下面的每行，间距可以调大一点"） */
+  min-height: 28px;
+  align-items: center;
+  gap: var(--sp-1);
+  height: 24px;
+  padding: 0 var(--sp-1);
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+}
+
+.cjoin__key--empty {
+  background: transparent;
+  border: 1px dashed var(--separator-default);
+  color: var(--text-tertiary);
+  font-size: var(--text-caption);
+  padding: 0 var(--sp-2);
+}
+
+/* `Aa` 是"这是一列"的记号（等宽字体的小字）。箭头和小闪电**不再是文字符号**，见下面 `.cjoin__key-tie`。 */
+.cjoin__key-ico {
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  color: var(--accent-primary);
+}
+
+.cjoin__key-name {
+  /* 本表这一列的名字**优先写全**（它是"哪个字段"的左半边），最多占一半宽 ——
+     剩下的留给对端那一对（对端里只有表名可以被截）。 */
+  flex: 0 0 auto;
+  max-width: 45%;
+  font-family: var(--font-mono);
+  font-size: var(--text-callout);
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cjoin__key-spacer {
+  flex: 1;
+}
+
+/* 卡片的键行上写**这一列连到哪一列**：`区域 ⟷ 销售明细.区域`。
+   箭头与键标记是 SVG（14px）：文字符号（原来的 `⟷` / `⌁`）基线不齐、各机器字重也不一样，
+   用户截图点名"箭头也没居中对齐、那个小闪电和箭头都太小了"—— SVG 的盒子就是视觉盒，
+   行内 `align-items: center` 就真的居中了，尺寸也是写死的数。 */
+.cjoin__key-tie,
+.cjoin__key-tag {
+  flex: 0 0 auto;
+  color: var(--accent-primary);
+}
+
+/* 对端那一对（`表.列`）用等宽字体，与左边那个列名同一套读法。
+   一行里可以对多张表，所以是个 flex 行；**列名那一截永远不许截**（见 `.cjoin__key-col`）。 */
+.cjoin__key-other {
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.cjoin__key-pair {
+  display: inline-flex;
+  min-width: 0;
+}
+
+.cjoin__key-sep {
+  flex: 0 0 auto;
+}
+
+/* 表名可以被省略号截（`销售明…`）：它只是用来消歧的 */
+.cjoin__key-tbl {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-tertiary);
+  text-overflow: ellipsis;
+}
+
+.cjoin__key-dot,
+.cjoin__key-col {
+  flex: 0 0 auto;
+}
+
+/* 「＋ N 个字段」/「收起」：一行文字按钮，不带底色 */
+.cjoin__more {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  width: calc(100% - var(--sp-2) * 2);
+  height: var(--control-h-sm);
+  margin: 0 var(--sp-2) var(--sp-1);
+  padding: 0 var(--sp-1);
+  border: none;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-tertiary);
+  font-size: var(--text-caption);
+  text-align: left;
+  cursor: pointer;
+}
+
+.cjoin__more:hover {
+  background: var(--accent-soft-hover);color:var(--sidebar-item-fg);
+}
+
+/* 展开态：搜索 + 纵向字段列表（一行一个，不用 chip 换行墙） */
+.cjoin__cols {
+  border-top: 1px solid var(--separator-subtle);
+  padding: var(--sp-1) var(--sp-2) var(--sp-1);
+}
+
+/* 搜索框 + 收起：同一行（收起在右，icon only） */
+.cjoin__search-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  margin-bottom: var(--sp-1);
+}
+
+.cjoin__search {
+  flex: 1;
+  min-width: 0;
+  height: var(--control-h-sm);
+  padding: 0 var(--sp-2);
+  font-size: var(--text-callout);
+  color: var(--text-primary);
+  background: var(--bg-surface-secondary);
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-sm);
+}
+
+/* 卡片里的 icon only 按钮比页头那几枚小一号：卡片的字段区本来就紧凑 */
+.cjoin__search-row .cjoin__search-btn {
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+}
+
+.cjoin__cols-list {
+  max-height: 168px;
+  overflow: auto;
+}
+
+/**
+ * 这一格的滚动条**常驻一条细的**（用户两次："怎么没有展示滚动条，不知道滚到哪了啊" /
+ * "我滚轮一滚，就会出现滚动条，不需要单独选中"）。
+ *
+ * 全站那条（`tokens.css`）是"滚了才显"，在有些 webview（桌面壳用的 WKWebView + 系统
+ * "滚动时才显示滚动条"）里那条根本不生效，用户实操的表现就是"怎么滚都不出来"。这里的字段列表
+ * 最长 168px、里面是几十列，**位置感**比"干净"重要，所以给它一条常驻的浅色拇指；
+ * 光标进到列表里（全站那条）或正在滚（`is-scrolling`）时它会变深。
+ *
+ * 这是**有意的模块级例外**（`docs/ENGINEERING.md` §5.2 那条"滚动条全局托管"针对的是一般情况），
+ * 一处一处来的原因写在注释里，别当成模板照抄。
+ */
+.cjoin__cols-list::-webkit-scrollbar-thumb {
+  background: var(--separator-strong);
+}
+
+.cjoin__cols-list:hover::-webkit-scrollbar-thumb,
+.cjoin__cols-list.is-scrolling::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+}
+
+.cjoin__col {
+  display: flex;
+  min-height: 28px;
+  align-items: center;
+  gap: var(--sp-1);
+  height: 24px;
+  padding: 0 var(--sp-1);
+  border-radius: var(--r-sm);
+}
+
+.cjoin__col--key {
+  background: var(--accent-soft);
+}
+
+/* 与别人**同名、又还没起名字**的列：它没进产物（不猜名字），这一行标红等人起名字或勾掉。
+   红只用在文字上（不是整行红底：那一行还要能读、能点改名） */
+.cjoin__col--conflict .cjoin__col-name,
+.cjoin__col--conflict .cjoin__col-name--edit {
+  color: var(--status-error);
+}
+
+.cjoin__col--conflict .cjoin__col-name--edit:hover {
+  border-color: var(--status-error);
+}
+
+/* 行首那枚勾：进不进产物（与右列原来那一列同一档大小） */
+.cjoin__col-tick {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--accent-primary);
+  cursor: pointer;
+}
+
+.cjoin__col-tick:disabled {
+  cursor: default;
+}
+
+/* 列表表头那枚（全选 / 全不选）与行首那枚**同一列**：容器 8px 内边距 + 行自己 4px */
+.cjoin__col-tick--all {
+  margin-left: var(--sp-1);
+}
+
+.cjoin__col-name {
+  font-family: var(--font-mono);
+  font-size: var(--text-callout);
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 点字段名就地改（与卡片标题那套同一档观感：平时是文字，hover 才有边） */
+button.cjoin__col-name--edit {
+  min-width: 0;
+  height: var(--control-h-sm);
+  padding: 0 var(--sp-1);
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: transparent;
+  text-align: left;
+  cursor: text;
+}
+
+button.cjoin__col-name--edit:hover {
+  border-color: var(--separator-default);
+}
+
+.cjoin__col-rename {
+  flex: 1;
+  min-width: 0;
+  height: var(--control-h-sm);
+  padding: 0 var(--sp-1);
+  border: 1px solid var(--accent-primary);
+  border-radius: var(--r-sm);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: var(--text-callout);
+}
+
+.cjoin__col-spacer {
+  flex: 1;
+}
+
+.cjoin__col-tag {
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  color: var(--accent-primary);
+}
+
+.cjoin__cols-empty {
+  padding: var(--sp-1) var(--sp-2);
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+}
+
+/* 连线中点那枚胶囊：**只读的一行字**（用户："这边有个左连接的 badge，不需要点击，就是展示的"）
+   —— 所以没有 `cursor: pointer`、没有 hover 变色、没有展开态（`--on` 那套随弹层一起删了）。 */
+.cjoin__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  height: 26px;
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-full);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: var(--text-callout);
+  white-space: nowrap;
+}
+
+.cjoin__pill--empty {
+  border-style: dashed;
+  color: var(--text-tertiary);
+}
+
+/* 聚焦联动：鼠标压在某张卡 / 某条线上时，与它无关的线淡出去（不换颜色——颜色已经给了"连接方式"）。
+   **淡出去不能用 `opacity`**：`opacity` 会把胶囊整块（连它那层不透明的底一起）变半透明，底下那条线
+   就从胶囊里透出来（用户截图："透明的时候 badge 没有遮住下面的线"）。现在底照旧**完全挡住**，
+   只把描边、文字、符号压淡一档。
+   ⚠️ 这条必须**排在上面那条 `.cjoin__pill` 后面**（同权重、后写的赢）：改底色/描边的规则一旦
+   写在基础规则前面，就会静默失效（这一轮就踩过——探针量出来 dim 那枚的字色和亮着的一模一样）。 */
+.cjoin__pill--dim {
+  border-color: var(--separator-subtle);
+  color: var(--text-tertiary);
+}
+
+.cjoin__pill--dim .cjoin__pill-glyph {
+  color: var(--text-tertiary);
+}
+
+/* 点这枚胶囊 = 配置**这条线**（用户："回到通过点击连线中间 badge 的方式来设置链接"）：
+   静止是那枚灰底小胶囊，hover / 键盘聚焦才变成蓝底蓝字（与徽章那一套同一档）。 */
+button.cjoin__pill {
+  /* 字号/字体**不要**在这里重设**：`tokens.css` 里那条全局 `button` 重置已经给了
+     `font-family: inherit`，在这里再写 `font: inherit` 会把 `.cjoin__pill` 的
+     `font-size: var(--text-callout)` 覆盖回继承值（实测：胶囊从 76px 涨到 84px，
+     两边露出来的线只剩 6px）。这里只补"能点"的那点动效。 */
+  transition:
+    border-color var(--dur-110) ease-out,
+    background var(--dur-110) ease-out,
+    color var(--dur-110) ease-out;
+}
+
+/* hover 的蓝底必须**不透明**：`--accent-soft` 是半透明的，直接拿它当底色的话，线上那条绿线
+   会从胶囊里透出来（用户："hover 怎么是透出了下面的线？"）。所以用「不透明的面 + 一层半透明
+   强调色」压上去，颜色还是那两个 token，不新造色。 */
+button.cjoin__pill:hover,
+button.cjoin__pill:focus-visible {
+  border-color: var(--accent-primary);
+  background-color: var(--bg-surface);
+  background-image: linear-gradient(var(--accent-soft), var(--accent-soft));
+  color: var(--accent-primary);
+}
+
+/* hover 到一枚**淡着**的胶囊上：符号也要跟着回到强调色（不然只有文字亮、符号还是灰的） */
+button.cjoin__pill:hover .cjoin__pill-glyph,
+button.cjoin__pill:focus-visible .cjoin__pill-glyph {
+  color: var(--accent-primary);
+}
+
+.cjoin__pill-glyph {
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  /* 这条线自己的颜色（按连接方式取语义色）由组件写成 `--join-color`：**别写成内联 `color`**，
+     内联样式会压过后写的类规则，"淡出去"和 hover 那两档就改不动它了。 */
+  color: var(--join-color, var(--accent-primary));
+}
+
+/* 弹窗（关联设置）：类型 + 字段映射 + 条件 */
+.cjoin__pop {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-3);
+}
+
+/* 卡片弹窗里那一段条件（与胶囊弹层共用行结构）：**不要弹层自己的内边距**，
+   与上面那行"选一张表 / 连接方式"之间只留 8px。
+   原来是两段内边距叠起来 24px+ 的空白带（用户截图圈出来："间距有点大了"）；
+   加过一条短分割线，但用户看了说"分割线太丑了，还是不要了"——现在只收紧留白。 */
+.cjoin__pop--inline {
+  /* 左右各 8px：与这一行页头里那枚「左连接」徽章同一条左边缘（用户画了条竖线：
+     "这个 ON 的位置太靠右了，和我画的垂直黄线拉齐"）——ON 就是这一行的正文，跟页头对齐。 */
+  padding: var(--sp-2) var(--sp-2) 0;
+}
+
+.cjoin__pop-cond {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: var(--control-h-md);
+}
+
+/* ── 条件行是一条**固定列宽的格子**：ON / 左字段 / 运算符 / 右字段 / 垃圾桶 ──────
+   为什么固定而不是弹性：字段下拉的最小宽度撑不出稳定列宽，两列会随内容晃，
+   表名（上一行）也就对不上它下面的字段框（用户："这个最小长度不够，干脆做成固定长度吧，
+   让数据集名称跟选择字段的框左对齐"）。固定之后：表名左边缘 = 字段框左边缘，
+   右列同理；名字长的字段在下拉里省略号截断，完整名字在 title 里。 */
+.cjoin__pop-and {
+  flex: 0 0 22px;
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+}
+
+.cjoin__pop-cond .sel {
+  flex: 0 0 132px;
+}
+
+/* 运算符下拉：必须给宽度——不然 flex 把它压到 0 宽，只剩个箭头（符号被箭头遮住）。
+   宽度要**装得下两字符的运算符**（`!=` `>=` `<=`）：52px 那版只够一个 `=`，展开时
+   `!=` 被省略号截成 `!..`（用户截图："这个下拉框太短了，没显示全"）。68px 才够。
+   选择器要写全（`.cjoin__pop-cond .sel` 更具体，否则会被那条固定 132px 的规则盖掉，
+   右列字段就整体往右偏——实测过）。 */
+.cjoin__pop-cond .sel.cjoin__pop-op {
+  flex: 0 0 68px;
+  padding: 0 var(--sp-1) 0 var(--sp-2);
+}
+
+.cjoin__pop-op .sel__value {
+  text-align: center;
+}
+
+/* 表名那一行：夹在「左连接」和 ON 之间，格子与下面那行一一对应（同宽同序，所以左对齐）。
+   做成"列名那样"的静止文字——不是控件，所以不画边框、不给手型。 */
+.cjoin__pop-tables {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: 16px;
+}
+
+.cjoin__pop-table {
+  flex: 0 0 132px;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-caption);
+  color: var(--text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cjoin__pop-op-cell {
+  flex: 0 0 68px;
+}
+
+.cjoin__pop-trash-cell {
+  flex: 0 0 24px;
+}
+
+/* 这一行的**连接方式**（那枚下拉）：宽度按内容走，不要被拉满整行。
+   它也是条件那几行要与它左对齐的那条边缘（探针按这个类名量）。 */
+.flist__row-type {
+  flex: 0 0 auto;
+}
+
+/* 重名被跳过的列：同在画布下面，跟上面两块同一档内边距 */
+.cjoin__note {
+  margin: var(--sp-2) var(--sp-4) 0;
+  line-height: 1.7;
+}
+
+/* ── 选中态在 hover 时保持不变 ────────────────────────────────────────
+   用户 2026-10-21：选中了就不该再退化成 hover 态（灰底）。
+   `:hover` 挂在**带选中态的那一段**上（`.active .icon` 这类后代规则不会被误挂到后代）。
+   放在文件末尾，保证压过同权重的 `:hover` 灰底。
+   ─────────────────────────────────────────────────────────────── */
+.flist__row--open:hover {
+  background: var(--bg-surface-secondary);
+}
+
+/* 两个浮层弹窗**同一个框**：宽度 / 圆角 / 边框 / 阴影共用（"同宽"由结构保证，不靠两处抄同样的值）；
+   位置各管各的（代码弹窗贴上面那条线，列表弹窗居中）。 */
+.sqlpeek,
+.flist {
+  width: var(--overlay-panel-w);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-2xl);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-lg);
+}
+
+/* 代码弹窗（`.sqlpeek`）：从 `pages.css` 按归属拆出；宽度与圆角/阴影/底色共用，
+   位置/高度各管各的（代码弹窗贴上面那条线，列表弹窗居中；高度固定，代码会很长）。 */
+.sqlpeek {
+  width: var(--overlay-panel-w);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-2xl);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-lg);
+  position: fixed;
+  top: var(--overlay-panel-inset-y);
+  bottom: var(--overlay-panel-inset-y);
+  left: 50%;
+  margin-left: calc(var(--overlay-panel-w) / -2);
+}
+
+.sqlpeek__head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  flex-shrink: 0;
+  height: 40px;
+  padding: 0 var(--sp-2) 0 var(--sp-3);
+  border-bottom: 1px solid var(--separator-subtle);
+}
+
+.sqlpeek__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 代码区整块就是只读编辑器：它自己会占满（Monaco 需要宿主有确定高度） */
+.sqlpeek__body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.sqlpeek__body > * {
+  flex: 1;
+  min-height: 0;
+}
+
+@keyframes flist-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-3px);
+  }
+  40% {
+    transform: translateX(3px);
+  }
+  60% {
+    transform: translateX(-2px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flist__row--shake {
+    animation: none;
+    box-shadow: inset 0 0 0 1px var(--status-error);
+  }
+}
+
+/* 列表弹窗的定位与高度（放在共享几何之后：同宽由 `.sqlpeek, .flist` 那条保证） */
+.flist {
+  position: relative;
+  height: auto;
+  max-height: 100%;
+}
+
+/* IconButton 的业务态（字段卡加号/删除）—— 基类在 `IconButton.module.css`（类名哈希），
+   这里只按调用方自己的类写；本文件在 `pages` 层，压过 `primitives` 层的基类，跟特异性无关。 */
+/* 分组依据行尾那枚 ＋：静止就给它一条**虚线框**（用户："这个加号，没 hover 的时候做点别的样式
+   区分一下吧"）——"再加一行"这件事看起来就该是一个空位。
+   （2026-11-03 之前这里写成 `.fcard__add.iconbtn`，靠特异性压过后加载的 `.iconbtn { border: none }`；
+   有了层以后不需要，类名哈希以后也写不出来。`fieldCard.test.ts` 钉住"虚线框在、基类清边框"这件事。） */
+.fcard__add {
+  border: 1px dashed var(--separator-default);
+}
+
+/* 框里那枚移除 ✕：**静止就红底红字**（用户："把 x 做到框里，下拉按钮旁边，红底红色，然后也要有
+   hover 样式"）。 */
+
+.fcard__part-del {
+  width: 16px;
+  height: 16px;
+  margin-left: var(--sp-1);
+  border-radius: var(--r-sm);
+  background: var(--error-soft);
+  color: var(--status-error);
+}
+
+/* D 档：从 `pages.css` 按归属拆出的单功能块 */
+/* ── 「新建字段」的编辑卡（二级弹窗）─────────────────────────────────────
+   列表那一行只展示（大类 + 名字 + 摘要）；参数在**这张卡**里填：四档的参数形状差太多，
+   塞进一行必然挤（用户："外面只展示了，因为都在第二个弹窗里选择和命名"）。
+   尺寸/圆角/阴影沿用浮层面板那一套 token，只是比列表弹窗窄一档。 */
+.fcard-overlay {
+  position: fixed;
+  inset: 0;
+  /* 与所有模态同一层：嵌套的弹窗挂在上一层里面、DOM 更靠后，自然压在上面（`DialogLayer`） */
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--overlay-panel-inset-y) 0;
+  background: var(--overlay-scrim-soft);
+}
+
+.fcard {
+  width: 560px;
+  /* 最长不超过窗口那份留白：编辑器加高之后，小窗口（800×600）上得让 body 自己滚，
+     而不是把卡片顶出去 */
+  max-height: calc(100vh - var(--overlay-panel-inset-y) * 2);
+  max-width: calc(100% - var(--sp-8));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-xl);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-lg);
+}
+
+.fcard__head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  /* 右边收窄到 sp-3：那两枚 icon 自己带内边距，跟左边对齐看着会偏里（与 `.flist__head` 同一处理） */
+  padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--separator-subtle);
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+
+.fcard__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  overflow-y: auto;
+}
+
+.fcard__row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.fcard__label {
+  flex-shrink: 0;
+  min-width: 52px;
+  color: var(--text-tertiary);
+  font-size: var(--text-caption);
+}
+
+/* 卡里那些小数字输入（截取的"从第几个字 / 取几个字"、分桶的区间）：固定一档宽度、跟下拉并排不抢地方。
+   96px 是量着"取几个字"那格定的——它的占位文字「不填到结尾」五个字 + 内边距要放得下
+   （上一版 72px，占位被挤成"不填到结"，用户报的）。 */
+.fcard__num {
+  width: 96px;
+  /* `.flist__input` 有 `min-width: 90px`，它会压过 width——这里显式收回 */
+  min-width: 0;
+  flex: 0 0 auto;
+}
+
+/* 分桶每档那一行：值 / 名字两个输入各自定宽，别让它们抢 */
+.fcard__cond-value {
+  width: 96px;
+  min-width: 0;
+  flex: 0 0 auto;
+}
+
+.fcard__cond-label {
+  flex: 1;
+  min-width: 90px;
+}
+
+/* 没填完就点「保存」：抖一下卡片头（跟着列表那几行同一套动画；`prefers-reduced-motion` 时不抖、
+   改成一条红边）。抖的是头不是整张卡——整张卡里挂着 Monaco，重挂一次编辑器就白起了。 */
+.fcard__head--shake {
+  animation: flist-shake 320ms ease-in-out;
+}
+
+/* 卡片里的分段线：只跟**内容**一样宽（左右各留 body 那圈 16px 内边距），
+   **不连到卡片左右两条边**（用户："你这分割线，能不能两段不连到…边缘"）；
+   上下靠 body 的 `gap`（12px）再收 4px，落到 8px（细线周围不必留一整个行距）。 */
+.fcard__sep {
+  flex: 0 0 auto;
+  align-self: stretch;
+  height: 1px;
+  margin: calc(-1 * var(--sp-1)) 0;
+  background: var(--separator-subtle);
+}
+
+/* 计算方式 / 分组依据：**铺出来**，不藏在点击之后（"求和、计数"得一眼看见） */
+.fcard__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+
+.fcard__chip {
+  height: var(--control-h-md);
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-sm);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-caption);
+  cursor: pointer;
+}
+
+.fcard__chip:hover:not(:disabled) {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+.fcard__chip--on {
+  background: var(--accent-soft);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+  font-weight: var(--font-weight-medium);
+}
+
+/* 去重对"最大值 / 最小值 / 行数"没有意义：灰掉而不是假装能用 */
+.fcard__chip:disabled {
+  background: var(--bg-surface-secondary);
+  color: var(--text-disabled);
+  cursor: default;
+}
+
+/* 分组依据的一格 = **一个框**，里面是「选字段」下拉 + 一枚移除 ✕（框外那枚 ＋ 永远在最后，
+   用来再加一行）。边框/圆角/底色由这一格自己画，里面那个共享下拉把自己那圈让出来
+   ——写成 `.fcard__part .sel` 这种组合选择器：`controls.css` 在 `pages.css` 之后加载，
+   同特异性时它赢（单类名会被 `.sel` / `.sel:hover` 静静吃掉，`fieldCard.test.ts` 钉着这件事）。 */
+.fcard__part {
+  display: inline-flex;
+  align-items: center;
+  height: var(--control-h-sm);
+  padding-right: var(--sp-1);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-sm);
+  background: var(--bg-surface);
+}
+
+/* 整格的 hover / 聚焦：这一格才是"一个控件" */
+.fcard__part:hover {
+  border-color: var(--separator-strong);
+}
+
+.fcard__part:focus-within {
+  border-color: var(--accent-primary);
+}
+
+/* 里层那个下拉：不要自己那圈边框与底色（focus 的环也收掉，交给上面 `:focus-within` 那条） */
+.fcard__part .sel,
+.fcard__part .sel:hover:not(:disabled),
+.fcard__part .sel:active:not(:disabled),
+.fcard__part .sel:focus-visible {
+  height: var(--control-h-sm);
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+
+/* 上一格没选字段就点 ＋：抖那一格（不抖 ＋），并且把它标红——要指的就是它 */
+.fcard__part--shake {
+  animation: flist-shake 320ms ease-in-out;
+}
+
+.fcard__part--missing {
+  border-color: var(--status-error);
+}
+
+.fcard__error {
+  color: var(--status-error);
+  font-size: var(--text-caption);
+}
+
+/* 表达式单元格 = Monaco 宿主：固定高度（Monaco 撑满父格），壳子自己画边框和圆角。
+   高度是原来那档的**三倍**（用户："monaco 的高度提高到三倍"）——写长一点的 CASE WHEN 不用滚。 */
+.fcard__editor {
+  height: 324px;
+  overflow: hidden;
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-md);
+}
+
+.fcard__editor > * {
+  height: 100%;
+}
+
+/* ── 右列：输出字段 ─────────────────────────────────────────────────── */
+.cof {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  /* 侧栏底色（与左列一致）：中列是工作区（白），两侧是"资料栏"（浅灰）——
+     浅色主题下三者如果都是白的，边界就只能靠发丝线，观感会糊成一片。
+     左边那条边界线由拖动条自己画（见上）。 */
+  background: var(--bg-surface-secondary);
+  overflow: hidden;
+}
+
+/* 过滤标签：点一下取消（左列点了哪份数据，这里就标出来） */
+.cof__filter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  margin-left: auto;
+  height: var(--control-h-sm);
+  padding: 0 var(--sp-2);
+  border: none;
+  border-radius: var(--r-full);
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+  font-size: var(--text-caption);
+  cursor: pointer;
+}
+
+.cof__error {
+  margin: 0;
+  padding: var(--sp-1) var(--sp-3);
+  color: var(--status-error);
+  background: var(--error-soft);
+  font-size: var(--text-caption);
+}
+
+.cof__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* 拖拽进行中：整个弹窗禁选文字，并把光标锁成对应的 resize
+   ——不然拖到夹取边界之后继续拖会选中文案，而且鼠标移出分隔条时光标会变回文本/箭头。 */
+.composite-import--drag-row,
+.composite-import--drag-row * {
+  user-select: none;
+  cursor: row-resize !important;
+}
+
+.composite-import--drag-col,
+.composite-import--drag-col * {
+  user-select: none;
+  cursor: col-resize !important;
+}
+
+/* 输出字段表：紧凑行，行间只用分隔线（不做成一格一格的表格线） */
+.ofields {
+  /* 表头契约变量（tables.css 统一消费）：本族 = compact（32px 表单密度） */
+  --table-th-pad: 0 var(--sp-2);
+  --table-th-bg: var(--bg-surface-secondary);
+  --table-th-border: 1px solid var(--separator-default);
+  --table-th-font: var(--text-caption);
+  --table-th-weight: var(--font-weight-semibold);
+  --table-th-color: var(--text-secondary);
+  --table-th-h: var(--control-h-md);
+  --table-th-position: sticky;
+  --table-th-top: 0;
+  --table-th-z: 1;
+
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-body);
+}
+
+.ofields th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: var(--control-h-md);
+  padding: 0 var(--sp-2);
+  border-bottom: 1px solid var(--separator-default);
+  /* 表头要用**所在面板**的底色（sticky 需要不透明），否则滚起来会切出一条白带 */
+  background: var(--bg-surface-secondary);
+  color: var(--text-secondary);
+  font-size: var(--text-caption);
+  font-weight: var(--font-weight-semibold);
+  text-align: left;
+}
+
+.ofields td {
+  height: var(--row-h-sm);
+  padding: 0 var(--sp-2);
+  border-bottom: 1px solid var(--separator-subtle);
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+/* 这一列现在**只读**：勾选与改名都在卡片的字段列表上（那儿是唯一的入口），
+   所以这里没有勾选列、也没有输入框——「字段名」就是一格文字，与表头左对齐（两边都是 8px）。 */
+.ofields th.ofields__name-col {
+  width: 55%;
+}
+
+/* 去掉的列**不在这张表里**（勾掉的列不进产物；要勾回来去卡片里），所以没有"淡下去"这一档 */
+.ofields__name {
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 来源列在右列里空间有限：单行截断（悬浮 title 给全名），不做换行把行高撑开 */
+.ofields__origin {
+  max-width: 0;
+  width: 45%;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--text-callout);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ofields__none {
+  color: var(--text-tertiary);
+}
+
+/* ── 数据源面板（左列）────────────────────────────────────────────────── */
+.csrc {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 240px;
+  min-width: 0;
+  min-height: 0;
+  /* 浅灰底；右边那条边界线由拖动条（`.splitbar--col`，1px）自己画——
+     面板再画一条就成两条并排了。 */
+  background: var(--bg-surface-secondary);
+  overflow: hidden;
+}
+
+.csrc__list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.csrc__group:not(:last-child) {
+  border-bottom: 1px solid var(--separator-subtle);
+}
+
+.csrc__group-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-1);
+}
+
+/* 整行可点（"只看这份数据的字段"不再是单独一个按钮）：非控件区域给手型提示。
+   行内那些自己有点击含义的地方（改名字、换版本、星标、✕）各有自己的光标与行为。 */
+.csrc__group {
+  cursor: pointer;
+  outline: none;
+}
+
+.csrc__group:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--accent-soft);
+}
+
+/* 选中（"只看这份数据的字段"）：浅底 + 左侧一道强调色，一眼知道现在在看谁 */
+.csrc__group--active {
+  background: var(--accent-soft);
+}
+
+.csrc__group--active .csrc__group-name {
+  color: var(--accent-primary);
+}
+
+/* 名字（= 别名，点一下就地改）：左对齐、长名字截断 */
+.csrc__group-name--alias {
+  flex: 1;
+  min-width: 0;
+  height: var(--control-h-sm);
+  padding: 0 var(--sp-1);
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: transparent;
+  text-align: left;
+  cursor: text;
+}
+
+.csrc__group-name--alias:hover {
+  border-color: var(--separator-default);
+  background: var(--bg-surface);
+}
+
+.csrc__group-name {
+  font-size: var(--text-callout);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* badge 用内容宽度（`.sel` 默认让值那一格 flex:1 撑满） */
+.csrc__verpick .sel__value {
+  flex: 0 0 auto;
+}
+
+.csrc__alias {
+  width: auto;
+  min-width: 3ch;
+  max-width: 12ch;
+  height: var(--control-h-sm);
+  padding: 0 var(--sp-1);
+  border: none;
+  border-bottom: 1px dashed var(--separator-strong);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+}
+
+.csrc__alias:hover {
+  border-bottom-color: var(--accent-primary);
+  color: var(--text-primary);
+}
+
+.csrc__alias:focus {
+  outline: none;
+  border-bottom-style: solid;
+  border-bottom-color: var(--accent-primary);
+  color: var(--text-primary);
+}
+
+.csrc__group--active:hover {
+  background: var(--accent-soft);
+}
+
+/* 字段卡抖动动画的 reduced-motion 分支（随 `.fcard` 一起归 modeling） */
+@media (prefers-reduced-motion: reduce) {
+  .fcard__part--shake,
+  .fcard__head--shake {
+    animation: none;
+    box-shadow: inset 0 0 0 1px var(--status-error);
+  }
+}

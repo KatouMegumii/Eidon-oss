@@ -1,0 +1,453 @@
+/* Back link above a project sub-page title */
+
+/* Card title/meta text (used inside .card blocks) */
+
+.card-meta {
+  font-size: var(--text-callout);
+  color: var(--text-tertiary);
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* ── 加工（模型）区（§4A G1）：数据集的"怎么加工" ─────────────────────────
+   与「分析」区分开：分析问"看什么"，加工问"怎么把数据变成新版本"。列表密度与
+   分析列表一致（Dense rows + 细分隔线），因为两者都是"一批可打开的对象"。 */
+.models {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: var(--sp-4);
+  gap: var(--sp-3);
+  overflow: auto;
+}
+
+/* SQL 摘要：只读展示，长了自己滚（不撑破弹窗） */
+.composite-summary__sql {
+  max-height: 160px;
+  margin: 0;
+  padding: var(--sp-2);
+  overflow: auto;
+  background: var(--bg-surface-secondary);
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-md);
+  font-family: var(--font-mono);
+  font-size: var(--text-callout);
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ── 复合数据集 · 创建向导工作区（Stage 1）────────────────────────────────
+   一个连续工作区：左＝数据源、右＝SQL、下＝预览输出。
+   规则沿用弹窗那轮定下的：不包卡片、相邻面板只共享一条边界（1px 中性线）、
+   内容各自保留内边距；可拖的分隔线可见 1px、交互区更高。 */
+.cwork {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* 顶行已经去掉（用户："上面那一行就不要了"）：模式切换与这一页的动作都收进了
+   **中间那格的页头**（可视化）或 SQL 模式自己的一行（`.cwork__midhead`，同一套 `.phead`）。
+   三列的页头因此成为这一层的分隔：40px 高 + 一条 default 分界线。 */
+
+/* 左（数据源）| 右（SQL）：两者之间只有一条竖线 */
+.cwork__split {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* 左中一块：上半（数据源 + 工作区）| 分隔条 | **通宽**的数据预览。
+   预览铺到整宽（含数据源面板下方），所以左列在分隔线处结束；右列是它的兄弟、整列高。 */
+.cwork__stack {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* 上半：数据源面板 + 工作区（左右拖动条绝对定位在这一层，所以它的高度只到这里） */
+.cwork__top {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* 上半里的工作区那一列（关联图 / SQL 编辑器） */
+.cwork__mid {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg-surface);
+}
+
+/* icon-only 按钮：方形、只有图标（aria-label + title 交代它是什么）。
+   尺寸按**常规按钮那一档**（28px）而不是小号——图标按钮要能一眼看清、点得准；
+   平时无底色，hover 才有底色（与查询导入工具栏那几个一致：`btn--ghost`）。 */
+
+/* ── 浮层面板的共同几何（「查看 SQL」+「筛选 / 新建字段」两个列表）────────
+   用户点名："列表弹窗跟配置生成的那个 SQL 一样宽，最长长度也一样长，实际长度按内容自适应"。
+   所以尺寸写成一对待用 token（`--overlay-panel-w` / `--overlay-panel-inset-y`，见 tokens.css），
+   两个弹窗**引用同一份**，而不是各自抄一遍数字再慢慢漂开。 */
+.dlg-overlay {
+  position: fixed;
+  inset: 0;
+  /* 与所有模态同一层：嵌套的弹窗挂在上一层里面、DOM 更靠后，自然压在上面（`DialogLayer`） */
+  z-index: var(--z-modal);
+  /* 列表弹窗靠**布局**居中：上下留白就是"最长高度"那一档 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--overlay-panel-inset-y) 0;
+  background: var(--overlay-scrim);
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* 页头那两枚按钮上的数量（没有就不显示）：图标按钮右上角一枚小圆牌 */
+.cwork__act {
+  position: relative;
+}
+
+.cwork__act-count {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: var(--r-full);
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+  font-size: var(--text-caption);
+  font-weight: var(--font-weight-semibold);
+  line-height: 15px;
+  text-align: center;
+}
+
+
+
+
+
+.cwork__editor {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  /* **必须先是 flex 容器**：否则下面那条 `> *` 的 flex:1 完全没有作用（子元素高度仍是 0，
+     Monaco 就缩成一条细缝）。上一次只加了子元素那半条规则，等于没修——这就是它没好的原因。
+     `.asql__editor`（分析那条能正常显示）本来就是 `display:flex; flex-direction:column`。 */
+  display: flex;
+  flex-direction: column;
+}
+
+/* Monaco 的宿主 div 是这一个的直接子元素：它自己必须有确定高度。 */
+.cwork__editor > * {
+  flex: 1;
+  min-height: 0;
+}
+
+
+
+/* 拖动条本体的样式在 `controls.css` 的 `.splitbar`（全局唯一一份）；这里只剩这两条的定位：
+   上下那条是中间列的普通子元素；左右两条**绝对定位**在列边界上（不占布局宽度，命中区 10px）。 */
+/* 左右两条竖线**在流里**（`.cwork__top` / `.cwork__split` 的 flex 子项，只有 1px）：
+   位置由布局本身给出 = 一定压在面板边界上。曾经它们是 `position: absolute` +
+   手算 `left: panelWidth - 1`——那种写法有两个雷：
+   ① `controls.css` 在 `pages.css` **之后**加载，`.splitbar { position: relative }` 与
+      `.cwork__colsplit` 同权重，后加载的赢 → 绝对定位被吃掉，元素变成"在流的相对定位"，
+      `left/right` 退化成相对偏移 → 线飞到工作区中间；
+   ② 状态值与实际渲染宽度一旦不一致（面板被拖过、被夹取过），手算的偏移就跟着错。
+   在流里两条雷都没有：线永远贴在边界上，也不用再写任何偏移。 */
+
+.cwork__output {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex-shrink: 0;
+  /* 顶边距收到 4px：标题紧贴上面那条缝合线，不留空白带 */
+  padding: var(--sp-1) var(--sp-3) var(--sp-2);
+  overflow: hidden;
+  background: var(--bg-surface);
+}
+
+/* 懒加载弹窗的占位：不留一个空灰框（用户会以为"卡住了/没打开"）。
+   `flex: 1` 让它在"近乎整屏"的弹窗里居中，而不是贴着顶边。 */
+.wizard-loading {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 140px;
+  margin: 0;
+  padding: var(--sp-6);
+  color: var(--text-tertiary);
+  font-size: var(--text-body);
+}
+
+/* 模式切换（可视化关联 / 加工 SQL）：分段控件，选中态只用一种强调 */
+.cwork__modes {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  flex-shrink: 0;
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-md);
+  background: var(--bg-surface-secondary);
+}
+
+.cwork__mode {
+  height: var(--control-h-sm);
+  padding: 0 var(--sp-2);
+  border: none;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--text-callout);
+  cursor: pointer;
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+}
+
+.cwork__mode:hover {
+  color: var(--text-primary);
+}
+
+.cwork__mode--on {
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+  font-weight: var(--font-weight-medium);
+}
+
+/* 同步状态条：一条细线下的说明，不占地方但不藏事 */
+/* 数据源下拉：搜索框固定在顶上（滚动区是下面的列表）。
+   行高与搜索框都收到 24px——这一屏要塞得下更多数据集版本，也用得上小控件那一档高度。 */
+.sel__pop--adder .sel__opt {
+  height: var(--control-h-sm);
+}
+
+.sel__pop--adder .sel__search {
+  height: var(--control-h-sm);
+}
+
+
+
+@keyframes alertTipIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+
+/* 画布这一格的**稳定层**：里面装画布本体和左上角那组动作（空态 ↔ 有来源 只换画布本体） */
+/* 去重开关（画布左上角那一组的**最后一枚**）：按下态 = 浅蓝底 + 蓝符号（全站唯一的那个强调色），
+   与页头那些"开着"的按钮同一套读法；不额外加边框、不加粗（`docs/ENGINEERING.md` §5.2 的选中配方） */
+.cwork__distinct--on,
+.cwork__distinct--on:hover {
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+}
+
+
+/* 输出区表头：左边两个页签（输出字段 / 数据预览），右边别名映射 chips。
+   页签不是"换一块卡片"，就是同一块区域里的两种看法——所以只画一条下边线。 */
+.cwork__output-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-shrink: 0;
+  min-height: 28px;
+}
+
+.cwork__output-title {
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+
+.cwork__output-meta {
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+}
+
+/* 行数下拉靠右（这一行只剩它和标题） */
+.cwork__output-head > .sel {
+  margin-left: auto;
+}
+
+
+
+
+
+
+
+
+
+/* 左右两列的页头**共用这一套类**：高度、内边距、标题与计数样式完全一致。
+   两份各写一遍时最容易出现"看着差不多但差 2px"（这一版就是这么来的）。 */
+.phead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  height: 40px;
+  flex-shrink: 0;
+  padding: 0 var(--sp-2) 0 var(--sp-3);
+  /* 结构性分界用 default：subtle 在浅色主题里是 12% 的黑，页头分不出层次 */
+  border-bottom: 1px solid var(--separator-default);
+}
+
+.phead__title {
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+
+.phead__count {
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+}
+
+.phead__spacer {
+  flex: 1;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* ─────────────────────────────
+   PAGE EDITOR（页面编辑器 · P6 第二刀）
+   ─────────────────────────────
+   三栏**贴边 + 1px 分割条**（用户：「左右的栏你别用圆角了，直接分割？」）：
+   左右栏是素面板（无边框、无圆角、贴到顶栏下沿与窗口底），分割条走共享 `.splitbar`
+   原语（在 controls.css）——它**就是边界**，所以这里的左右栏**不许**再画自己的边框。
+   ───────────────────────────── */
+
+/* 左栏里两块之间：一条横向分割（不是两张卡片） */
+
+/* 添加：一行一个组件 */
+
+/* 画布那一栏：底色是应用底色。板（白纸）在画布里，宽度 = 容器宽度；
+   容器窄到放不下栅格时由画布自己横向滚动。 */
+
+/* ── 画布本体（槽位网格）──
+   画布 = 滚动容器（窗口窄了就横向滚）；板 = 页面本身（宽度由栅格算出来）。
+   没有"纸"、没有缩放层、没有平移：这些是 Photoshop 词汇，槽位模型里不需要。 */
+
+/* 透明背景：棋盘格（导出时是真的透明） */
+
+/* ── 属性（跟着选中走） ── */
+
+
+/* ── 首页 · AI 工作台发射台（P7）────────────────────────────────────────
+   首页只管**发起 / 历史 / 状态**，对话发生在浮窗里。所以这一屏只有三样东西：
+   一句话的输入区、由能力生成的建议、最近会话。
+   没有大标题 —— 顶栏已经写着「首页」（One Context, One Title）。
+   ──────────────────────────────────────────────────────────────────── */
+.home {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 48px 24px 24px;
+}
+
+/* 顶部那一行：整页只有一个动作 —— 新会话（One Action, One Place）。
+   首页不承担发起（用户 2026-10-19 定）：按钮只把浮窗打开，输入发生在浮窗里。 */
+.home__head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-4);
+}
+
+@media (max-width: 800px) {
+}
+

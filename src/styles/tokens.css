@@ -1,0 +1,699 @@
+/* ═══════════════════════════════
+   Eidon design tokens — dark / light dual theme
+   ═══════════════════════════════ */
+
+/* DejaVu Sans Mono — Menlo's open-source ancestor, bundled so Windows falls
+   back to a near-identical Menlo look (Menlo itself is Apple-licensed and
+   cannot be redistributed). macOS uses the system Menlo first. */
+@font-face {
+  font-family: 'DejaVu Sans Mono';
+  src: url('../assets/fonts/DejaVuSansMono.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'DejaVu Sans Mono';
+  src: url('../assets/fonts/DejaVuSansMono-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ── Invariant brand palette (Logo only — spec 1.4) ── */
+:root {
+  --brand-blue: #1657ff;
+  --brand-blue-hover: #1880ff;
+  --brand-blue-soft: rgba(22, 87, 255, 0.12);
+  --brand-blue-soft-active: rgba(22, 87, 255, 0.18);
+
+  /* Status (legacy aliases — spec 8 colors live in the theme blocks) */
+
+  /* Typography (Apple system stack — spec §10.8.2) */
+  /* 字体与字号梯子 = **DSH 同一套**（用户 2026-10-19）。
+     DSH 正文（`--dsh-font-family-text-default`）：
+       -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+       "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Helvetica, Arial, sans-serif
+     DSH 等宽（`--ds-font-family-code`）：
+       "SF Mono", "JetBrains Mono", "Fira Code", Consolas, "Liberation Mono", Menlo,
+       Courier, "PingFang SC", "Microsoft YaHei"
+     末尾的 DejaVu 是咱自己为 Windows 补的近 Menlo 字形，排在 DSH 那串之后，不影响 mac。 */
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-mono:
+    'SF Mono', 'JetBrains Mono', 'Fira Code', Consolas, 'Liberation Mono', Menlo, Courier,
+    'PingFang SC', 'Microsoft YaHei', 'DejaVu Sans Mono', monospace;
+
+  /* 技术遮罩：CSS mask 需要不透明黑；不是设计色，不进调色板。 */
+  --mask-opaque: #000;
+
+  /* 画布材质：用户参考线粉色（设计稿），不属于状态色。 */
+  --canvas-guide: #e4658b;
+  /* 画布材质：浮层投影底色（设计稿，带 alpha）。 */
+  --canvas-shadow: #1c2f4d26;
+  /* 画布材质：深色画布 / 提示条底色（设计稿）。 */
+  --canvas-dark: #1a2e50;
+  --canvas-green: #85a38f;
+  --canvas-veil: #172b4b40;
+
+  /* ── 历史字面量的等价命名（2026-10-29，**视觉零变化**）──────────────
+     这些值原先散在 10 个样式表里当字面量写（`rgba(...)`、`0 8px 24px rgba(...)`）。
+     这里按**现有值原样命名**，且两套主题同值 —— 所以迁移不改任何像素。
+     为什么不做成主题成对：这些组件在当前深色主题下用的就是这一组值，换值属于
+     视觉改动，不在"值归零"这件事的范围里。将来要按主题区分（例如深色下阴影更重），
+     再把它们搬进 `[data-theme]` 块并给出两套值。 */
+  --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.14);
+  --shadow-float-soft: 0 8px 24px rgba(0, 0, 0, 0.12);
+  --shadow-toast: 0 8px 24px rgba(0, 0, 0, 0.18);
+  --shadow-card: 0 4px 14px rgba(0, 0, 0, 0.14);
+  --shadow-card-sm: 0 4px 12px rgba(0, 0, 0, 0.16);
+  --shadow-pop: 0 6px 18px rgba(0, 0, 0, 0.18);
+  --shadow-pop-lg: 0 10px 28px rgba(0, 0, 0, 0.18);
+  --shadow-image: 0 12px 48px rgba(0, 0, 0, 0.4);
+  --shadow-hairline: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --shadow-knob: 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-turn-preview: 0 3px 8px rgba(0, 0, 0, 0.03), 0 0 16px rgba(0, 0, 0, 0.02);
+
+  /* 遮罩 / 浮层材质：与主题无关（压在图片或模态之上，两种主题同一观感）。 */
+  --overlay-scrim: rgba(0, 0, 0, 0.25);
+  --overlay-scrim-soft: rgba(0, 0, 0, 0.18);
+  --overlay-scrim-strong: rgba(0, 0, 0, 0.72);
+  --overlay-control-bg: rgba(255, 255, 255, 0.14);
+  --success-soft: rgba(48, 209, 88, 0.14);
+
+  /* 数据血缘图（canvas 类，不是 UI 语义色）。 */
+  --lineage-edge: rgba(0, 0, 0, 0.14);
+  --lineage-port: rgba(0, 0, 0, 0.28);
+
+  /* 画布材质补充（`.dash` 岛）：页边距压暗带、深色下色板描边。 */
+  --canvas-margin-band: rgba(28, 37, 52, 0.055);
+  --canvas-line-inverse: rgba(255, 255, 255, 0.12);
+
+  /* 品牌字标专用（几何无衬线）。只允许品牌组件引用，不进 UI 字体栈。 */
+  --font-brand:
+    'Avenir Next', 'Avenir', 'Futura', 'Century Gothic', 'Helvetica Neue', 'Helvetica', 'Segoe UI',
+    sans-serif;
+
+  /* Type scale — 取值对齐 DSH 的 `--dsw-font-*` 梯子：11 / 12 / 13 / 14 / 16 / 20 / 24。
+     DSH 的正文（输入框里的字、对话正文）落在 **14px**（`s-14`），**菜单行与控件**
+     落在 **13px**（`xs-13`）—— 两档是分开的，别拿正文那档去写菜单。 */
+  --text-caption: 0.6875rem; /* 11px  Caption  (DSH xxxs-11) */
+  /* 轨迹账本的密度档（照 DSH 的 10 / 8px，2026-10-29）：只给轨迹用，不是新的一档正文。 */
+  --text-2xs: 0.625rem; /* 10px 轨迹 kind 标签 */
+  --text-3xs: 0.5rem; /* 8px  轨迹轮次小牌 */
+  --text-callout: 0.75rem; /* 12px  Callout  (DSH xxs-12) */
+  /* 控件与菜单（触发器、菜单行、列表项）。用户 2026-10-21："这仨弹窗的字体和字号，
+     跟 DSH 拉齐" —— DSH 菜单项就是 13/20，不是正文的 14。 */
+  --text-control: 0.8125rem; /* 13px  Controls (DSH xs-13) */
+  --text-body: 0.875rem; /* 14px  default  (DSH s-14) */
+  --text-card: 1rem; /* 16px  Card     (DSH base-16) */
+  --text-section: 1.25rem; /* 20px  Section  (DSH l-20) */
+  --text-title: 1.5rem; /* 24px  Page     (DSH xl-24) */
+
+  /* 行高与字号配对（2026-10-22）：字号变行高跟着变，代码里不再写裸行高。 */
+  --lh-caption: 16px;
+  --lh-callout: 18px;
+  --lh-control: 20px;
+  --lh-body: 22px;
+  --lh-card: 24px;
+  --lh-section: 28px;
+  --lh-title: 32px;
+
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.7;
+
+  /* Spacing (4px grid — spec §10.8.8) */
+  --sp-1: 0.25rem;
+  --sp-2: 0.5rem;
+  --sp-3: 0.75rem;
+  --sp-4: 1rem;
+  --sp-5: 1.25rem;
+  --sp-6: 1.5rem;
+  --sp-8: 2rem;
+  --sp-12: 3rem;
+
+  /* Radius — 照 DSH 的阶梯（用户 2026-10-21："把 dsh 的圆角作为规范"）。
+     原来那套 5/6/8/10/12 已整体换成 DSH 的五档 + 大面板：
+     xs 小色块/勾选框 · sm 紧凑控件（≤30px 的图标钮、输入、chip）·
+     md 常规控件（32–56px 的行/按钮/输入）· lg 卡片/浮层/预览卡 ·
+     xl 气泡/图片块 · 2xl 整块面板（输入卡、弹窗）。 */
+  --r-xs: 4px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 20px;
+  --r-2xl: 28px;
+  --r-full: 9999px; /* Capsule — badges, avatars */
+
+  /* Layout dimensions */
+  --global-topbar-height: 44px;
+  /* 外壳主列顶栏的高度；右侧产物栏的标题行也用它（2026-11-06）。 */
+  --topbar-h: 48px;
+
+  /* 浮层面板（「查看 SQL」与「筛选 / 新建字段」两个列表）共用同一档几何：同宽 + 同样的最长高度
+     （上下各留这么多）。写成变量是为了让"一样宽、一样长"是**同一个数**，而不是两处各抄一遍、
+     改一处忘一处。 */
+  --overlay-panel-w: 640px;
+  --overlay-panel-inset-y: 60px;
+
+  /* 控件几何（2026-10-22）：原来并存 9 档高度，收成 4 档。 */
+  --control-h-sm: 24px;
+  --control-h-md: 28px;
+  --control-h-lg: 32px;
+  --control-h-cta: 36px;
+
+  /* 行高档位（2026-10-22）：控件梯子之外的另一条轴 —— 行不跟控件一起缩放。
+     sm 30 = 密集树行 / 表格行；md 32 = 导航行 / 面板标题行；lg 34 = 列表行。
+     为什么不并进 --control-h-*：改控件高度不该顺带动侧栏密度，反之亦然。 */
+  --row-h-sm: 30px;
+  --row-h-md: 32px;
+  --row-h-lg: 34px;
+
+  /* 图标尺寸（lucide）：行内 / 控件内 / 导航与空态。 */
+  --icon-sm: 14px;
+  --icon-md: 16px;
+  --icon-lg: 20px;
+
+  /* 平台色：Windows / Linux 标题栏那枚关闭按钮的 hover 红。
+     它跟主题无关（Windows 自己就是这一枚红），所以放在主题无关的 `:root` 里；
+     它原来在 `layout.css` 里是裸值 `#e81123`。 */
+  --window-close-hover: #e81123;
+
+  /* 层级唯一一张表（2026-10-22 按实测收敛成 11 层；2026-11-04 去掉 `--z-modal-top` 剩 10 层）。
+     为什么比最初设想的 7 层多：每多一层都对应一条真实约束 ——
+     · `--z-menu`(999) 必须**低于** `--z-modal`(1000)：模态里的下拉要压内容、又在遮罩下；
+     · `--z-chrome-menu`(70) 必须在 `--z-chrome`(40) 之上：macOS 应用菜单在 DOM 里**早于**顶栏，
+       同层会被顶栏盖住（就是 2026-10-10 那次"顶栏按钮被盖"的同款问题）；
+     · 模态只有 `--z-modal` 一层：全走 `DialogLayer`（Base UI Dialog）挂 body，嵌套的挂进上一层里，
+       按打开先后叠放 —— 字段编辑卡 / 关系对话框不再靠 `--z-modal-top`(1200) 往上垫；
+     · `--z-tooltip`(1500) 必须在 `--z-modal` 之上：说明挂 body（2026-11-04 起），模态里按钮的说明
+       也得露出来；它不接鼠标、按下即收，压在菜单上也不碍事。
+     新加浮层先在这十层里挑，不许再写裸数字。 */
+  --z-content: 0; /* 普通内容 */
+  --z-panel: 10; /* 面板内的吸顶 / 加载遮罩 */
+  --z-float: 20; /* 页面内浮层：表格菜单、提示牌、面板 */
+  --z-chrome: 40; /* 外壳固定元素：顶栏那三枚按钮、下拉触发器 */
+  --z-chrome-menu: 70; /* 外壳菜单：应用菜单、项目菜单、用户菜单、顶栏菜单 */
+  --z-menu: 999; /* 内容区菜单层：高于内容、低于模态 */
+  --z-modal: 1000; /* 模态遮罩与对话框 */
+  --z-tooltip: 1500; /* 悬停说明（挂 body，要压过开着的菜单与模态） */
+  --z-toast: 2000; /* 全局 toast */
+  --z-drag: 9999; /* 拖动幽灵（必须最顶） */
+
+  /* Transition (spec §10.8.19) */
+  --t-fast: 120ms ease;
+  --t-normal: 200ms ease;
+
+  /* ── 动效时长（2026-10-29，**视觉零变化**）────────────────────────────
+     上一版把 `transition:` 里的时长写成字面量。这里按**现有值**原样收档，
+     不改任何像素；缓动曲线仍写在声明里（`ease` / `cubic-bezier(...)`）。
+     这是一套"有机生长"出来的档位，**不是**设计过的等比阶梯 —— 所以新增动效时
+     **优先用 100 / 120 / 160 / 220**，其余档位只在改动既有动效时沿用。
+     口径：**只有 `transition` 的时长必须走这些档**；`animation` 不受此限
+     （加载器 / 一次性入场不是交互反馈，套 token 只会变成噪声）。
+     守卫：`src/styles/visualValues.test.ts`。 */
+  --dur-80: 80ms;
+  --dur-100: 100ms;
+  --dur-110: 110ms;
+  --dur-120: 120ms;
+  --dur-140: 140ms;
+  --dur-150: 150ms;
+  --dur-160: 160ms;
+  /* 侧栏收起 / 展开那一档：与 `lib/anim.ts` 的 `DURATION` 同一个数
+     （外壳把 context/actions 的 inset 用这条时长补间，跟侧栏的 WAAPI 同步）。 */
+  --dur-180: 180ms;
+  --dur-200: 200ms;
+  --dur-220: 220ms;
+  --dur-250: 250ms;
+}
+
+/* ═══════════════════════════════
+   DARK THEME (default)
+   ═══════════════════════════════ */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* ── macOS semantic tokens (spec: 3.x 深色主题) ── */
+  --bg-window: #151517;
+  --bg-sidebar: #1b1b1c;
+  --bg-toolbar: rgba(21, 21, 23, 0.92);
+  --bg-content: #151517;
+  /* 代码块（照 DSH 的 `markdown-code-block` / `-banner`）：深色 block #242426、
+     banner #2c2c2e —— 与 DSH 深色的 banner 同值。 */
+  --code-block-bg: #242426;
+  --code-block-banner: #2c2c2e;
+  /* 表格横线（照 DSH 的 border-l3 / border-l2）：表头比行线只深两个点。 */
+  --table-border-head: #ffffff29;
+  --table-border-row: #ffffff1f;
+  --bg-surface: #2c2c2e;
+  --bg-surface-secondary: #242426;
+  --bg-elevated: #3a3a3c;
+  /* 菜单/吸附面板表面（照 DSH 的 `--dsw-specific-menu` 深色档 #303136f0 + 40px 模糊）。 */
+  --bg-menu: #303136f0;
+  --menu-blur: blur(40px) saturate(150%);
+  /* 用户气泡（DSH `--dsw-specific-bubble` 的深色档）。 */
+  --bubble-user: #2c2c2e;
+  /* 侧栏「新会话」的浮起底（DSH `--dsw-alias-button-elevated-fill` 深色档）。 */
+  --bg-button-elevated: #43454a;
+  /* 新会话按钮的 0.5px 细边（DSH 的 `border-l3`：深色 = 16% 白）。 */
+  --button-elevated-border: rgba(255, 255, 255, 0.16);
+  /* 新会话按钮的 hover：**变深**（DSH 的 `button-floating-hover` 深色档
+     = neutral-bluish-800 #353638）；之前用 `--bg-hover`（8% 白）是变浅，用户
+     2026-10-20 明确指出方向反了。 */
+  --button-elevated-hover: #353638;
+  /* 侧栏行：**hover 与选中同一套**（用户 2026-10-20："其他 hover 上去就是选中的
+     样式，还是蓝底蓝字"）。浅蓝渐变底 + 强调蓝字；新会话按钮不走这套。
+     渐变从左到右由深到浅（原来的项目/页面选中态就是这个）。 */
+  --sidebar-item-bg: linear-gradient(90deg, var(--accent-soft-active), var(--accent-soft));
+  --sidebar-item-fg: var(--accent-primary);
+  /* 动作行 hover：**浅蓝底**（soft；实心 primary hover 见 `--accent-hover`）。
+     `--bg-hover` 保留为兼容别名。 */
+  --accent-soft-hover: var(--accent-soft);
+  --bg-hover: var(--accent-soft-hover);
+  /* 常态的中性填充（stopped 胶囊、进度条槽、secondary 按钮、禁用态）。
+     hover / 选中已改蓝，这些不能跟着变 —— 它们是"面"，不是"可点的那一行"。 */
+  --bg-neutral-fill: rgba(
+    255,
+    255,
+    255,
+    0.08
+  ); /* DSH 行 hover：8% 白（**不要**用 solid 档 #353638，那在深色下是一整块实心灰） */
+  /* 选项行 hover：灰底（不是蓝底；选中才蓝） */
+  --row-hover: var(--bg-neutral-fill);
+  --bg-pressed: rgba(255, 255, 255, 0.1);
+
+  /* Text (spec 3.2) */
+  --text-primary: rgba(255, 255, 255, 0.92);
+  --text-secondary: rgba(255, 255, 255, 0.62);
+  --text-tertiary: rgba(255, 255, 255, 0.38);
+  --text-disabled: rgba(255, 255, 255, 0.24);
+  --text-on-accent: #ffffff;
+  --text-link: #409cff;
+  --text-placeholder: rgba(255, 255, 255, 0.3);
+
+  /* Separators (spec 3.3) */
+  --separator-subtle: rgba(84, 84, 88, 0.36);
+  /* 看板栅格线（列边界）。画在**白纸**上（页面底色与主题无关），所以两套主题同值：
+     中性灰一点点，比选中态的蓝更弱，永远不跟"被选中"抢注意力。 */
+  /* 页边距那两条（内容安全区）——同一套几何，只是稍深一点 */
+  --page-grid-margin: rgba(60, 60, 67, 0.16);
+  --separator-default: rgba(84, 84, 88, 0.6);
+  --separator-strong: rgba(110, 110, 115, 0.72);
+  --focus-ring: rgba(10, 132, 255, 0.5);
+
+  /* 轮次轨道的刻度与预览卡（照 DSH：border-l4 / label-tertiary / bg-layer-1）。
+     刻度比 --separator-subtle 更深一档 —— 2px 的细条太浅会直接看不见。 */
+  --turn-mark: rgba(255, 255, 255, 0.2);
+  --turn-mark-hover: #81858c;
+  --turn-preview-bg: #232324;
+
+  /* Accent (macOS system blue — spec 1.4 / 7) */
+  --accent-primary: #0a84ff;
+  --accent-hover: #409cff;
+  --accent-soft: rgba(10, 132, 255, 0.2);
+  --accent-soft-active: rgba(10, 132, 255, 0.28);
+
+  /* Shimmer (流光) — the light sweep used on in-progress status text, e.g. the
+     AI streaming line and the boot progress line. `--shimmer-peak` is the
+     highlight that travels across the text. */
+  --shimmer-base: var(--accent-primary);
+  --shimmer-peak: #ffffff;
+
+  /* Status colors (Apple System Colors, dark — spec 8) */
+  --status-success: #30d158;
+  --status-warning: #ff9f0a;
+  --warning-soft: rgba(255, 159, 10, 0.2);
+  --status-error: #ff453a;
+  /* 实心危险按钮的 hover（比常态再深一档）。原本 `controls.css` 与 `settings.css`
+     各写一份 `#d63b2f`，收成这一个 token；两套主题同值 = 视觉零变化。 */
+  --status-error-hover: #d63b2f;
+  /* 危险动作（删除/移除）的浅底：常态与 hover 两档，与关闭按钮同一套观感 */
+  --error-soft: rgba(255, 69, 58, 0.14);
+  --error-soft-active: rgba(255, 69, 58, 0.24);
+  --status-info: #0a84ff;
+  --status-cyan: #64d2ff;
+  --status-purple: #bf5af2;
+
+  /* Chart palette (dark — spec 9) */
+  --chart-1: #0a84ff;
+  --chart-2: #64d2ff;
+  --chart-3: #30d158;
+  --chart-4: #ff9f0a;
+  --chart-5: #bf5af2;
+  --chart-6: #ff375f;
+  --chart-7: #5e5ce6;
+  --chart-8: #98989d;
+
+  /* 输入框与滚动条：只随主题变，不随组件变。 */
+  --input-bg: var(--bg-surface);
+  --input-border: var(--separator-strong);
+  --toggle-off: #3a3a3c;
+  --toggle-on: var(--accent-primary);
+  --scrollbar-thumb: #3a3a3c;
+  --scrollbar-thumb-hover: #48484a;
+
+  /* Shadows — only for Level 2 overlays (spec 10) */
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.42);
+  --shadow-lg: 0 14px 40px rgba(0, 0, 0, 0.55);
+}
+
+/* ═══════════════════════════════
+   LIGHT THEME
+   ═══════════════════════════════ */
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* ── macOS semantic tokens (spec: 2.x 浅色主题) ── */
+  --bg-window: #ffffff;
+  --bg-sidebar: #f9fafb;
+  --bg-toolbar: rgba(255, 255, 255, 0.92);
+  --bg-content: #ffffff;
+  /* 代码块：DSH 浅色是 `neutral-bluish-50` = #f9fafb（几乎与页面同色，靠内边距与
+     大圆角读出"一块"）；banner 同色，用 0.5px 分隔线区分。 */
+  --code-block-bg: #f9fafb;
+  --code-block-banner: #f9fafb;
+  /* 表格横线（照 DSH 的 border-l3 / border-l2）：表头 12%、行线 10%。 */
+  --table-border-head: #0000001f;
+  --table-border-row: #0000001a;
+  --bg-surface: #ffffff;
+  --bg-surface-secondary: #f2f2f5;
+  --bg-elevated: #ffffff;
+  /* 菜单/吸附面板表面（照 DSH 的 `--dsw-specific-menu` 浅色档 #f8f9faf0 + 40px 模糊）。 */
+  --bg-menu: #f8f9faf0;
+  --menu-blur: blur(40px) saturate(150%);
+  /* 用户气泡（DSH `--dsw-specific-bubble` 的浅色档 = deepseek-50）。 */
+  --bubble-user: #edf3fe;
+  /* 侧栏「新会话」的浮起底（DSH `--dsw-alias-button-elevated-fill` 浅色档）。 */
+  --bg-button-elevated: #ffffff;
+  /* 新会话按钮的 0.5px 细边（DSH 的 `border-l3`：浅色 = 12% 黑）。 */
+  --button-elevated-border: rgba(0, 0, 0, 0.12);
+  /* 新会话按钮的 hover：**变深**（DSH 的 `button-floating-hover` 浅色档
+     = neutral-bluish-75 #f1f3f5）；纯白底变深一点，不是变浅。 */
+  --button-elevated-hover: #f1f3f5;
+  /* 侧栏行：**hover 与选中同一套**（用户 2026-10-20："其他 hover 上去就是选中的
+     样式，还是蓝底蓝字"）。浅蓝渐变底 + 强调蓝字；新会话按钮不走这套。
+     渐变从左到右由深到浅（原来的项目/页面选中态就是这个）。 */
+  --sidebar-item-bg: linear-gradient(90deg, var(--accent-soft-active), var(--accent-soft));
+  --sidebar-item-fg: var(--accent-primary);
+  /* 动作行 hover：**浅蓝底**（同深色；实心 primary hover 见 `--accent-hover`）。 */
+  --accent-soft-hover: var(--accent-soft);
+  --bg-hover: var(--accent-soft-hover);
+  --bg-neutral-fill: #f1f3f5; /* 浅色：实心灰（4.5% 黑在白底上几乎看不见，用户 2026-10-21） */
+  /* 选项行 hover：灰底（不是蓝底；选中才蓝） */
+  --row-hover: var(--bg-neutral-fill);
+  --bg-pressed: rgba(0, 0, 0, 0.08);
+
+  /* Text (spec 2.2) */
+  --text-primary: rgba(0, 0, 0, 0.85);
+  --text-secondary: rgba(0, 0, 0, 0.58);
+  --text-tertiary: rgba(0, 0, 0, 0.38);
+  --text-disabled: rgba(0, 0, 0, 0.25);
+  --text-on-accent: #ffffff;
+  --text-link: #007aff;
+  --text-placeholder: rgba(0, 0, 0, 0.3);
+
+  /* A white highlight is invisible on a light background — sweep a pale blue. */
+  --shimmer-peak: #9ec1ff;
+
+  /* Separators (spec 2.3) */
+  --separator-subtle: rgba(60, 60, 67, 0.12);
+  /* 看板栅格线（列边界）。画在**白纸**上（页面底色与主题无关），所以两套主题同值：
+     中性灰一点点，比选中态的蓝更弱，永远不跟"被选中"抢注意力。 */
+  /* 页边距那两条（内容安全区）——同一套几何，只是稍深一点 */
+  --page-grid-margin: rgba(60, 60, 67, 0.16);
+  --separator-default: rgba(60, 60, 67, 0.2);
+  --separator-strong: rgba(60, 60, 67, 0.3);
+
+  /* 轮次轨道（照 DSH：border-l4 #00000029 / label-tertiary #adb2b8 / bg-layer-1 #fff）。 */
+  --turn-mark: rgba(0, 0, 0, 0.16);
+  --turn-mark-hover: #adb2b8;
+  --turn-preview-bg: #ffffff;
+  --focus-ring: rgba(0, 122, 255, 0.38);
+
+  /* Accent (macOS system blue — spec 1.4 / 7) */
+  --accent-primary: #007aff;
+  --accent-hover: #006ee6;
+  --accent-soft: rgba(0, 122, 255, 0.12);
+  --accent-soft-active: rgba(0, 122, 255, 0.18);
+
+  /* Status colors (Apple System Colors, light — spec 8) */
+  --status-success: #34c759;
+  --status-warning: #ff9500;
+  --warning-soft: rgba(255, 149, 0, 0.14);
+  --status-error: #ff3b30;
+  --status-error-hover: #d63b2f;
+  --error-soft: rgba(255, 59, 48, 0.12);
+  --error-soft-active: rgba(255, 59, 48, 0.2);
+  --status-info: #007aff;
+  --status-cyan: #32ade6;
+  --status-purple: #af52de;
+
+  /* Chart palette (light — spec 9) */
+  --chart-1: #007aff;
+  --chart-2: #00a7a0;
+  --chart-3: #34c759;
+  --chart-4: #ff9500;
+  --chart-5: #af52de;
+  --chart-6: #ff375f;
+  --chart-7: #5856d6;
+  --chart-8: #8e8e93;
+
+  /* 输入框与滚动条：只随主题变，不随组件变。 */
+  --input-bg: var(--bg-surface-secondary);
+  --input-border: var(--separator-default);
+  --toggle-off: #c8cdd8;
+  --toggle-on: var(--accent-primary);
+  --scrollbar-thumb: #d0d5e0;
+  --scrollbar-thumb-hover: #b8bfce;
+
+  /* Shadows — only for Level 2 overlays (spec 10) */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.14);
+  --shadow-lg: 0 12px 36px rgba(0, 0, 0, 0.2);
+}
+
+/* ── Reset & base ── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+  /* 画布底色跟窗口同色（2026-11-17）：html 原来是透明的 —— 在 WebView 里透明区域
+     会露出**原生窗口**的底色（系统深色外观时是黑的），窗口圆角与外缘就会显出一条
+     黑边。给它一个明确的窗口底色，任何露出的 1px 都只会是窗口本色。 */
+  background: var(--bg-window);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-normal);
+  line-height: var(--line-height-normal);
+  color: var(--text-primary);
+  background: var(--bg-window);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+a {
+  color: var(--text-link);
+  text-decoration: none;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: inherit;
+}
+
+/* `.dash` 工作台岛的元素默认（原来写在 `dashboardBuilder.css`）。放在 base 层是故意的：
+   products 层整层压过 primitives，reset 写在那边会把岛内共享件（`.btn` / `.iconbtn` /
+   `.switch` / `.sel`）的底色、字号、颜色、禁用态一并吃掉，只能逐条补回。放在这里，
+   工作台自己的按钮照样吃到 reset，共享件靠层序自然赢。 */
+.dash button,
+.dash input,
+.dash select,
+.dash textarea {
+  font: inherit;
+  color: inherit;
+}
+
+.dash button {
+  cursor: pointer;
+  border: 0;
+  background: none;
+}
+
+.dash button:disabled {
+  opacity: 0.33;
+  cursor: not-allowed;
+}
+
+.dash button {
+  outline-offset: 2px;
+}
+
+.dash button:not(:disabled):focus-visible {
+  outline: 2px solid var(--focus-ring);
+}
+
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: var(--text-body);
+  color: var(--text-primary);
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: var(--r-md);
+  outline: none;
+  transition: border-color var(--t-fast);
+}
+
+/**
+ * 输入类控件的聚焦：**只留光标，不画蓝框**（用户 2026-11-05）。
+ *
+ * 原来这里是"强调色边框 + focus 环"。用户明确要求去掉：搜索框 / 输入框聚焦时
+ * 只有一根闪烁的竖线，不要外面套一圈蓝。底下再用一条更高特异性把 `:focus-visible`
+ * 的 outline 也压掉（点鼠标和按键盘一致），否则键盘聚焦时还会冒出蓝框。
+ *
+ * 代价（明说）：键盘用户失去了"焦点在哪"的视觉指示。如果以后要补，建议只给
+ * `:focus-visible` 且用一条不刺眼的中性色，而不是把环加回来。
+ */
+input:focus,
+select:focus {
+  border-color: var(--input-border);
+  box-shadow: none;
+}
+
+input:focus,
+input:focus-visible,
+textarea:focus,
+textarea:focus-visible,
+select:focus,
+select:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/**
+ * 数字输入框那两个上下箭头：**浏览器默认外观**（本仓明令"no browser-default control appearance"），
+ * 而且它会占掉右边一条、把输入框里的**占位文字**挤成"不填到结"这种半截话（用户实测报的）。
+ * 所以全仓去掉它，宽度靠各自的 class 给。
+ */
+input[type='number'] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button {
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Keyboard focus (spec §10.8.21) */
+:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 1px;
+}
+
+/* Reduced motion (spec §10.8.19).
+   Pure-CSS transitions get a short (but visible) duration when reduce
+   matches — WKWebView may match it spuriously, so we never fully disable. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: var(--dur-120);
+  }
+}
+
+/* ── Scrollbar (spec §10.8.19 — overlay, compact) ──
+   静止时拇指透明（没有常驻的轨道和滑块），**光标进到可滚区域里就把拇指显出来**
+   （`*:hover::-webkit-scrollbar-thumb`），压在拇指上再深一档。
+   滚轮滚动必然把光标留在那个区域里，所以"滚动的时候一定看得见滚到哪了"。
+
+   用户两次反馈"看不到滚到哪了"（画布那枚提示框、卡片的字段列表），根因都是这里原来只在
+   **拇指自身** hover 才显色（5px 宽的一条，等于看不见）。现在光标进到可滚区域就显拇指，
+   模块里不用再各写一份；`analysis/import/layout` 那几处自绘的（隐藏条、9px 预览条、
+   凭证页那条自定义 overlay）是更早的设计，别照抄。 */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: var(--r-full);
+  transition: background var(--dur-120) ease;
+}
+/* 滚轮一滚就显出来（用户："需要我选中滚动条才会出现，而不是鼠标滚轮一滚就出现"）：
+   `lib/scrollReveal.ts` 给正在滚的那个元素挂 `is-scrolling`，1.2s 后自己摘掉。
+   `:hover` 那条只在**光标正好压在那条 5px 宽的拇指上**时才算数，等于看不见，所以真正的
+   保证是这条行为驱动的。 */
+.is-scrolling::-webkit-scrollbar-thumb,
+*:hover::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+}
+
+/* 常驻可见（用户 2026-11-11："不行你就改成常驻"）：给那个容器加一枚 `is-scrollbar-visible`，
+   拇指一直画着 —— 用于"弹层里的列表，用户滚不滚都该知道还能滚"这一档。
+   仍然只有这一份滚动条样式，模块别自己再写。 */
+.is-scrollbar-visible::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+/* ── Shimmer (流光) text ──
+   A light sweep travelling across text, used wherever something is *in
+   progress* (AI streaming status, boot progress). Shared so every in-progress
+   line reads the same instead of each module rolling its own gradient. */
+.shimmer-text {
+  background: linear-gradient(
+    90deg,
+    var(--shimmer-base),
+    var(--shimmer-peak) 50%,
+    var(--shimmer-base)
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shimmer-sweep 2s linear infinite;
+}
+
+@keyframes shimmer-sweep {
+  to {
+    background-position: -200% center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer-text {
+    animation: none;
+    -webkit-text-fill-color: currentColor;
+    background: none;
+  }
+}

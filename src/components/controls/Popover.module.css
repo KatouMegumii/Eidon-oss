@@ -1,0 +1,18 @@
+/* 共享浮层壳（`components/controls/Popover.tsx`）—— 2026-11-03 从 `styles/controls.css`
+   归位到组件旁边（§10 B 档）。Level 2：`--r-lg` 圆角 + `--shadow-md`。
+
+   这是 Base UI Popup 那一层的外观；定位与层级（`--z-modal`）在外面的 Positioner 上（`AnchoredLayer`）。
+   类名是哈希的（2026-11-03 起，见 `vite.config.ts`）：调用方要改内边距/圆角就给 `className`
+   挂自己的类（`.ai-usage-pop`），它所在的层（pages / products）压过这里，不用拼 `.pop`。 */
+
+@layer primitives {
+.pop {
+  display: flex;
+  flex-direction: column;
+  padding: var(--sp-2);
+  background: var(--bg-surface);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-md);
+}
+}

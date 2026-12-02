@@ -1,0 +1,81 @@
+/* 图标按钮（`components/controls/IconButton.tsx`）—— 2026-11-03 从 `styles/controls.css` 归位（§10 B 档）。
+
+   方形、只有图标，含义靠 `aria-label` + `title` 交代。四档：
+   - 中性（透明底 → hover 浅蓝底 + 主色）：切换 / 添加这类"不破坏东西"的动作；
+   - `--primary`：主色实底（"运行"那种）；
+   - `--quiet`：静止更淡（数据洞察的行内小件），hover 与中性档同一套；
+   - `--danger`：关闭 / 移除 —— 红底红字（AGENTS「Every close/remove ✕ hovers red-on-red」）。
+
+   ⚠️ legacy 弹窗关闭键（`.modal__close` / `.fmt-editor__close` / `.sqlw-tab__close`）的
+   hover **不在这里**：它们的宿主不一定 import IconButton，跟着搬会让那三枚 ✕ 在真机上
+   丢掉红底红字。那一条留在 `styles/controls.css`，是显式的"跨模块共享"例外。
+
+   类名是哈希的（2026-11-03 起，见 `vite.config.ts`）：业务侧覆盖按调用方自己的类写（`modeling.css` 的
+   `.fcard__add`），靠层赢（pages 压过 primitives），不拼 `.iconbtn`。 */
+
+@layer primitives {
+.iconbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+}
+
+/* 中性档的 hover：`not(:disabled)` 是为了禁用时**不要**亮起来 */
+.iconbtn:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+}
+
+.iconbtn:disabled {
+  opacity: 0.5;
+  cursor: default;
+  background: transparent;
+  color: var(--text-tertiary);
+}
+
+.iconbtn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+/* 主要动作（运行）：同样的尺寸，用主色实底表达"这是那个按钮" */
+.iconbtn--primary {
+  background: var(--accent-primary);
+  color: var(--text-on-accent);
+}
+
+.iconbtn--primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  color: var(--text-on-accent);
+}
+
+/* quiet 档：静止更淡，hover 与中性档同一套 */
+.iconbtn--quiet {
+  color: var(--text-tertiary);
+}
+
+/* md 档：32px（面板小件；默认 24px 是工具条与行内） */
+.iconbtn--md {
+  width: var(--control-h-md);
+  height: var(--control-h-md);
+  font-size: var(--text-callout);
+}
+
+/* 危险档：禁用时**不亮** */
+.iconbtn--danger:hover:not(:disabled) {
+  background: var(--error-soft-active);
+  color: var(--status-error);
+}
+}

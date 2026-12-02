@@ -1,0 +1,81 @@
+[package]
+name = "eidon"
+version = "0.4.0"
+publish = false
+description = "Eidon — local-first desktop workspace for importing data, querying it and laying it out on pages"
+authors = ["KatouMegumii <98372789+KatouMegumii@users.noreply.github.com>"]
+license = "Apache-2.0"
+repository = "https://github.com/KatouMegumii/Eidon-oss"
+edition = "2021"
+
+[lib]
+name = "eidon_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-shell = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-clipboard-manager = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+rusqlite = { version = "0.32", features = ["bundled", "hooks"] }
+uuid = { version = "1", features = ["v4"] }
+tokio = { version = "1", features = ["sync", "time", "rt", "rt-multi-thread", "macros", "net", "io-util", "fs"] }
+duckdb = { version = "1", features = ["bundled"] }
+calamine = "0.36.1"
+csv = "1.4.0"
+encoding_rs = "0.8"
+reqwest = { version = "0.12", features = ["json", "stream"] }
+futures-util = "0.3"
+sha2 = "0.10"
+url = "2"
+base64 = "0.22"
+once_cell = "1"
+notify = "6"
+rfd = "0.16"
+zip = { version = "8", default-features = false, features = ["deflate-flate2"] }
+tokio-postgres = "0.7"
+postgres-native-tls = "0.5"
+native-tls = "0.2"
+mysql_async = { version = "0.36", default-features = false, features = ["minimal", "native-tls-tls"] }
+keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
+aes-gcm = "0.10"
+
+[dev-dependencies]
+rust_xlsxwriter = "0.97.1"
+tempfile = "3"
+
+# ── 构建产物瘦身（2026-11-20）────────────────────────────────────────────────
+# 背景：`duckdb` 是 `bundled` 编译（整个 C++ 源码在本地编），一份带全量 DWARF 的
+# `liblibduckdb_sys-*.rlib` 就有 1.5G、一份 `build/libduckdb-sys-*` 2.9G。dev 产物因此
+# 一度涨到 66G，被 macOS 归进「系统数据」（`target/` 里全是 .rlib/.o/.a，它认不出类别）。
+#
+# 这里**只动调试信息**，不动 codegen（opt-level 仍是默认 0、增量编译照旧）：
+# - 自己的 crate 留行号表：panic 栈仍能指到 `.rs:行`；
+# - 依赖不产调试信息：体积大头正是 duckdb / arrow / tauri 这些依赖，而它们几乎不会被单步进去，
+#   符号还在（`RUST_BACKTRACE=1` 照样有函数名，只是没有行号）；
+# - 构建脚本同理（`build-override`）。
+# 需要完整调试信息时：`CARGO_PROFILE_DEV_DEBUG=2 cargo build`（一次性覆盖，不改文件）。
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.dev.build-override]
+debug = false
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

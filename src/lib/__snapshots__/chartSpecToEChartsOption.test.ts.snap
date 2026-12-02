@@ -1,0 +1,76 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`chartSpecToEChartsOption > 完整 option 快照（改渲染要在这里看清楚） 1`] = `
+{
+  "grid": {
+    "bottom": 4,
+    "containLabel": true,
+    "left": 8,
+    "right": 12,
+    "top": 34,
+  },
+  "series": [
+    {
+      "barMaxWidth": 28,
+      "data": [
+        70,
+        50,
+        null,
+      ],
+      "itemStyle": {
+        "borderRadius": [
+          3,
+          3,
+          0,
+          0,
+        ],
+      },
+      "name": "成交额",
+      "type": "bar",
+    },
+  ],
+  "title": {
+    "left": 0,
+    "text": "站点成交额",
+    "top": 0,
+  },
+  "tooltip": {
+    "axisPointer": {
+      "type": "shadow",
+    },
+    "trigger": "axis",
+  },
+  "xAxis": {
+    "axisLabel": {
+      "hideOverlap": true,
+    },
+    "axisLine": {
+      "show": true,
+    },
+    "axisTick": {
+      "show": false,
+    },
+    "data": [
+      "APP",
+      "H5",
+      "WEB",
+    ],
+    "type": "category",
+  },
+  "yAxis": {
+    "axisLine": {
+      "show": false,
+    },
+    "axisTick": {
+      "show": false,
+    },
+    "splitLine": {
+      "lineStyle": {
+        "type": "dashed",
+      },
+      "show": true,
+    },
+    "type": "value",
+  },
+}
+`;

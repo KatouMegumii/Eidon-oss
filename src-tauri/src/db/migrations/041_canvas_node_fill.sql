@@ -1,0 +1,12 @@
+-- 节点"填充"（用户 2026-10-14 选了 B：组件也加"填充"概念，渐变全覆盖）。
+--
+-- 存的是一条 **CSS 背景值字符串**：`#rrggbb` / `#rrggbbaa` / `transparent` /
+-- `linear-gradient(135deg, …)` / `radial-gradient(ellipse at center, …)`。
+-- 后端**只做长度 + 字符白名单校验、不解析语法** —— 它不参与计算，只被原样存回
+-- （解析只在调色盘那一层做，见 `src/lib/colorFill.ts`）。
+--
+-- 为什么是**一列**而不是塞进各 kind 的 props：填充是"节点这一层"的呈现属性
+-- （跟 `name` / `group_id` 同一类），不是 text/image/divider 各自的东西。
+-- 塞进 props 要动每个 kind 的结构体，而且 `deny_unknown_fields` 会让老数据难办。
+-- 默认 NULL = 没设过填充（老页面原样）。
+ALTER TABLE canvas_nodes ADD COLUMN fill TEXT;

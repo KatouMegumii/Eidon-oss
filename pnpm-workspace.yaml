@@ -1,0 +1,14 @@
+# 依赖构建脚本白名单（pnpm 11 的 allowBuilds）。
+#
+# esbuild / @tauri-apps/cli 需要跑脚本（原生二进制）。
+#
+# 下面两个是 pi-ai 带进来的传递依赖，**明确拒绝**：
+#   - `@google/genai`：pi-ai 的 Google provider 依赖。我们只用 `api/anthropic-messages`，
+#     它不 import Google/Bedrock 那两支，Vite 打包时整支被摇掉（构建产物里没有 google/aws 代码）。
+#   - `protobufjs`：上面那条链的传递依赖，同理用不到。
+# 不设这两行，pnpm 11 会因为"有构建脚本没表态"让 install 以退出码 1 结束。
+allowBuilds:
+  esbuild: true
+  "@tauri-apps/cli": true
+  '@google/genai': false
+  protobufjs: false

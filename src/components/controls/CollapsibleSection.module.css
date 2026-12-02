@@ -1,0 +1,46 @@
+/* 折叠区（共享件，全站一套）—— 2026-11-03 从 `styles/controls.css` 归位（§10 B 档）。
+
+   骨架：头部一行 = **开合按钮**（chevron + 标题，吃掉整段宽度）+ 右侧槽（⋯ 菜单 / 下拉，
+   **不在**点击区里，点它不折叠）。出处是数据洞察的 `.dw-blk`；现在数据洞察与画布右栏 inspector
+   共用同一份实现，行高 / 底色 / 内边距由调用方的类给（`.dw-blk-head` / `.dash .group-head`），
+   这里只管骨架。类名是哈希的（2026-11-03 起，见 `vite.config.ts`）；调用方按自己的类写
+   （`headClassName` / `chevronClassName`，chevron 还固定带全局类 `collapse-chevron`）。 */
+
+@layer primitives {
+.collapse-head {
+  display: flex;
+  align-items: center;
+}
+
+.collapse-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  /* 吃掉标题那一段 → 右侧槽自然被推到行的右缘 */
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.collapse-toggle:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+  border-radius: var(--r-xs);
+}
+
+/* 收起的**静止态**：内容留在 DOM 里（动画要它），高度归 0、裁切掉。
+   展开态的裁切不在这里 —— 原语只在动画期间临时打开 `overflow:hidden`，
+   静止的展开态不裁，免得把按钮的 focus 环切掉。
+   （2 个类 + 属性 > `.dw-blk-body` 那 1 个类，收起时能压过它的 `overflow-y:auto`。） */
+.collapsible[data-collapsed='true'] > .collapse-body {
+  max-height: 0;
+  overflow: hidden;
+}
+}

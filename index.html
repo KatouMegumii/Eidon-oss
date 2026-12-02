@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Eidon 见微</title>
+    <!-- Set <html data-theme> before the boot paints so it matches the app's
+         ThemeProvider (reads localStorage 'eidon-theme-mode', defaults to
+         system, resolves via prefers-color-scheme). Keeps the splash in the
+         same light/dark as the app. -->
+    <script>
+      (function () {
+        var dark = false
+        try {
+          var mode = localStorage.getItem('eidon-theme-mode')
+          dark =
+            mode === 'dark' ||
+            ((!mode || mode === 'system') && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        } catch (e) {}
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light')
+      })()
+    </script>
+    <style>
+      /* 整段进 base 层（层序见 src/styles/layers.css）：没进层的规则压过所有层，
+         下面这条 * 重置会把全站 margin/padding 清零。base 必须是第一个出现的层名。 */
+      @layer base {
+      /* Boot styles sit in <head> (before the body content) so the lockup
+         renders with the correct font and box model from the very first paint
+         — no font/size flash when the app's own CSS loads later. */
+      /* Mirror the app's global reset (tokens.css) so the dots/icon stay
+         border-box at 8px from the start instead of content-box (~11px) that
+         then shrinks when tokens.css loads. Also zeros margin/padding. */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      .boot-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        background: #f5f5f7;
+        color: #007aff; /* accent — mark + dots inherit via currentColor */
+        /* Explicit font stack so the CJK "见微" doesn't inherit the body font,
+           which the app swaps out when tokens.css loads (that caused a flash). */
+        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", "Segoe UI", Arial, sans-serif;
+        line-height: 1.2;
+        -webkit-font-smoothing: antialiased;
+        transition: opacity 0.35s ease-out;
+      }
+      .boot-splash--leaving {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .boot-splash__brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .boot-splash__icon {
+        flex-shrink: 0;
+      }
+      .boot-splash__wordmark {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+        line-height: 1;
+      }
+      .boot-splash__word {
+        font-family: "Avenir Next", "Avenir", "Futura", "Century Gothic", "Helvetica Neue", "Helvetica", "Segoe UI", sans-serif;
+        font-size: 24px;
+        font-weight: 500;
+        color: rgba(0, 0, 0, 0.85);
+        letter-spacing: 0.03em;
+        white-space: nowrap;
+      }
+      .boot-splash__word-cn {
+        font-size: 12px;
+        font-weight: 600;
+        color: rgba(0, 0, 0, 0.85);
+        white-space: nowrap;
+      }
+      .boot-splash__dots {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 8px;
+      }
+      .boot-splash__dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        border: 1.5px solid currentColor;
+        background: transparent;
+        opacity: 0.4;
+        /* Traveling loader: each dot is filled for 1/3 of a 0.96s cycle,
+           offset 0.32s apart, so it moves from first paint. */
+        animation: boot-dot-travel 0.96s steps(1) infinite;
+      }
+      .boot-splash__dot:nth-child(2) { animation-delay: 0.32s; }
+      .boot-splash__dot:nth-child(3) { animation-delay: 0.64s; }
+      .boot-splash__dot--active {
+        background: currentColor;
+        opacity: 1;
+      }
+      @keyframes boot-dot-travel {
+        0%, 33.33% { background: currentColor; opacity: 1; }
+        33.34%, 100% { background: transparent; opacity: 0.4; }
+      }
+      /* Theme via data-theme (set by the inline script to match the app's
+         ThemeProvider), not the OS media query — so the boot never shows a
+         different light/dark than the app. */
+      html[data-theme='dark'] .boot-splash {
+        background: #1c1c1e;
+        color: #0a84ff;
+      }
+      html[data-theme='dark'] .boot-splash__word,
+      html[data-theme='dark'] .boot-splash__word-cn {
+        color: rgba(255, 255, 255, 0.92);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-splash__dot {
+          animation: none;
+        }
+      }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <!-- The ONE splash lockup. It lives outside #root so React never replaces
+         it: it shows from the very first paint (icon + "Eidon 见微" + a CSS
+         traveling-dots loader), persists while the app loads, then AppShell
+         adds `.boot-splash--leaving` to fade it straight into the app. -->
+    <div id="boot-splash" class="boot-splash" aria-hidden="true">
+      <div class="boot-splash__brand">
+        <svg class="boot-splash__icon" width="56" height="56" viewBox="0 0 256 256">
+          <g fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="38" cy="128" r="15" stroke="none"/>
+            <path d="M49 122 C70 114 69 62 96 62" fill="none" stroke-width="14"/>
+            <path d="M52 128 H96" fill="none" stroke-width="14"/>
+            <path d="M49 134 C70 142 69 194 96 194" fill="none" stroke-width="14"/>
+            <rect x="91" y="48" width="129" height="28" rx="14" stroke="none"/>
+            <rect x="91" y="114" width="107" height="28" rx="14" stroke="none"/>
+            <rect x="91" y="180" width="129" height="28" rx="14" stroke="none"/>
+          </g>
+        </svg>
+        <div class="boot-splash__wordmark">
+          <span class="boot-splash__word">Eidon</span>
+          <span class="boot-splash__word-cn">见微</span>
+        </div>
+      </div>
+      <div class="boot-splash__dots">
+        <span class="boot-splash__dot boot-splash__dot--active"></span>
+        <span class="boot-splash__dot"></span>
+        <span class="boot-splash__dot"></span>
+      </div>
+    </div>
+
+    <script type="module" src="/src/app/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,14 @@
+/* 每份全局样式表在这里指定层（层序见 layers.css）；同一层内仍按下面的先后。 */
+@import './tokens.css' layer(base);
+@import './layout.css' layer(layout);
+/* 凭证页专用（D 档按归属拆出的第一个模块样式表） */
+@import '../features/settings/settings.css' layer(pages);
+@import '../features/datasets/datasets.css' layer(pages);
+@import './states.css' layer(primitives);
+@import './pages.css' layer(pages);
+@import '../features/modeling/modeling.css' layer(pages);
+@import './modals.css' layer(primitives);
+@import './import.css' layer(pages);
+@import '../features/import/import.css' layer(pages);
+@import './controls.css' layer(primitives);
+@import './tables.css' layer(primitives);

@@ -1,0 +1,42 @@
+# cargo-deny（OS-07）：只放行宽松许可。`cargo deny check licenses` 在 src-tauri/ 下跑。
+# 有依赖不在名单里时它会红 —— 先看是不是宽松许可的别名，别直接往这里加 copyleft。
+
+[graph]
+all-features = false
+
+[licenses]
+allow = [
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "MIT",
+  "MIT-0",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Zlib",
+  "Unicode-3.0",
+  "CC0-1.0",
+  "Unlicense",
+  "BSL-1.0",
+  "0BSD",
+]
+confidence-threshold = 0.9
+
+# 逐个放行、不进全局名单（OS-07 盘点，2026-12-02；用户确认接受）：
+# - MPL-2.0（文件级 copyleft，只管改了这些文件本身）：都是 Tauri 自己的传递依赖，原样使用、不改源码。
+#   cssparser / cssparser-macros / selectors / dtoa-short ← tauri-utils → dom_query；option-ext ← dirs ← tauri。
+# - CDLA-Permissive-2.0（数据许可，宽松）：webpki-roots 的根证书表，只在 libduckdb-sys 的构建脚本里用（ureq 下载）。
+exceptions = [
+  # MPL-2.0：CSS 选择器解析，tauri-utils 经 dom_query 用来处理 HTML；原样使用，不改源码。
+  { crate = "cssparser", allow = ["MPL-2.0"] },
+  # MPL-2.0：cssparser 的过程宏，随 cssparser 一起来。
+  { crate = "cssparser-macros", allow = ["MPL-2.0"] },
+  # MPL-2.0：CSS 选择器匹配（Servo），同上经 dom_query 进来。
+  { crate = "selectors", allow = ["MPL-2.0"] },
+  # MPL-2.0：cssparser 序列化数字用的小工具。
+  { crate = "dtoa-short", allow = ["MPL-2.0"] },
+  # MPL-2.0：dirs-sys 的 Option 扩展；tauri 经 dirs 用它找系统目录。
+  { crate = "option-ext", allow = ["MPL-2.0"] },
+  # CDLA-Permissive-2.0（宽松的数据许可）：根证书表，只在 libduckdb-sys 构建脚本下载时用，不进产物逻辑。
+  { crate = "webpki-roots", allow = ["CDLA-Permissive-2.0"] },
+]

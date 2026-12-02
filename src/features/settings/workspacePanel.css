@@ -1,0 +1,103 @@
+@layer pages {
+  /* ---------------------------------------------------------------------------
+   * 设置 → 工作区（2026-11-17）
+   *
+   * 整页 = 若干「标题 + 一张 `.ap-rows` 卡」；卡里是行（左标签 / 右控件）。
+   * 这里只补行里那些东西：路径、名字、动作组。卡片本身的描边与分隔线在 layout.css。
+   * ------------------------------------------------------------------------- */
+  /* 生效工作区那一行：名字 + 重命名 + 路径整块靠右，两行都右对齐。 */
+  .wsx-current {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .wsx-identity {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--sp-1);
+    min-width: 0;
+  }
+
+  .wsx-sub {
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--text-caption);
+    color: var(--text-tertiary);
+  }
+
+  .wsx-name__text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--text-body);
+    font-weight: var(--font-weight-medium);
+    color: var(--text-primary);
+  }
+
+  .wsx-path {
+    min-width: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    color: var(--text-tertiary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .wsx-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    flex-shrink: 0;
+  }
+
+  .wsx-status {
+    flex-shrink: 0;
+    font-size: var(--text-caption);
+    color: var(--text-secondary);
+  }
+
+  /* 「最近打开」那一行：整块可点，里面是名字 + 路径上下两段。 */
+  .wsx-recent__open {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .wsx-recent__open:disabled {
+    cursor: default;
+  }
+
+  .wsx-row--missing .wsx-path {
+    text-decoration: line-through;
+  }
+
+  .wsx-row__state {
+    flex-shrink: 0;
+    font-size: var(--text-caption);
+    color: var(--text-tertiary);
+  }
+
+  .wsx-confirm__path {
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    word-break: break-all;
+  }
+}

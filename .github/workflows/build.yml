@@ -1,0 +1,177 @@
+# 自动构建（Eidon）：只打 tag(v*) 时构建并创建 GitHub Release；支持手动触发。
+# - push tag v* → Windows + macOS(双架构) 构建 + 自动生成 Release 附所有安装包
+# - workflow_dispatch → 手动触发一次构建（产物在 Actions artifacts）
+# - main 日常推送不构建
+#
+# 与参考工程的差异：Eidon 用 pnpm（pnpm-lock.yaml）+ Tauri v2（`--ci` 是 v2 合法参数）。
+#
+# 版本号是**单一事实来源**：`package.json` / `src-tauri/Cargo.toml` / `src-tauri/tauri.conf.json`
+# 三处必须一致，且打 tag 时必须等于 tag 名（`v0.4.0` ↔ 0.4.0）——否则会出现「tag 写 0.4.0、
+# 安装包里却是 0.3.0」的错版发布，故下面有 version-guard 先卡一道。
+name: Build
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # 打 tag 前先校验版本号（三处一致 + 与 tag 名相同）。手动触发时只做一致性检查。
+  version-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check version consistency
+        run: |
+          set -eu
+          pkg=$(node -p "require('./package.json').version")
+          app=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          cargo_v=$(sed -n 's/^version *= *"\(.*\)"/\1/p' src-tauri/Cargo.toml | head -1)
+          echo "package.json=$pkg  tauri.conf.json=$app  Cargo.toml=$cargo_v"
+          for pair in "tauri.conf.json:$app" "Cargo.toml:$cargo_v"; do
+            name=${pair%%:*}; value=${pair#*:}
+            if [ "$value" != "$pkg" ]; then
+              echo "::error::版本号不一致：package.json=$pkg，但 $name=$value"
+              exit 1
+            fi
+          done
+
+      - name: Check tag matches version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          set -eu
+          tag="${GITHUB_REF_NAME#v}"
+          pkg=$(node -p "require('./package.json').version")
+          echo "tag=$tag  app=$pkg"
+          if [ "$tag" != "$pkg" ]; then
+            echo "::error::tag v$tag 与代码里的版本 $pkg 不一致，请先把三处版本号改成 $tag 或改 tag"
+            exit 1
+          fi
+
+  build-windows:
+    needs: [version-guard]
+    runs-on: windows-latest        # x64: setup.exe + msi
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust Cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install frontend deps
+        run: pnpm install --frozen-lockfile
+
+      # 前端构建由 tauri.conf.json 的 beforeBuildCommand 自动执行（pnpm build）
+      - name: Build (tauri --ci)
+        run: pnpm tauri build --ci
+
+      # 真的 Windows 凭据管理器：主密钥写进去、读出来、删掉（services::keychain::os_keyring_roundtrip）。
+      # 复用上一步的 release 依赖，只重编测试版的本体。
+      - name: OS keyring test
+        run: cargo test --release --manifest-path src-tauri/Cargo.toml --lib os_keyring_roundtrip -- --ignored
+
+      - name: Upload installers
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-x64
+          # 只上传最终安装包（nsis exe + msi），不带 bundle 里的中间文件（如 wix 资源、图标等）
+          path: |
+            src-tauri/target/release/bundle/nsis/*
+            src-tauri/target/release/bundle/msi/*
+          if-no-files-found: error
+
+  # macOS：macos-latest 现为 ARM runner → 原生编 aarch64 + 交叉编译 x86_64
+  # （macos-13 已退役、macos-14-arm64 需显式启用，均不可靠，故合并单 job 双目标）
+  build-macos:
+    needs: [version-guard]
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Add cross targets
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
+      - name: Rust Cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          # 两个目标共享缓存，避免重复编译
+          cache-all-crates: true
+
+      - name: Install frontend deps
+        run: pnpm install --frozen-lockfile
+
+      - name: Build aarch64 (native)
+        run: pnpm tauri build --ci --target aarch64-apple-darwin
+
+      - name: Build x86_64 (cross)
+        run: pnpm tauri build --ci --target x86_64-apple-darwin
+
+      # 公开版（不带 connectors-internal/）也要编得过：build.rs 见到 EIDON_PUBLIC=1 就不开 cfg(eidon_internal)。
+      # 放在打包之后：generate_context! 要求 dist/ 已存在。
+      - name: Public build check
+        run: cargo check --manifest-path src-tauri/Cargo.toml --all-targets
+        env:
+          EIDON_PUBLIC: "1"
+
+      - name: Upload installers
+        uses: actions/upload-artifact@v7
+        with:
+          name: macos-bundles
+          # 只上传最终 dmg（bundle/dmg/ 里有打包中间文件如 Info.plist/bundle_dmg.sh，必须排除）
+          path: |
+            src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
+            src-tauri/target/x86_64-apple-darwin/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+
+  # 打 tag 时汇总所有平台安装包，创建 GitHub Release
+  release:
+    needs: [build-windows, build-macos]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: bundles
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: bundles/**
+          draft: false
+          generate_release_notes: true

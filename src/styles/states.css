@@ -1,0 +1,399 @@
+/* State containers */
+.state-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  padding: var(--sp-12) var(--sp-8);
+  text-align: center;
+  min-height: 280px;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.state-icon {
+  color: var(--text-tertiary);
+}
+
+.state-icon--spin {
+  animation: spin 1.2s linear infinite;
+  color: var(--accent-primary);
+}
+
+.state-icon--error {
+  color: var(--status-error);
+}
+
+
+
+.state-title {
+  font-size: var(--text-card);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+
+.state-message {
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+  max-width: 360px;
+  line-height: var(--line-height-relaxed);
+}
+
+.state-message--error {
+  color: var(--status-error);
+  opacity: 0.9;
+}
+
+.state-action {
+  margin-top: var(--sp-2);
+}
+
+/* ── Unified empty state (every top-level page) ──────────────────────────
+   Layout, max width, spacing and icon size are all controlled here so all
+   empty pages read the same: 48px icon tile / 15px title / 13px description
+   / optional primary+secondary CTAs.
+   Placement: the block fills the available main-content area and sits in
+   the UPPER-half visual center — `padding-top: clamp(56px, 14vh, 160px)`
+   (not 50% absolute centering, not flush to the top). */
+.empty-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: clamp(56px, 14vh, 160px) var(--sp-6) var(--sp-12);
+  text-align: center;
+}
+
+.empty-state__tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--text-tertiary) 8%, transparent);
+  color: var(--text-secondary);
+  margin-bottom: var(--sp-4);
+}
+
+/* Icon size is fixed by the component regardless of what callers pass. */
+.empty-state__tile svg {
+  width: 24px;
+  height: 24px;
+}
+
+.empty-state__title {
+  font-size: var(--text-card);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  margin-bottom: var(--sp-2);
+}
+
+.empty-state__desc {
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+  max-width: 360px;
+  line-height: var(--line-height-relaxed);
+  margin-bottom: var(--sp-5);
+}
+
+.empty-state__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+/* ── One-line empty state (panels) ───────────────────────────────────────
+   Same spec as `.empty-state` above, only without the icon tile / title /
+   actions — panels need one sentence, not a block. Placement is therefore
+   identical: horizontally centred and sitting in the UPPER THIRD of the
+   visible area (`padding-top: clamp(24px, 8vh, 96px)` — not 50% absolute
+   centring, not flush to the top), so a hint looks like it belongs to the
+   region it describes rather than floating wherever the text happened to
+   land. The top padding is calibrated on the SHORTEST panel we use it in
+   (the data preview, ~170px) — a viewport-based 8vh would push the sentence
+   below the middle there. `flex: 1` only matters when the parent is a column flex; in a plain
+   block parent the centring comes from `text-align`. */
+.empty-hint {
+  flex: 1;
+  margin: 0;
+  /* 上内边距按**最矮的那一块**校准：数据预览那一块只有 ~170px（比整页矮一个量级），
+     8vh 会把说明压到中线以下；收到 6vh 之后四块都落在可见区的上三分之一附近
+     （实测：数据源 0.20 / 输出字段 0.17 / 数据预览 0.41 / 关联画布 0.19）。 */
+  padding: clamp(16px, 6vh, 72px) var(--sp-4) var(--sp-4);
+  color: var(--text-tertiary);
+  font-size: var(--text-body);
+  text-align: center;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* ── Skeleton loading (mainstream "skeleton screen") ─────────────────────
+   Pulsing placeholder blocks that mirror the final content shape, so a slow
+   load reads as "content is coming" instead of a blank/frozen page.
+   Color: low-alpha text-tertiary on content bg; pulse via opacity (no
+   decorative shadow, no gradient) — honors prefers-reduced-motion. */
+.skeleton {
+  display: block;
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--text-tertiary) 16%, transparent);
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+/* detail page */
+.skel-title { height: 26px; width: 200px; border-radius: var(--r-sm); }
+.skel-chip { height: 22px; width: 64px; border-radius: var(--r-full); }
+.skel-updated { height: 12px; width: 90px; }
+.skel-stat { height: 13px; width: 56px; }
+.skel-sep { width: 1px; height: 13px; background: var(--separator-subtle); animation: none; }
+.skel-line { height: 12px; }
+.skel-field-row { height: 28px; margin: var(--sp-2); }
+.skel-preview-head { height: 12px; width: 120px; margin: var(--sp-3); }
+.skel-table { flex: 1; margin: var(--sp-3); }
+
+/* datasets list */
+.skel-check { display: inline-block; width: 14px; height: 14px; border-radius: var(--r-xs); }
+.skel-name { display: inline-block; width: 140px; }
+.skel-cell { display: inline-block; }
+
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; opacity: 0.55; }
+}
+
+/* 路由切片的页面骨架（`PageSkeleton`）：标题 + 摘要 + 几行内容 */
+.page-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+  padding: var(--sp-6) var(--sp-5);
+}
+.page-skeleton__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.page-skeleton__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  max-width: 720px;
+}
+
+/* ── Eidon brand loader（已收掉，2026-10-30）─────────────────────────────
+   原来这里还有一套 `EidonLoader`（"加载中" + 三点）。它跟启动 splash 长得一样，
+   用户看到的就是"进了 app 先转一次、点开页面又转一次"。现在页面级一律走
+   `PageSkeleton`、对话历史走 `ConversationSkeleton`、预览走表格骨架，
+   三点只留在**带进度/可取消**的长任务里（MCP 导入、报表预览）。 */
+
+/* ── Traveling three-dot loader ─────────────────────────────────────────
+   Startup splash + the progress spots (MCP / report downloads). The filled dot
+   travels ●○○ → ○●○ → ○○● ; the swap is atomic (no cross-fade) so you never
+   see two filled dots at once. */
+.traveling-dots {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 8px;
+}
+
+/* 路由骨架的「目标页形状」（2026-11-03）。只用既有 `skel-*` 零件与 token：
+   - table：表头 + 行（数据集列表）；
+   - detail：页头 + 三栏（数据集详情）；
+   - workbench：46 工具栏 / 三栏 / 28 状态栏（与 `.dash-page` 的网格轨道同构）。
+   之前只有一套"标题 + 6 长条"，切到画布/详情时先闪一眼完全不像的东西。 */
+.page-skeleton--table {
+  padding: var(--sp-3) 0;
+  gap: var(--sp-2);
+}
+.page-skeleton__table {
+  display: flex;
+  flex-direction: column;
+}
+.page-skeleton__tr {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+  height: 40px;
+  padding: 0 var(--sp-4);
+  border-bottom: 1px solid var(--separator-subtle);
+}
+.page-skeleton__tr--head {
+  height: 36px;
+  background: var(--bg-surface-secondary);
+  border-bottom-color: var(--separator-default);
+}
+.page-skeleton__cols {
+  display: flex;
+  flex: 1;
+  gap: var(--sp-3);
+  min-height: 0;
+}
+.page-skeleton__col {
+  flex: 0 0 232px;
+  border-radius: var(--r-lg);
+}
+.page-skeleton__col--grow {
+  flex: 1;
+}
+.page-skeleton__wb {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: var(--sp-3);
+  min-height: 0;
+  padding: var(--sp-3);
+}
+/* 46 / 28 与画布那三条横带一致（见 `.dash-page`） */
+.page-skeleton__band {
+  flex: 0 0 46px;
+  border-radius: var(--r-md);
+}
+.page-skeleton__band--status {
+  flex: 0 0 28px;
+}
+.page-skeleton--detail,
+.page-skeleton--workbench {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+
+/* 对话读历史的骨架（`ConversationSkeleton`，2026-10-30；2026-11-04 从 `ai-chat.css` 挪来）。
+   中心落在视口上 1/3（用户："调成上 1/3 位置展示"）：`min-height:66vh` + 居中 ⇒ 内容中心约在 33vh。
+   放共享层是因为打开会话时外壳的路由骨架也画它，那时对话页的样式还没下载。 */
+.conv-skeleton {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--sp-6);
+  min-height: 66vh;
+  padding: 0 var(--sp-2);
+}
+.conv-skeleton__label {
+  color: var(--text-tertiary);
+  font-size: var(--text-control);
+  line-height: 18px;
+}
+.conv-skeleton__rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+}
+.conv-skeleton__turn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.skel-conv-prompt {
+  width: 40%;
+  height: 12px;
+}
+.skel-conv-line {
+  height: 8px;
+}
+
+/* 路由骨架的对话形状（`ConversationSkeletonFrame`）：三层逐条照抄 `ai-chat.css` 的
+   `.agent` / `.agent__body` / `.agent__column` 的版面声明，骨架才落在和读历史时同一个位置。
+   那三条改了侧距 / 列宽 / 滚动条槽，这里要跟着改（`agentWindow.test.ts` 钉住两边一致）。
+   读历史时 `.agent` 总在 active 相位（`hero` 要求 `!sessionLoading`），所以 active 相位的
+   覆盖（body 顶距 0、column 顶距 sp-4）也照抄进来。 */
+.conv-skeleton-frame {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.conv-skeleton-frame__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  gap: 12px;
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--sp-6);
+  padding-top: 0;
+}
+.conv-skeleton-frame__column {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: var(--conv-skeleton-width);
+  margin: 0 auto;
+  padding-top: var(--sp-4);
+}
+.traveling-dots__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid var(--accent-primary);
+  background: transparent;
+  opacity: 0.4;
+}
+.traveling-dots__dot--active {
+  background: var(--accent-primary);
+  opacity: 1;
+}
+
+/* ── 选中态在 hover 时保持不变 ────────────────────────────────────────
+   用户 2026-10-21：选中了就不该再退化成 hover 态（灰底）。
+   `:hover` 挂在**带选中态的那一段**上（`.active .icon` 这类后代规则不会被误挂到后代）。
+   放在文件末尾，保证压过同权重的 `:hover` 灰底。
+   ─────────────────────────────────────────────────────────────── */
+.traveling-dots__dot--active:hover {
+  background: var(--accent-primary);
+  opacity: 1;
+}
+
+/* 行内错误（表单 / 面板里一条就说完的那种）。原来借的是 `.job-item__error` ——
+   那是任务行的私有类，被数据集详情页借去用了；D 档拆样式时收成通用件。 */
+.inline-error {
+  margin-top: var(--sp-2);
+  font-size: var(--text-caption);
+  color: var(--status-error);
+}
+
+/* 出错边界（ErrorBoundary）的兜底块：只占它替换掉的那一块，不铺满整窗 ——
+   「掉块不掉壳」是这条边界的全部意义，所以这里不做全屏遮罩、不画卡片。 */
+.crash {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-6);
+  color: var(--text-secondary);
+}
+.crash__title {
+  font-size: var(--text-card);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+.crash__reason {
+  max-width: 60ch;
+  font-family: var(--font-mono);
+  font-size: var(--text-callout);
+  line-height: var(--lh-callout);
+  color: var(--text-tertiary);
+  word-break: break-word;
+}
+.crash__actions {
+  display: flex;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}

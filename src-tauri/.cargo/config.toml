@@ -1,0 +1,4 @@
+# macOS 开发版：每次运行前用本机固定签名重签应用本体（没建过身份就原样运行）。
+# 为什么：ad-hoc 签名每次编译都变，钥匙串的「始终允许」随之失效。见 scripts/dev-signing-setup.sh。
+[target.'cfg(target_os = "macos")']
+runner = "../scripts/dev-sign-run.sh"
