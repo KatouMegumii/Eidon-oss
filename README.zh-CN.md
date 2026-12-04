@@ -1,6 +1,6 @@
 # Eidon
 
-[English](README.md)（以英文版为准）
+[English](README.md)（以英文版为准）· [项目介绍](https://katoumegumii.github.io/Eidon-oss/)
 
 Eidon 是一个本地优先的桌面数据工作台。导入文件或查询数据库，每次导入都变成一个不可变的数据集版本，
 再把表格、图表和文字排到页面上。可选的 AI 助手通过一组固定的工具查看数据、编辑页面，改动之前会先问你。

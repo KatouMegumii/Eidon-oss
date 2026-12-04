@@ -1,6 +1,6 @@
 # Eidon
 
-[简体中文](README.zh-CN.md)
+[简体中文](README.zh-CN.md) · [Project site](https://katoumegumii.github.io/Eidon-oss/)
 
 Eidon is a local-first desktop workspace for working with data. You import files or query a
 database, every import becomes an immutable dataset version, and you lay tables, charts and notes
