@@ -261,7 +261,7 @@ describe('ProjectOverview — mockup layout', () => {
     await renderOverview()
 
     // 数据集 header shows the reference count.
-    expect(await screen.findByText('2 个引用')).toBeInTheDocument()
+    expect(await screen.findByText('2 个项目引用')).toBeInTheDocument()
     // Dataset rows are present.
     expect(screen.getByText('经营明细')).toBeInTheDocument()
     expect(screen.getByText('待导入')).toBeInTheDocument()
@@ -320,7 +320,7 @@ describe('ProjectOverview — mockup layout', () => {
     // 引用数据集 opens the reference picker (existing datasets), not the wizard.
     await userEvent.click(addDataset)
     expect(await screen.findByText('引用数据集')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '新增数据集' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '新建数据集' })).toBeInTheDocument()
 
     // Close the modal so the page body is not covered by the overlay.
     await userEvent.click(screen.getByRole('button', { name: '关闭' }))
@@ -394,7 +394,7 @@ describe('ProjectOverview — mockup layout', () => {
     await userEvent.click(topbar().getByRole('button', { name: '引用数据集' }))
     expect(await screen.findByRole('dialog', { name: '引用数据集' })).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: '新增数据集' }))
+    await userEvent.click(screen.getByRole('button', { name: '新建数据集' }))
     expect(await screen.findByText('选择数据来源')).toBeInTheDocument()
     // 「复合数据集」与文件 / 粘贴 / 插件来源并列在同一条来源清单里——数据从别的数据集
     // 算出来，和"从哪导入"回答的是同一个问题。
@@ -402,7 +402,7 @@ describe('ProjectOverview — mockup layout', () => {
 
     // Closing the source picker returns to the 引用数据集 modal, not the page.
     await userEvent.click(screen.getByRole('button', { name: '关闭' }))
-    expect(await screen.findByRole('button', { name: '新增数据集' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: '新建数据集' })).toBeInTheDocument()
     expect(screen.getByRole('dialog', { name: '引用数据集' })).toBeInTheDocument()
   })
 
@@ -417,7 +417,7 @@ describe('ProjectOverview — mockup layout', () => {
 
     // 新增数据集 asks for the import source first (same modal as the empty
     // state), then opens the create-dataset wizard prefilled with that source.
-    await userEvent.click(screen.getByRole('button', { name: '新增数据集' }))
+    await userEvent.click(screen.getByRole('button', { name: '新建数据集' }))
     expect(await screen.findByText('选择数据来源')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /本地文件/ }))
     expect(await screen.findByRole('button', { name: '选择文件' })).toBeInTheDocument()

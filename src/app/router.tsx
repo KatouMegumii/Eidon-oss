@@ -20,7 +20,7 @@ const SessionProjectBridge = lazy(() =>
  * 外壳（`AppShell`）仍然同步导入 —— 侧栏与顶栏不跟着抖；
  * 页面自己的加载态由 `AppShell` 里那一层 `<Suspense>` 接住。
  */
-const HomePage = lazy(() => import('./HomePage'))
+const HomePage = lazy(() => import('../features/home').then((m) => ({ default: m.HomePage })))
 const DatasetsPage = lazy(() =>
   import('../features/datasets/index').then((m) => ({ default: m.DatasetsPage })),
 )
@@ -44,6 +44,9 @@ const SettingsPage = lazy(() =>
 )
 const SettingsStatsPage = lazy(() =>
   import('../features/settings/index').then((m) => ({ default: m.SettingsStatsPage })),
+)
+const SettingsUsagePage = lazy(() =>
+  import('../features/settings/index').then((m) => ({ default: m.SettingsUsagePage })),
 )
 const SettingsShortcutsPage = lazy(() =>
   import('../features/settings/index').then((m) => ({ default: m.SettingsShortcutsPage })),
@@ -119,6 +122,7 @@ export const router = createBrowserRouter([
       { path: 'templates', element: <TemplatesPage /> },
       { path: 'settings', element: <SettingsPage /> },
       { path: 'settings/stats', element: <SettingsStatsPage /> },
+      { path: 'settings/usage', element: <SettingsUsagePage /> },
       { path: 'settings/workspace', element: <SettingsWorkspacePage /> },
       { path: 'settings/memory', element: <SettingsMemoryPage /> },
       // 「快捷键」是独立一个大项，下面按**作用域**分子项（用户 2026-10-10）

@@ -164,10 +164,19 @@ export const agentSessionApi = {
 export interface TokenPoint {
   at: number
   tokens: number
+  /** 未缓存输入。Anthropic 的 input 本来不含缓存；OpenAI 的 prompt_tokens 已减掉 cached。 */
+  input?: number
+  output?: number
+  cache_read?: number
+  cache_write?: number
   /** 哪个模型（助手消息自带；老数据可能没有）。设置 → 用量按它拆。 */
   model?: string | null
   /** 费用（USD，pi 按自带价目表算；自建端点常为空）。 */
   cost?: number | null
+  /** 会话 id：最长聊天跨度按它分组。 */
+  session_id?: string | null
+  /** 助手消息没有 usage / token 为 0：只进「统计覆盖」，不进合计。 */
+  missing_usage?: boolean
 }
 
 /**
@@ -190,6 +199,8 @@ export interface AgentRun {
   duration_ms: number | null
   tokens: number | null
   model: string | null
+  /** 这一轮用的端点（OS-04c 起；老运行没有）。 */
+  endpoint_id?: string | null
   error: string | null
 }
 

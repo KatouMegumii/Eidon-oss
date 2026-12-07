@@ -45,12 +45,13 @@ export function DatasetDetailTopbar({
         icon={<RefreshCw size={16} />}
         tooltip="重新导入"
         ariaLabel="重新导入"
+        mode="reimport"
         onSelect={onReimport}
       />
       <button
         className="topbar-icon-btn"
-        data-tooltip="使用情况"
-        aria-label="使用情况"
+        data-tooltip="来源与引用"
+        aria-label="来源与引用"
         onClick={() => {
           setShowUsage(true)
           // 进页面时已经取过来源快照；点开时再取一次，保证刚导入完的版本也是最新的。

@@ -942,6 +942,35 @@
   margin-bottom: var(--sp-1);
 }
 
+/* 编辑历史消息时的一行状态条：不解释规则，只说明现在在编辑哪一段 + 退出。 */
+.agent__edit-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-2);
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+  color: var(--text-primary);
+  font-size: var(--text-callout);
+  line-height: var(--lh-callout);
+}
+
+.agent__edit-bar svg {
+  flex: none;
+  color: var(--accent-primary);
+}
+
+.agent__edit-cancel {
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-link);
+  font-size: var(--text-callout);
+  cursor: pointer;
+}
+
 /* `@` 引用（输入卡）：挑中之后在输入框上方排一行小胶囊，发出去之前可以逐条摘掉。 */
 .agent__ref-list {
   display: flex;

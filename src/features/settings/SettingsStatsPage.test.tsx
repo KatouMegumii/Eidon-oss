@@ -4,7 +4,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 /**
- * 设置首页四块：用量 / 账户 / 模型 / 数据（用量在最上面）。S1 起连接、端点、关联账号都是身份行：
+ * 设置首页三块：账户 / 模型 / 数据（用量 2026-12-07 拆到 /settings/usage）。S1 起连接、端点、关联账号都是身份行：
  * 账户 = 一张卡（本机资料 + 已关联账号各一行）；插件的连接行与内核的连接在「数据」同一个列表里；
  * 托管端点的插件往它那一行里补（状态 / 动作 / 详情）。页面不认识来源名，插件行共用的状态由插件
  * 自己的 Provider 建（OS-05）。这里只注册探针（不注册内部连接器），验证页面本身不依赖任何具体来源。
@@ -109,15 +109,15 @@ function section(name: string) {
   return screen.getByRole('heading', { name }).closest('section') as HTMLElement
 }
 
-describe('SettingsStatsPage · 四块 + 注册', () => {
-  it('没装插件：账户只有本机资料，模型与数据是空表（整行即添加），用量单独一块', async () => {
+describe('SettingsStatsPage · 三块 + 注册', () => {
+  it('没装插件：账户只有本机资料，模型与数据是空表（整行即添加）；用量已拆到独立页', async () => {
     render(<SettingsStatsPage />)
     expect(await within(section('账户')).findByText('yi')).toBeInTheDocument()
     expect(within(section('账户')).queryByTestId('probe-card')).not.toBeInTheDocument()
     expect(
       await within(section('模型')).findByRole('button', { name: '添加端点' }),
     ).toBeInTheDocument()
-    expect(within(section('用量')).getByRole('tab', { name: '每日' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: '用量' })).toBeNull()
     expect(
       await within(section('数据')).findByRole('button', { name: '添加连接' }),
     ).toBeInTheDocument()

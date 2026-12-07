@@ -93,7 +93,10 @@ pub async fn pick_import_file(app: tauri::AppHandle) -> CommandResult<Option<Str
     let path = app
         .dialog()
         .file()
-        .add_filter("Data files", &["csv", "tsv", "json", "xlsx"])
+        .add_filter(
+            "Data files",
+            &["csv", "tsv", "json", "jsonl", "ndjson", "xlsx"],
+        )
         .blocking_pick_file();
 
     Ok(path.map(|p| p.to_string()))

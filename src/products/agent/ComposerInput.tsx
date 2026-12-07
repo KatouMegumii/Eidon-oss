@@ -9,7 +9,7 @@
  * 上下键与回车由 `useMentions.onKeyDown` 接管；没接管才轮到"发送"。
  */
 import type { ClipboardEvent, KeyboardEvent, RefObject } from 'react'
-import { Database, FileText } from 'lucide-react'
+import { Database, FileText, Pencil } from 'lucide-react'
 import { useAgentStore } from '../../store/agentStore'
 import { refLabel } from '../../lib/ai/refs'
 import { MentionPicker } from './MentionPicker'
@@ -23,6 +23,8 @@ export function ComposerInput({
   setEditIndex,
   attachmentsCount,
   queuedCount,
+  streaming,
+  onCancelEdit,
   onKeyDown,
   onPaste,
 }: {
@@ -33,6 +35,8 @@ export function ComposerInput({
   setEditIndex: (index: number | null) => void
   attachmentsCount: number
   queuedCount: number
+  streaming: boolean
+  onCancelEdit: () => void
   onKeyDown: (e: KeyboardEvent<HTMLTextAreaElement>) => void
   onPaste: (e: ClipboardEvent<HTMLTextAreaElement>) => void
 }) {
@@ -42,6 +46,16 @@ export function ComposerInput({
 
   return (
     <>
+      {editIndex !== null && (
+        <div className="agent__edit-bar" role="status">
+          <Pencil size={13} aria-hidden="true" />
+          <span>正在编辑历史消息</span>
+          <button type="button" className="agent__edit-cancel" onClick={onCancelEdit}>
+            取消
+          </button>
+        </div>
+      )}
+
       {/* 已经挑中的 `@` 引用：发出去之前可以逐条摘掉；发出去之后落成气泡上那一行。 */}
       {refs.length > 0 && (
         <div className="agent__ref-list">
@@ -82,7 +96,13 @@ export function ComposerInput({
         value={input}
         rows={1}
         aria-label="给助手发消息"
-        placeholder={queuedCount > 0 ? 'Cmd/Ctrl+Enter 插话发送全部排队消息' : '描述你想做什么'}
+        placeholder={
+          queuedCount > 0
+            ? 'Cmd/Ctrl+Enter 插话发送全部排队消息'
+            : streaming
+              ? '生成中，回车会排队'
+              : '描述你想做什么'
+        }
         onChange={(e) => {
           // 兜底：拖放文本 / 输入法也可能塞进换行 —— 输入框里**永远不留 `\n`**。
           const next = e.target.value.replace(/\r?\n/g, ' ')

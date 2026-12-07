@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { screen, act } from '@testing-library/react'
+import { screen, act, waitFor } from '@testing-library/react'
 import { QueryClient } from '@tanstack/react-query'
 import { renderWithQuery } from '../../test/renderWithQuery.testkit'
 import userEvent from '@testing-library/user-event'
@@ -28,6 +28,9 @@ vi.mock('../../lib/datasetApi', () => ({
     removeLink: vi.fn(),
     create: vi.fn(),
     createVersion: vi.fn(),
+    rename: vi.fn(),
+    archive: vi.fn(),
+    remove: vi.fn(),
   },
 }))
 
@@ -109,14 +112,49 @@ describe('DatasetsPage (global list)', () => {
     // 导入状态 = 粗圆点（绿色=已导入，蓝色=导入中），版本 = Ver.1。
     expect(document.querySelectorAll('.dataset-status-dot--green').length).toBeGreaterThanOrEqual(1)
     expect(document.querySelectorAll('.dataset-status-dot--blue').length).toBeGreaterThanOrEqual(1)
-    expect(screen.getByText('Ver.1')).toBeInTheDocument()
+    expect(screen.getByText('v1')).toBeInTheDocument()
     // 新增字段数列。
     expect(screen.getByText('8 个字段')).toBeInTheDocument()
     expect(screen.getByText('1.2K 行')).toBeInTheDocument()
-    expect(screen.getByText('2 个')).toBeInTheDocument()
+    expect(screen.getByText('2 个项目引用')).toBeInTheDocument()
 
     expect(screen.getByText('待导入')).toBeInTheDocument()
     expect(screen.getByText('未引用')).toBeInTheDocument()
+  })
+
+  it('搜索按名称过滤，清空恢复', async () => {
+    mockDatasetApi.listAll.mockResolvedValue([ds1, ds2])
+    await renderList()
+    const search = await screen.findByRole('textbox', { name: '搜索数据集' })
+    await userEvent.type(search, '待导入')
+    expect(screen.getByText('待导入')).toBeInTheDocument()
+    expect(screen.queryByText('经营明细')).toBeNull()
+    await userEvent.clear(search)
+    expect(await screen.findByText('经营明细')).toBeInTheDocument()
+  })
+
+  it('行菜单：重命名调用 API', async () => {
+    mockDatasetApi.listAll.mockResolvedValue([ds1])
+    mockDatasetApi.rename.mockResolvedValue(undefined as never)
+    await renderList()
+    await userEvent.click(await screen.findByRole('button', { name: '经营明细 的操作' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: '重命名' }))
+    const input = await screen.findByRole('textbox', { name: '数据集名称' })
+    await userEvent.clear(input)
+    await userEvent.type(input, '新名字')
+    await userEvent.click(screen.getByRole('button', { name: '保存' }))
+    await waitFor(() => expect(mockDatasetApi.rename).toHaveBeenCalledWith('d1', '新名字'))
+  })
+
+  it('行菜单：归档走单条确认', async () => {
+    mockDatasetApi.listAll.mockResolvedValue([ds1])
+    mockDatasetApi.archive.mockResolvedValue(undefined as never)
+    await renderList()
+    await userEvent.click(await screen.findByRole('button', { name: '经营明细 的操作' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: '归档' }))
+    expect(await screen.findByText(/归档 1 个数据集/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: '归档' }))
+    await waitFor(() => expect(mockDatasetApi.archive).toHaveBeenCalledWith('d1'))
   })
 
   it('navigates to the shared detail on row click', async () => {

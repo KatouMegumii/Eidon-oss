@@ -34,6 +34,8 @@ export interface ImportWizardProps {
   onCreated: (datasetId: string) => void
 }
 
+export type ImportMethod = 'sql' | 'http'
+
 export interface ImportSourceRegistration {
   id: string
   label: string
@@ -41,6 +43,8 @@ export interface ImportSourceRegistration {
   Wizard: ComponentType<ImportWizardProps>
   /** 向导要整屏宽的浮层（`modal--wizard`）。 */
   wide?: boolean
+  /** 归到哪个**导入方式**下：SQL 查询 / HTTP 接口。不填 = 自己占一行。 */
+  method?: ImportMethod
 }
 
 // ── 来源渲染（血缘 / 用途 / 列表） ───────────────────────────────────────

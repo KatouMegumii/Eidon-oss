@@ -37,6 +37,7 @@ export function QueryImport({
   initialConnectionId,
   onClose,
   onImported,
+  onCreated,
 }: ImportWizardProps & { family: QueryFamily }) {
   const navigate = useNavigate()
   const q = useQueryImport({
@@ -47,6 +48,7 @@ export function QueryImport({
     initialConnectionId,
     onClose,
     onImportStarted: onImported,
+    onCreated,
   })
   const [formatOrdinal, setFormatOrdinal] = useState<number | null>(null)
   const [previewHeight, setPreviewHeight] = useState(260)
@@ -60,7 +62,11 @@ export function QueryImport({
   return (
     <div className="file-import-dialog query-import">
       <div className="wizard__header">
-        <span className="wizard__head-title">从{FAMILY_NAME[family]}导入</span>
+        <span className="wizard__head-title">
+          {existingDatasetId && initialName
+            ? `重新导入到「${initialName}」`
+            : `从${FAMILY_NAME[family]}导入`}
+        </span>
         <div className="wizard__steps">
           {STEPS.map((label, i) => (
             <div
@@ -285,6 +291,7 @@ export function QueryImport({
       {q.confirmOpen && (
         <ImportConfirmDialog
           name={q.name}
+          targetName={existingDatasetId ? (initialName ?? null) : null}
           sources={[q.sourceText]}
           scale={q.scaleText}
           busy={q.submitting}

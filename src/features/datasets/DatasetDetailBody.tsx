@@ -104,15 +104,11 @@ export function DatasetDetailBody({
                 />
               </div>
             </div>
-            <Splitter
-              {...dwSplitter}
-              label="调整数据洞察栏宽度"
-              title="拖动调整 Data Wrangler 宽度"
-            />
+            <Splitter {...dwSplitter} label="调整数据工具栏宽度" title="拖动调整数据工具宽度" />
             {/* 右侧 Data Wrangler 面板：数据摘要/统计信息（选中列）+ 筛选器/排序管理 */}
             <div className="pane pane--dw" style={{ width: `${dwWidth}px` }}>
               <div className="pane-title-row">
-                <span className="pane-title">数据洞察</span>
+                <span className="pane-title">数据工具</span>
                 <button
                   className="dw-titlebtn"
                   title="选择展示的块"

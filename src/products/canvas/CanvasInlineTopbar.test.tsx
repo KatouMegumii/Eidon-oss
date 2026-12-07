@@ -55,8 +55,8 @@ describe('编辑器栏头（四栏那一屏）', () => {
 
   it('栏头最右端能挂附加动作（四栏里是"显示产物栏"）', () => {
     render(
-      <CanvasInlineTopbar editor={editor} trailing={<button type="button">显示产物栏</button>} />,
+      <CanvasInlineTopbar editor={editor} trailing={<button type="button">显示页面栏</button>} />,
     )
-    expect(screen.getByRole('button', { name: '显示产物栏' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '显示页面栏' })).toBeInTheDocument()
   })
 })

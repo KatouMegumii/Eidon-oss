@@ -85,7 +85,7 @@ export function DatasetDetailHeader({
                           v.status === 'ready' ? 'green' : v.status === 'failed' ? 'red' : 'blue'
                         }
                       >
-                        {v.status === 'ready' ? '就绪' : v.status === 'failed' ? '失败' : '处理中'}
+                        {v.status === 'ready' ? '可用' : v.status === 'failed' ? '失败' : '处理中'}
                       </Badge>
                       <span className="version-switcher__meta">
                         {v.row_count != null ? `${v.row_count.toLocaleString()} 行` : ''}
@@ -113,7 +113,7 @@ export function DatasetDetailHeader({
                 <span className="ds-summary__sep" />
                 <span className="ds-summary__item">
                   <Columns3 size={12} />
-                  <b>{profile.field_count}</b> 列
+                  <b>{profile.field_count}</b> 字段
                 </span>
               </>
             )}

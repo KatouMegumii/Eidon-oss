@@ -20,6 +20,7 @@ export const ROUTES = {
   settings: '/settings',
   /** 设置默认页（2026-11-17）：使用统计 + 连接与凭证。 */
   settingsStats: '/settings/stats',
+  settingsUsage: '/settings/usage',
   settingsMemory: '/settings/memory',
   settingsWorkspace: '/settings/workspace',
   settingsShortcuts: '/settings/shortcuts',
@@ -67,6 +68,7 @@ export function isSettingsRoute(pathname: string): boolean {
   return (
     pathname === ROUTES.settings ||
     pathname === ROUTES.settingsStats ||
+    pathname === ROUTES.settingsUsage ||
     pathname === ROUTES.settingsWorkspace ||
     pathname === ROUTES.settingsMemory ||
     pathname.startsWith(ROUTES.settingsShortcuts)

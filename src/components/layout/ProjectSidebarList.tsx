@@ -790,11 +790,11 @@ export function ProjectSidebarList() {
               className="ws-project-menu__item"
               role="menuitem"
               disabled={!latestMenuPage}
-              title={latestMenuPage ? '打开最近更新的一页' : '这个项目还没有产物'}
+              title={latestMenuPage ? '打开最近更新的一页' : '这个项目还没有页面'}
               onClick={() => browseArtifacts(menuFor)}
             >
               <Package size={14} />
-              <span>浏览产物</span>
+              <span>浏览页面</span>
             </button>
             <button
               className="ws-project-menu__item ws-project-menu__item--danger"

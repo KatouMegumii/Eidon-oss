@@ -9,8 +9,8 @@ export function ShowArtifactsButton({ onToggle }: { onToggle: () => void }) {
     <button
       type="button"
       className="topbar-icon-btn"
-      data-tooltip="显示产物栏"
-      aria-label="显示产物栏"
+      data-tooltip="显示页面栏"
+      aria-label="显示页面栏"
       onClick={onToggle}
     >
       <PanelRightOpen size={15} />

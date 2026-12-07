@@ -8,6 +8,7 @@ import {
 import { relativeTime } from '../../lib/time'
 import { getSourceRenderer } from '../../lib/connectorRegistry'
 import type { DatasetSummary, SourceKind } from '../../lib/datasetApi'
+import { DatasetsRowMenu } from './DatasetsRowMenu'
 
 /**
  * 全局数据集列表的表格（2026-10-22，判据 7：页面只接线）。
@@ -33,6 +34,9 @@ export function DatasetsTable({
   onToggleAll,
   onToggleOne,
   onOpen,
+  onRename,
+  onArchive,
+  onDelete,
 }: {
   datasets: DatasetSummary[]
   selected: Set<string>
@@ -40,6 +44,9 @@ export function DatasetsTable({
   onToggleAll: () => void
   onToggleOne: (id: string) => void
   onOpen: (id: string) => void
+  onRename: (ds: DatasetSummary) => void
+  onArchive: (id: string) => void
+  onDelete: (id: string) => void
 }) {
   return (
     <div className="dataset-page">
@@ -55,6 +62,7 @@ export function DatasetsTable({
           <span>行数</span>
           <span>引用项目</span>
           <span>更新时间</span>
+          <span />
         </div>
         {datasets.map((ds) => (
           <div
@@ -83,7 +91,7 @@ export function DatasetsTable({
                 aria-hidden="true"
               />
               {ds.latest_version_num != null ? (
-                <span>Ver.{ds.latest_version_num}</span>
+                <span>v{ds.latest_version_num}</span>
               ) : (
                 <span className="dataset-table__empty">—</span>
               )}
@@ -93,9 +101,18 @@ export function DatasetsTable({
             </span>
             <span className="dataset-table__rows">{formatRowCount(ds.latest_row_count)}</span>
             <span className="dataset-table__source">
-              {ds.reference_count > 0 ? `${ds.reference_count} 个` : '未引用'}
+              {ds.reference_count > 0 ? `${ds.reference_count} 个项目引用` : '未引用'}
             </span>
             <span className="dataset-table__time">{relativeTime(ds.updated_at)}</span>
+            <span className="dataset-table__actions" onClick={(e) => e.stopPropagation()}>
+              <DatasetsRowMenu
+                name={ds.name}
+                onOpen={() => onOpen(ds.id)}
+                onRename={() => onRename(ds)}
+                onArchive={() => onArchive(ds.id)}
+                onDelete={() => onDelete(ds.id)}
+              />
+            </span>
           </div>
         ))}
       </div>

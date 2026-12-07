@@ -104,7 +104,7 @@ describe('产物栏 · 列表', () => {
   it('列出当前项目的页面（名字 + 数量），一个数据集都不算', () => {
     const { container } = renderPane()
 
-    expect(screen.getByText('产物')).toBeInTheDocument()
+    expect(screen.getByText('页面')).toBeInTheDocument()
     // 栏头那枚类型图标：`package`（对话栏是 message-square、编辑器栏是 layout-dashboard）
     expect(container.querySelector('.ws-artifacts__title-icon.lucide-package')).not.toBeNull()
     // 计数在**面板自己那一行**、写成「N 个页面」（用户 2026-11-09，与图层「N 个图层」同一套）
@@ -629,7 +629,7 @@ describe('产物栏 · 底部 navigator（用户 2026-11-09）', () => {
     expect(screen.getByRole('button', { name: /门店经营总览/ })).toBeInTheDocument()
   })
 
-  it('页面打开：底部出现 产物 / 图层 / 组件 三枚，默认停在「产物」= 页面列表', () => {
+  it('页面打开：底部出现 产物 / 图层 / 属性 三枚，默认停在「产物」= 页面列表', () => {
     setCanvasPageOpen(true)
     const { container } = renderPane()
 
@@ -639,7 +639,7 @@ describe('产物栏 · 底部 navigator（用户 2026-11-09）', () => {
       within(nav as HTMLElement)
         .getAllByRole('tab')
         .map((t) => t.textContent),
-    ).toEqual(['产物', '图层', '组件'])
+    ).toEqual(['页面', '图层', '属性'])
     expect(screen.getByRole('button', { name: /门店经营总览/ })).toBeInTheDocument()
   })
 
@@ -673,7 +673,7 @@ describe('产物栏 · 底部 navigator（用户 2026-11-09）', () => {
     expect(cardRule).toContain('font-weight: var(--font-weight-medium)')
   })
 
-  it('切到「图层 / 组件」：列表让位给画布 portal 的落点（容器带 `.dash`）', async () => {
+  it('切到「图层 / 属性」：列表让位给画布 portal 的落点（容器带 `.dash`）', async () => {
     setCanvasPageOpen(true)
     const { container } = renderPane()
 
@@ -684,10 +684,10 @@ describe('产物栏 · 底部 navigator（用户 2026-11-09）', () => {
     expect(panel?.classList.contains('dash')).toBe(true)
     expect(screen.queryByRole('button', { name: /门店经营总览/ })).toBeNull()
 
-    await userEvent.click(screen.getByRole('tab', { name: '组件' }))
+    await userEvent.click(screen.getByRole('tab', { name: '属性' }))
     expect(container.querySelector('.ws-artifacts__panel')).not.toBeNull()
     // 页签真的选中了（`Tabs` 原语的 active 类 + `aria-selected`）
-    expect(screen.getByRole('tab', { name: '组件' }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('tab', { name: '属性' }).getAttribute('aria-selected')).toBe('true')
   })
 
   it('切回「产物」：页面列表回来', async () => {
@@ -695,7 +695,7 @@ describe('产物栏 · 底部 navigator（用户 2026-11-09）', () => {
     setArtifactsTab('layers')
     renderPane()
 
-    await userEvent.click(screen.getByRole('tab', { name: '产物' }))
+    await userEvent.click(screen.getByRole('tab', { name: '页面' }))
     expect(screen.getByRole('button', { name: /门店经营总览/ })).toBeInTheDocument()
   })
 })
@@ -706,7 +706,7 @@ describe('产物栏 · 栏头跟着页签走（用户 2026-11-09）', () => {
     const { container } = renderPane()
 
     // 默认「产物」：栏头只有标题，计数在面板自己那一行
-    expect(container.querySelector('.ws-artifacts__title')?.textContent).toBe('产物')
+    expect(container.querySelector('.ws-artifacts__title')?.textContent).toBe('页面')
     expect(container.querySelector('.ws-artifacts__count')?.textContent).toBe('2 个页面')
 
     await userEvent.click(screen.getByRole('tab', { name: '图层' }))
@@ -717,12 +717,12 @@ describe('产物栏 · 栏头跟着页签走（用户 2026-11-09）', () => {
     expect(container.querySelector('.ws-artifacts__title-icon.lucide-layers')).not.toBeNull()
   })
 
-  it('切到「组件」：标题变成组件，且不给计数（没有"几个组件"这回事）', async () => {
+  it('切到「属性」：标题变成属性，且不给计数（没有"几个组件"这回事）', async () => {
     setCanvasPageOpen(true)
     const { container } = renderPane()
 
-    await userEvent.click(screen.getByRole('tab', { name: '组件' }))
-    expect(container.querySelector('.ws-artifacts__title')?.textContent).toBe('组件')
+    await userEvent.click(screen.getByRole('tab', { name: '属性' }))
+    expect(container.querySelector('.ws-artifacts__title')?.textContent).toBe('属性')
     expect(container.querySelector('.ws-artifacts__count')).toBeNull()
   })
 
@@ -748,7 +748,7 @@ describe('产物栏 · 拖动条', () => {
     expect(bar.getAttribute('aria-valuemax')).toBe(String(PANEL_WIDTH_MAX))
     expect(bar.getAttribute('aria-valuenow')).toBe('280')
     // 与左侧栏同一个无障碍名格式，读屏能分清是哪一根
-    expect(bar.getAttribute('aria-label')).toBe('调整产物栏宽度')
+    expect(bar.getAttribute('aria-label')).toBe('调整页面栏宽度')
   })
 
   it('拖出来的宽度会被夹回 260–320（与左侧栏同一口径）', async () => {

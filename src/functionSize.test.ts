@@ -113,11 +113,11 @@ const BASELINE: Record<string, number> = {
   'src/features/modeling/CompositeDatasetWizard.tsx#CompositeDatasetWizard': 1852,
   'src/products/canvas/PageCanvas.tsx#PageCanvas': 1082,
   'src/features/modeling/JoinCanvas.tsx#JoinCanvas': 937,
-  'src/products/agent/AgentWindow.tsx#AgentWindow': 750,
+  'src/products/agent/AgentWindow.tsx#AgentWindow': 726,
   'src/store/agentStore.ts#useAgentStore': 786,
   'src/features/import/DwDetailPanel.tsx#DwDetailPanel': 746,
   'src/components/layout/WorkspaceShell.tsx#WorkspaceShell': 630,
-  'src/features/import/CreateDatasetWizard.tsx#CreateDatasetWizard': 707,
+  'src/features/import/CreateDatasetWizard.tsx#CreateDatasetWizard': 694,
   'src/features/modeling/FragmentListDialog.tsx#FragmentListDialog': 609,
   // 2026-11-19：新增「字段角色」一节，顺手把「前缀 / 后缀」那一对拆成 `AffixFields`
   // ——净减 8 行，cap 跟着收（棘轮：只许变小）。同日把角色那一档的本地状态抽成

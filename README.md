@@ -21,7 +21,8 @@ encrypted with a master key held in your operating system's credential store.
 - **Import** CSV, Excel and JSON files, pasted tables, read-only queries against PostgreSQL,
   MySQL, SQLite or any MCP server that returns rows, and JSON from HTTP APIs (with paging).
 - **Saved connections.** Add a PostgreSQL, MySQL, SQLite, MCP or HTTP API connection once in
-  Settings; it is listed in the New dataset menu and opens its import with that connection selected.
+  Settings. The New dataset menu is organized by method — SQL (database or MCP) and HTTP (API) —
+  and the wizard lets you pick the saved connection.
   An HTTP API can authenticate with a token, a custom header, Basic, OAuth, or by signing in once in
   a login window; that session is kept in memory only. Connections and model endpoints show the
   service's icon, or one you choose.

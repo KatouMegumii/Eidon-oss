@@ -10,8 +10,9 @@ describe('resolvePageContext', () => {
     expect(resolvePageContext('/settings')).toEqual({ parent: null, current: '外观' })
     expect(resolvePageContext('/settings/stats')).toEqual({
       parent: null,
-      current: '统计与凭证',
+      current: '账户与连接',
     })
+    expect(resolvePageContext('/settings/usage')).toEqual({ parent: null, current: '用量' })
     expect(resolvePageContext('/settings/shortcuts')).toEqual({ parent: null, current: '快捷键' })
   })
 

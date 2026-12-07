@@ -66,6 +66,9 @@ pub struct AgentRun {
     pub duration_ms: Option<i64>,
     pub tokens: Option<i64>,
     pub model: Option<String>,
+    /// 这一轮用的是哪个端点（OS-04c 起写进 run 行；老运行没有）。
+    #[serde(default)]
+    pub endpoint_id: Option<String>,
     pub error: Option<String>,
 }
 
@@ -78,12 +81,27 @@ pub struct AgentRun {
 pub struct TokenPoint {
     pub at: i64,
     pub tokens: i64,
+    /// 输入 / 输出 / 缓存读写分开给：模型明细的缓存命中率与堆叠条要用。
+    #[serde(default)]
+    pub input: i64,
+    #[serde(default)]
+    pub output: i64,
+    #[serde(default)]
+    pub cache_read: i64,
+    #[serde(default)]
+    pub cache_write: i64,
     /// 哪个模型（助手消息自带；老数据可能没有）。设置 → 用量按它拆（OS-04c）。
     #[serde(default)]
     pub model: Option<String>,
     /// 这条消息的费用（pi 按自带价目表算的，单位 USD；自建端点常为 0，界面只在 >0 时显示）。
     #[serde(default)]
     pub cost: Option<f64>,
+    /// 这段对话的 id：最长聊天跨度按它分组。
+    #[serde(default)]
+    pub session_id: Option<String>,
+    /// 助手消息存在但拿不到 usage / token 为 0：只用于「统计覆盖」，不参与合计。
+    #[serde(default)]
+    pub missing_usage: bool,
 }
 
 /// 写一条运行记录时的输入（`id` 由库给）。

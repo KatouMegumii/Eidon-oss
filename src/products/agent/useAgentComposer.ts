@@ -122,6 +122,14 @@ export function useAgentComposer({
     [streaming, restoreAttachments, setRefs, inputRef],
   )
 
+  /** 放弃编辑：退出编辑态并清掉撤回的草稿，避免它被当成一条新消息发出去。 */
+  const cancelEdit = useCallback(() => {
+    setEditIndex(null)
+    setInput('')
+    setAttachments([])
+    setRefs([])
+  }, [setAttachments, setRefs])
+
   const onSubmit = (e: FormEvent) => {
     e.preventDefault()
     submit()
@@ -196,6 +204,7 @@ export function useAgentComposer({
     setEditIndex,
     submit,
     editFromHistory,
+    cancelEdit,
     onSubmit,
     onKeyDown,
     onFiles,

@@ -82,7 +82,7 @@ const SHOTS = {
     await open(page, '/datasets')
     await page.getByRole('button', { name: '新建数据集' }).click()
     await settle(page)
-    // 列表右上角那一块：数据集表格 + 来源菜单（文件、粘贴、已存的连接、添加连接、复合）
+    // 列表右上角那一块：数据集表格 + 来源菜单（文件、粘贴、SQL、HTTP、复合、添加连接）
     const menu = await page.locator('.import-source-menu__panel').boundingBox()
     return { clip: { x: 282, y: 0, width: 1158, height: Math.min(900, menu.y + menu.height + 32) } }
   },
@@ -90,8 +90,10 @@ const SHOTS = {
     await open(page, '/datasets')
     await page.getByRole('button', { name: '新建数据集' }).click()
     await settle(page, 400)
-    // 菜单里直接列着已存的连接：选它就进数据库向导，连接已经选好
-    await page.getByRole('menuitem', { name: /订单库/ }).click()
+    // 按方式：SQL 查询 → 数据库；向导里已预选最近用过的数据库连接
+    await page.getByRole('menuitem', { name: 'SQL 查询' }).click()
+    await settle(page, 300)
+    await page.getByRole('menuitem', { name: '数据库' }).click()
     await settle(page, 1500)
     // 走剪贴板粘贴：逐行输入会被 Monaco 的自动缩进叠成阶梯
     await page.evaluate((text) => navigator.clipboard.writeText(text), SQL)
@@ -122,7 +124,7 @@ const SHOTS = {
     await settle(page, 600)
   },
   models: async (page) => {
-    // 用量在最上面；窗口高一点，账户、模型与数据三块一屏看全
+    // 用量已拆到独立页；窗口高一点，账户、模型与数据三块一屏看全
     await page.setViewportSize({ width: 1440, height: 1010 })
     await open(page, '/settings/stats')
     await scrollToBlock(page, '账户')

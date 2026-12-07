@@ -49,7 +49,7 @@ describe('DatasetUsageModal · 手写壳（全出血）也要有 Esc', () => {
 
   it('点遮罩关掉、点工具栏不关（只有点在遮罩本体上才算）', async () => {
     const { onClose, overlay } = setup()
-    await userEvent.click(screen.getByText('使用情况'))
+    await userEvent.click(screen.getByText('来源与引用'))
     expect(onClose).not.toHaveBeenCalled()
     await userEvent.click(overlay)
     expect(onClose).toHaveBeenCalledTimes(1)

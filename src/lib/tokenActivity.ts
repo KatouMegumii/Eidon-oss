@@ -191,30 +191,3 @@ export function barLevel(value: number, max: number): number {
 export async function loadTokenPoints(): Promise<TokenPoint[]> {
   return agentTokenActivityApi.list()
 }
-
-/** 一个模型在窗口内的用量（设置 → 用量，热力图下面那张表）。 */
-export interface ModelUsage {
-  model: string
-  tokens: number
-  /** 算得出费用才有（pi 的价目表认识的模型）；0 / 空不显示。 */
-  cost: number | null
-}
-
-/** 最近 `days` 天按模型合计，用量大的在前。没记模型的老数据归到「其他」。 */
-export function usageByModel(
-  points: readonly TokenPoint[],
-  now: Date = new Date(),
-  days = 30,
-): ModelUsage[] {
-  const since = now.getTime() / 1000 - days * 86_400
-  const byModel = new Map<string, ModelUsage>()
-  for (const p of points) {
-    if (p.at < since) continue
-    const model = p.model?.trim() || '其他'
-    const row = byModel.get(model) ?? { model, tokens: 0, cost: null }
-    row.tokens += p.tokens
-    if (p.cost && p.cost > 0) row.cost = (row.cost ?? 0) + p.cost
-    byModel.set(model, row)
-  }
-  return [...byModel.values()].sort((a, b) => b.tokens - a.tokens)
-}

@@ -41,7 +41,7 @@ export function ProjectUnlinkFlow({
         void removeLink(projectId, dataset.id)
           .then(() => onClose())
           .catch((err) => {
-            setError(err instanceof Error ? err.message : '移除引用失败')
+            setError(err instanceof Error ? err.message : '取消引用失败')
           })
           .finally(() => setBusy(false))
       }}

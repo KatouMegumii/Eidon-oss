@@ -1030,8 +1030,7 @@ export const useAgentStore = create<AgentStore>((set, get) => {
       sessionSwitchToken += 1
       firstTokenAt.clear()
       queuedFollowUps = []
-      // pi 的队列也要清：`reset()` 在流式时会被拒绝（抛错），那时旧队列会留到下一轮，
-      // 于是"上一段排的队"会注进新会话。清队列本身不依赖运行状态。
+      // pi 的队列也要清：流式时 reset 会抛错，旧队列会被注进新会话。
       agent?.clearFollowUpQueue()
       get().resolveApproval(false)
       try {
@@ -1056,16 +1055,15 @@ export const useAgentStore = create<AgentStore>((set, get) => {
         sessionLoading: false,
         sessionId: null,
         sessionTitle: '新对话',
-        // 新会话**继承上一段**的项目 / 模型 / 思考档（照 DSH 的 `agentDefaultModel`：
-        // 上一次的选择就是下一次的默认）。没得继承才退回"列表第一个模型 + 推理关"。
+        // 运行权限不继承：上一段开过「完全权限」，新会话也回到「需批准」。
+        mode: 'approve',
+        // 项目 / 模型 / 思考档沿用上一段（照 DSH 的 agentDefaultModel）。
         sessionProjectId: inherited.projectId,
         model: modelFor(inherited.model),
         thinkingLevel: inherited.thinkingLevel,
       })
     },
-
     newSession: () => get().clear(),
-
     branchAt: (itemIndex) => branchSessionAt(get, set, itemIndex),
 
     setSessionProject: (projectId) => {
@@ -1105,6 +1103,8 @@ export const useAgentStore = create<AgentStore>((set, get) => {
         sessionId,
         sessionTitle: summary?.title ?? '对话',
         sessionProjectId: summary?.project_id ?? null,
+        // 会话表没有权限档位：切会话也回到「需批准」，不把上一段授权带过去。
+        mode: 'approve',
         contextComposition: null,
         items: [],
         streaming: false,

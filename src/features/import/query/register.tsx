@@ -87,6 +87,7 @@ export function registerQueryConnectors(): void {
     icon: <Database size={14} />,
     Wizard: DatabaseWizard,
     wide: true,
+    method: 'sql',
   })
   registerImportSource({
     id: 'mcp',
@@ -94,6 +95,7 @@ export function registerQueryConnectors(): void {
     icon: <Plug size={14} />,
     Wizard: McpWizard,
     wide: true,
+    method: 'sql',
   })
   registerSourceRenderer({
     kind: 'database',
@@ -115,6 +117,7 @@ export function registerQueryConnectors(): void {
     icon: <Globe size={14} />,
     Wizard: HttpWizard,
     wide: true,
+    method: 'http',
   })
   registerSourceRenderer({
     kind: 'http',

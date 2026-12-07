@@ -1,0 +1,171 @@
+@layer pages {
+/* 设置 → 用量：五格读数 / 模型明细 / 统计覆盖。
+     只做「数字 + 短标签」，不写引导句；块与块之间靠版式分层。 */
+  .usage-kpis {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    margin: 0;
+    border: 1px solid var(--separator-subtle);
+    border-radius: var(--r-lg);
+    background: var(--bg-surface);
+    overflow: hidden;
+  }
+  
+  .usage-kpis__item {
+    display: flex;
+    flex-direction: column-reverse; /* 视觉上数字在上、标签在下 */
+    gap: 2px;
+    min-width: 0;
+    padding: var(--sp-3) var(--sp-4);
+  }
+  
+  .usage-kpis__item + .usage-kpis__item {
+    border-left: 1px solid var(--separator-subtle);
+  }
+  
+  .usage-kpis__label {
+    margin: 0;
+    font-size: var(--text-caption);
+    line-height: var(--lh-caption);
+    color: var(--text-tertiary);
+  }
+  
+  .usage-kpis__num {
+    margin: 0;
+    font-size: var(--text-section);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--lh-section);
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  
+  .usage-models__note,
+  .usage-models__empty,
+  .usage-coverage__note {
+    margin: 0;
+    padding: 0 var(--sp-1);
+    font-size: var(--text-caption);
+    line-height: var(--lh-caption);
+    color: var(--text-tertiary);
+  }
+  
+  .usage-models__empty {
+    padding: var(--sp-4);
+    font-size: var(--text-callout);
+    color: var(--text-secondary);
+  }
+  
+  .usage-model {
+    padding: var(--sp-3) var(--sp-4);
+  }
+  
+  .usage-model + .usage-model {
+    border-top: 1px solid var(--separator-subtle);
+  }
+  
+  .usage-model__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 104px 56px 56px 72px 88px;
+    gap: var(--sp-3);
+    align-items: baseline;
+  }
+  
+  .usage-model--no-cost .usage-model__row {
+    grid-template-columns: minmax(0, 1fr) 104px 56px 56px 88px;
+  }
+  
+  .usage-model--head .usage-model__row span {
+    font-size: var(--text-caption);
+    color: var(--text-tertiary);
+  }
+  
+  .usage-model__name {
+    min-width: 0;
+    font-size: var(--text-body);
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  
+  .usage-model__source {
+    min-width: 0;
+    font-size: var(--text-callout);
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  
+  .usage-model__cache,
+  .usage-model__runs,
+  .usage-model__cost,
+  .usage-model__tokens {
+    text-align: right;
+    font-size: var(--text-body);
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  
+  .usage-model__cost {
+    color: var(--text-tertiary);
+  }
+  
+  .usage-model__track {
+    height: 6px;
+    margin-top: var(--sp-2);
+    border-radius: var(--r-full);
+    background: var(--bg-neutral-fill);
+    overflow: hidden;
+  }
+  
+  .usage-model__fill {
+    display: flex;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent-primary);
+  }
+  
+  .usage-model__cache-fill {
+    height: 100%;
+    background: var(--status-success);
+  }
+  
+  .usage-coverage {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border: 1px solid var(--separator-subtle);
+    border-radius: var(--r-lg);
+    background: var(--bg-surface);
+    overflow: hidden;
+  }
+  
+  .usage-coverage__item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--sp-3) var(--sp-4);
+  }
+  
+  .usage-coverage__item + .usage-coverage__item {
+    border-left: 1px solid var(--separator-subtle);
+  }
+  
+  .usage-coverage__num {
+    font-size: var(--text-card);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--lh-card);
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+  }
+  
+  .usage-coverage__label {
+    font-size: var(--text-caption);
+    line-height: var(--lh-caption);
+    color: var(--text-tertiary);
+  }
+}

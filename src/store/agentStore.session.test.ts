@@ -504,8 +504,11 @@ describe('agentStore —— 模型设置跟着会话走', () => {
       messages: [],
     })
 
+    // 上一段开过「完全权限」，切到别的会话必须回到「需批准」。
+    useAgentStore.setState({ mode: 'auto' })
     await useAgentStore.getState().switchSession('agent-b')
 
+    expect(useAgentStore.getState().mode).toBe('approve')
     expect(useAgentStore.getState().model).toBe('m-b')
     expect(useAgentStore.getState().thinkingLevel).toBe('max')
   })
@@ -541,6 +544,7 @@ describe('agentStore —— 模型设置跟着会话走', () => {
       sessionProjectId: 'p1',
       model: 'm2',
       thinkingLevel: 'max',
+      mode: 'auto',
     })
 
     useAgentStore.getState().newSession()
@@ -551,6 +555,8 @@ describe('agentStore —— 模型设置跟着会话走', () => {
     expect(s.sessionProjectId).toBe('p1')
     expect(s.model).toBe('m2')
     expect(s.thinkingLevel).toBe('max')
+    // 运行权限例外：不继承，回到最安全的「需批准」。
+    expect(s.mode).toBe('approve')
   })
 
   it('不在会话里（首页 / 别的页面）→ 用最近一次会话的记录', async () => {

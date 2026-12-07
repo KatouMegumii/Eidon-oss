@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest'
 import {
-  usageByModel,
   barLevel,
   buildTokenHeatmap,
   tokenLevel,
@@ -164,27 +163,5 @@ describe('每日强度 / 每周累计条形', () => {
     expect(barLevel(50, 100)).toBe(4)
     expect(barLevel(100, 100)).toBe(7)
     expect(barLevel(120, 100)).toBe(7)
-  })
-})
-
-describe('usageByModel（设置 → 用量 · 按模型）', () => {
-  const now = new Date(2026, 11, 2, 12)
-  const at = (daysAgo: number) => Math.floor(now.getTime() / 1000) - daysAgo * 86_400
-  it('最近 30 天按模型合计，大的在前；没记模型的归「其他」；费用只累加正数', () => {
-    const rows = usageByModel(
-      [
-        { at: at(1), tokens: 100, model: 'a', cost: 0.5 },
-        { at: at(2), tokens: 300, model: 'b', cost: null },
-        { at: at(3), tokens: 50, model: 'a', cost: 0.25 },
-        { at: at(4), tokens: 10 },
-        { at: at(40), tokens: 9999, model: 'old' },
-      ],
-      now,
-    )
-    expect(rows).toEqual([
-      { model: 'b', tokens: 300, cost: null },
-      { model: 'a', tokens: 150, cost: 0.75 },
-      { model: '其他', tokens: 10, cost: null },
-    ])
   })
 })

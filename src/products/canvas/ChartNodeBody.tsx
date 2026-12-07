@@ -37,7 +37,7 @@ export function ChartNodeBody({
   if (!ready) {
     return (
       <div className="chart-node chart-node--empty">
-        <span>{datasets.isPending ? '正在读取数据集…' : '这份数据集还没有就绪的版本'}</span>
+        <span>{datasets.isPending ? '正在读取数据集…' : '这份数据集还没有可用的版本'}</span>
       </div>
     )
   }

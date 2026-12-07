@@ -47,19 +47,19 @@ test('页面编辑器：挂载工作台、上下文是 项目 / 页面', async (
   await expectClean(page, pageErrors)
 })
 
-test('设置默认页：用量 / 账户 / 模型 / 数据 四块（用量在最上面）', async ({ page }) => {
+test('设置默认页：账户 / 模型 / 数据 三块（用量已拆到独立页）', async ({ page }) => {
   const pageErrors = await open(page, '/settings/stats')
   const block = (name: string) =>
     page
       .locator('.settings-block')
       .filter({ has: page.getByRole('heading', { name, exact: true }) })
 
-  await expect(page.getByText('统计与凭证').first()).toBeVisible()
-  for (const title of ['用量', '账户', '模型', '数据']) {
+  await expect(page.getByText('账户与连接').first()).toBeVisible()
+  for (const title of ['账户', '模型', '数据']) {
     await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible()
   }
   // 块的先后：用量在最上面
-  await expect(page.locator('.settings-block__title')).toHaveText(['用量', '账户', '模型', '数据'])
+  await expect(page.locator('.settings-block__title')).toHaveText(['账户', '模型', '数据'])
   // 账户：一张卡，本机资料一行（首字母头像 + 名字 + 改名）
   await expect(block('账户').getByText('e2e', { exact: true })).toBeVisible()
   await expect(block('账户').getByRole('button', { name: '改名' })).toBeVisible()
@@ -78,9 +78,13 @@ test('设置默认页：用量 / 账户 / 模型 / 数据 四块（用量在最�
   await expect(page.getByRole('menuitem', { name: '编辑' })).toBeVisible()
   await expect(page.getByRole('menuitem', { name: '删除' })).toBeVisible()
   await page.keyboard.press('Escape')
-  // 用量：粒度页签在块标题右侧
+  await expectClean(page, pageErrors)
+})
+
+test('用量页：粒度切换与热力图', async ({ page }) => {
+  const pageErrors = await open(page, '/settings/usage')
   for (const label of ['每日', '每周', '累计']) {
-    await expect(block('用量').getByRole('tab', { name: label })).toBeVisible()
+    await expect(page.getByRole('tab', { name: label })).toBeVisible()
   }
   // 运行账本 fixture 会在 9 月留下活动格子，且有亮档
   await expect(page.locator('.token__cell').first()).toBeVisible()
@@ -137,8 +141,12 @@ test('HTTP API 导入：第一步是请求表单（不是 SQL 编辑器），记
 }) => {
   const pageErrors = await open(page, '/datasets')
   await page.getByRole('button', { name: '新建数据集' }).click()
-  // S5：已存的连接直接列在菜单里，选它就进向导并预选它
-  await page.getByRole('menuitem', { name: /订单接口/ }).click()
+  // 按方式：HTTP 接口 → 来源（HTTP API）→ 向导里预选已存的 HTTP 连接。
+  // 装插件时来源是一页（HTTP API / 插件来源）；公开版只有一个来源，直接进向导。
+  await page.getByRole('menuitem', { name: 'HTTP 接口' }).click()
+  await page.waitForTimeout(250)
+  const httpApi = page.getByRole('menuitem', { name: 'HTTP API' })
+  if (await httpApi.count()) await httpApi.click()
   await expect(page.getByText('从HTTP API导入')).toBeVisible()
   // 连接只列 HTTP API 那几条
   await expect(page.getByRole('button', { name: '连接', exact: true })).toContainText('订单接口')
@@ -167,7 +175,7 @@ test('HTTP API 导入：第一步是请求表单（不是 SQL 编辑器），记
   await expectClean(page, pageErrors)
 })
 
-test('账户菜单 →「设置」默认落到统计与凭证（不再是外观）', async ({ page }) => {
+test('账户菜单 →「设置」默认落到账户与连接（不再是外观）', async ({ page }) => {
   const pageErrors = await open(page, '/')
 
   // 侧栏账户块只读本机资料（OS-05）：没有"未登录"，也没有退出登录

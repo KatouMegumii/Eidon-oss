@@ -13,7 +13,7 @@ describe('formatRowCount', () => {
 describe('sourceKindLabel', () => {
   it('labels the three core kinds without any connector', () => {
     expect(sourceKindLabel('file')).toBe('文件')
-    expect(sourceKindLabel('manual')).toBe('手动')
+    expect(sourceKindLabel('manual')).toBe('粘贴数据')
     expect(sourceKindLabel('derived')).toBe('复合')
   })
   it('labels registered connector kinds from the registry', () => {

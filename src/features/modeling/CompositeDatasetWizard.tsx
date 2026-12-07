@@ -930,7 +930,7 @@ export function CompositeDatasetWizard({
         setRunWarning(
           `数据集与定义已经建好，但第一次运行没起来：${
             e instanceof Error ? e.message : String(e)
-          }。可以到这份数据集的「加工」页手动点运行。`,
+          }。可以到这份数据集的「复合数据集」手动点运行。`,
         )
         return
       }

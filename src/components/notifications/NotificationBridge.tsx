@@ -35,7 +35,7 @@ export function NotificationBridge() {
       reported.add(key)
       const action = { label: '查看任务', onAction: () => navigate('/tasks') }
       if (j.status === 'completed') {
-        notify('success', '导入完成', `${j.dataset_name ?? '数据集'} 已就绪`, action)
+        notify('success', '已导入', `${j.dataset_name ?? '数据集'} 已导入`, action)
       } else if (j.status === 'failed') {
         notify(
           'error',

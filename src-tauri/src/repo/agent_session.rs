@@ -364,6 +364,8 @@ impl SqliteAgentSessionRepo<'_> {
                 duration_ms: r.get(5)?,
                 tokens: r.get(6)?,
                 model: r.get(7)?,
+                // agent_runs 表是旧备份，没有 endpoint_id 列；运行账本以会话日志为准。
+                endpoint_id: None,
                 error: r.get(8)?,
             })
         };

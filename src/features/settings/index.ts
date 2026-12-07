@@ -9,6 +9,7 @@
  */
 export { default as SettingsPage } from './SettingsPage'
 export { default as SettingsStatsPage } from './SettingsStatsPage'
+export { default as SettingsUsagePage } from './SettingsUsagePage'
 export { default as SettingsMemoryPage } from './SettingsMemoryPage'
 export { default as SettingsWorkspacePage } from './SettingsWorkspacePage'
 export { default as SettingsShortcutsPage } from './SettingsShortcutsPage'

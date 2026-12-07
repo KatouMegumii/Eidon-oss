@@ -2213,7 +2213,35 @@
 .dataset-table--fill .dataset-table__row {
   grid-template-columns:
     24px minmax(140px, 2fr) minmax(72px, 0.9fr) minmax(96px, 1fr)
-    minmax(72px, 0.9fr) minmax(72px, 0.9fr) minmax(140px, 1.4fr) 88px;
+    minmax(72px, 0.9fr) minmax(72px, 0.9fr) minmax(140px, 1.4fr) 88px 32px;
+}
+
+.datasets-toolbar {
+  display: flex;
+  align-items: center;
+  padding: 0 var(--sp-4) var(--sp-3);
+}
+
+.datasets-toolbar__search {
+  width: 260px;
+}
+
+.datasets-empty {
+  margin: 0;
+  padding: var(--sp-6) var(--sp-4);
+  font-size: var(--text-callout);
+  color: var(--text-secondary);
+}
+
+.dataset-table__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.dataset-table__menu {
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
 }
 
 .dataset-table__header {

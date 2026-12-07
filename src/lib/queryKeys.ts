@@ -44,6 +44,10 @@ export const queryScopes = {
   secretStorage: ['secret-storage'],
   /** 本机资料（侧栏账户块 / 设置 → 账户）。 */
   localProfile: ['local-profile'],
+  /** 全局会话列表（首页「最近会话」；侧栏按项目分开拉）。 */
+  agentSessions: ['agent-sessions'],
+  /** 运行账本（设置 → 用量：按模型数运行次数）。 */
+  agentRuns: ['agent-runs'],
 } as const
 
 export const queryKeys = {
@@ -84,6 +88,10 @@ export const queryKeys = {
   memories: () => [...queryScopes.memories] as const,
   /** 当前工作区（启动时固定，切换会重启）。 */
   workspaceCurrent: () => [...queryScopes.workspaces, 'current'] as const,
+  /** 全局会话列表（首页；按 updated_at 倒序）。 */
+  agentSessions: () => [...queryScopes.agentSessions] as const,
+  /** 跨会话最近运行（用量页按模型数次数）。 */
+  agentRuns: () => [...queryScopes.agentRuns] as const,
   /** 最近打开过的工作区。 */
   workspaceRecent: () => [...queryScopes.workspaces, 'recent'] as const,
   /** 回收站条目（最近删除在前）。 */

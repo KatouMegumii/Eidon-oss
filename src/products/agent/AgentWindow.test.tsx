@@ -272,6 +272,19 @@ describe('AgentWindow', () => {
     expect(send).toHaveBeenCalledWith('原问题', { replaceFrom: 0 })
   })
 
+  it('取消编辑：去掉编辑状态条并清空撤回的草稿', () => {
+    useAgentStore.setState({
+      items: [item({ id: 'u', index: 0, role: 'user', text: '原问题' })],
+    })
+    render(<AgentWindow />)
+
+    fireEvent.click(screen.getByRole('button', { name: '编辑这条消息' }))
+    expect(screen.getByText('正在编辑历史消息')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '取消' }))
+    expect(screen.queryByText('正在编辑历史消息')).toBeNull()
+    expect((screen.getByLabelText('给助手发消息') as HTMLTextAreaElement).value).toBe('')
+  })
+
   it('切换会话时草稿 / 附件各归各的，不串会话', async () => {
     const aItems = [item({ id: 'ua', index: 0, role: 'user', text: 'A 的问题' })]
     useAgentStore.setState({
@@ -399,7 +412,7 @@ describe('AgentWindow', () => {
     expect(stop).toHaveBeenCalled()
   })
 
-  it('生成中但输入了字：主按钮变回发送，消息排队而不是停止', () => {
+  it('生成中但输入了字：主按钮变成排队发送，消息排队而不是停止', () => {
     useAgentStore.setState({ streaming: true, items: [item({ streaming: true })] })
     render(<AgentWindow />)
     expect(screen.getByRole('button', { name: '停止' })).toBeInTheDocument()
@@ -408,7 +421,9 @@ describe('AgentWindow', () => {
       target: { value: '排个队' },
     })
     expect(screen.queryByRole('button', { name: '停止' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: '发送' }))
+    const queue = screen.getByRole('button', { name: '排队发送' })
+    expect(queue).toHaveAttribute('data-tooltip', '生成中，发送会排队')
+    fireEvent.click(queue)
     expect(send).toHaveBeenCalledWith('排个队')
   })
 
@@ -724,16 +739,16 @@ describe('AgentWindow', () => {
     expect(document.querySelector('.ai-msg__actions')).toBeNull()
   })
 
-  it('自主档位：只读 / 计划 / 需批准 / 完全权限；带图标、无解释文案', () => {
+  it('运行权限：只读 / 计划 / 需批准 / 完全权限；带图标、无解释文案', () => {
     render(<AgentWindow />)
     // 触发器常态带当前档位的图标（默认需批准 = user-check）
-    const trigger = screen.getByRole('button', { name: '自主档位' })
+    const trigger = screen.getByRole('button', { name: '运行权限' })
     expect(trigger.querySelector('.lucide-user-check')).not.toBeNull()
     expect(trigger).toHaveTextContent('需批准')
 
     fireEvent.click(trigger)
     // 短菜单：宽度跟内容走，不被 268px 下限撑宽
-    expect(screen.getByRole('menu', { name: '自主档位' })).toHaveClass(
+    expect(screen.getByRole('menu', { name: '运行权限' })).toHaveClass(
       'agent__picker-menu--compact',
     )
     const options = screen.getAllByRole('menuitemradio')

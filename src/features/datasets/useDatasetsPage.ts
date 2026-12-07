@@ -7,6 +7,7 @@ import { AppInvokeError } from '../../lib/invoke'
 import { useDatasetStore } from '../../store/datasetStore'
 import { useImportCompletion } from '../import/index'
 import type { ImportSource } from '../../lib/importSources'
+import type { DatasetSummary } from '../../lib/datasetApi'
 
 /**
  * 数据集列表页的全部状态（2026-10-22，判据 7：取数在 hook、渲染在子组件）。
@@ -35,7 +36,7 @@ export function useDatasetsPage() {
   const invalidateWorkspace = () => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.workspaceDatasets(false) })
   }
-  const { archiveDataset, deleteDataset } = useDatasetStore()
+  const { archiveDataset, deleteDataset, renameDataset } = useDatasetStore()
 
   // ?create=1 打开一次创建向导（项目概览「新增数据集」深链）；清掉参数，刷新不会再开。
   // ?fromProject 带上来源项目：从项目里创建的数据集也会自动挂到那个项目。
@@ -45,11 +46,23 @@ export function useDatasetsPage() {
   const [showSourcePicker, setShowSourcePicker] = useState(false)
   const fromProject = searchParams.get('fromProject')
 
+  // ?new=1：首页「导入数据」直接打开来源选择（空态那套格子），不用再找 + 号。
+  // 打开后把参数清掉，刷新 / 后退不会再弹一次。
+  useEffect(() => {
+    if (searchParams.get('new') !== '1') return
+    setShowSourcePicker(true)
+    const next = new URLSearchParams(searchParams)
+    next.delete('new')
+    setSearchParams(next, { replace: true })
+  }, [searchParams, setSearchParams])
+
+  const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [confirming, setConfirming] = useState<{
     kind: 'archive' | 'delete'
     ids: string[]
   } | null>(null)
+  const [renaming, setRenaming] = useState<DatasetSummary | null>(null)
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
 
@@ -61,12 +74,18 @@ export function useDatasetsPage() {
   // `isPending` 的语义本来就是"还没有任何数据"，所以它单独就够了。
   const showListSkeleton = workspaceLoading
 
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (!q) return workspace
+    return workspace.filter((d) => d.name.toLowerCase().includes(q))
+  }, [workspace, query])
+
   const selectedList = useMemo(
     () => workspace.filter((d) => selected.has(d.id)),
     [workspace, selected],
   )
   const selectionMode = selected.size > 0
-  const allChecked = workspace.length > 0 && selected.size === workspace.length
+  const allChecked = filtered.length > 0 && filtered.every((d) => selected.has(d.id))
 
   /**
    * 待删/待归档数据集关联的项目引用总数（确认弹窗里说明"会自动解除几处"）。
@@ -96,7 +115,15 @@ export function useDatasetsPage() {
   }, [])
 
   const toggleAll = () => {
-    setSelected(allChecked ? new Set() : new Set(workspace.map((d) => d.id)))
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (allChecked) {
+        for (const d of filtered) next.delete(d.id)
+      } else {
+        for (const d of filtered) next.add(d.id)
+      }
+      return next
+    })
   }
 
   const toggleOne = (id: string) => {
@@ -151,12 +178,41 @@ export function useDatasetsPage() {
       setShowSourcePicker(false)
     },
     closeWizard: () => setWizardSource(null),
+    // 搜索
+    query,
+    setQuery,
+    filtered,
     // 归档 / 删除
     confirming,
     confirmArchive: () => setConfirming({ kind: 'archive', ids: selectedList.map((d) => d.id) }),
     confirmDelete: () => setConfirming({ kind: 'delete', ids: selectedList.map((d) => d.id) }),
+    archiveOne: (id: string) => setConfirming({ kind: 'archive', ids: [id] }),
+    deleteOne: (id: string) => setConfirming({ kind: 'delete', ids: [id] }),
     cancelConfirm: () => setConfirming(null),
     runConfirm,
+    // 改名
+    renaming,
+    startRename: (ds: DatasetSummary) => {
+      setActionError(null)
+      setRenaming(ds)
+    },
+    cancelRename: () => {
+      setRenaming(null)
+      setActionError(null)
+    },
+    submitRename: async (name: string) => {
+      if (!renaming) return
+      setBusy(true)
+      setActionError(null)
+      try {
+        await renameDataset(renaming.id, name.trim())
+        setRenaming(null)
+      } catch (err) {
+        setActionError(err instanceof Error ? err.message : '重命名失败')
+      } finally {
+        setBusy(false)
+      }
+    },
     refCount,
     busy,
     actionError,

@@ -3,17 +3,15 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import {
   Search,
   ArrowLeft,
-  Settings2,
   AppWindow,
   Code,
   LayoutDashboard,
-  Cpu,
-  LayoutGrid,
   Brain,
   Sun,
   FolderOpen,
   X,
   ChartNoAxesColumn,
+  UserRound,
 } from 'lucide-react'
 import { ROUTES } from '../../lib/routeUtils'
 import { lastAppRoute } from '../../lib/lastAppRoute'
@@ -39,24 +37,28 @@ const GROUPS: NavGroup[] = [
     items: [
       {
         id: 'stats',
-        label: '统计与凭证',
-        icon: icon(<ChartNoAxesColumn size={15} />),
+        label: '账户与连接',
+        icon: icon(<UserRound size={15} />),
         to: ROUTES.settingsStats,
       },
+      {
+        id: 'usage',
+        label: '用量',
+        icon: icon(<ChartNoAxesColumn size={15} />),
+        to: ROUTES.settingsUsage,
+      },
       { id: 'appearance', label: '外观', icon: icon(<Sun size={15} />), to: ROUTES.settings },
+      { id: 'memory', label: '记忆', icon: icon(<Brain size={15} />), to: ROUTES.settingsMemory },
       {
         id: 'workspace',
         label: '工作区',
         icon: icon(<FolderOpen size={15} />),
         to: ROUTES.settingsWorkspace,
       },
-      { id: 'general', label: '常规', icon: icon(<Settings2 size={15} />), disabled: true },
-      { id: 'memory', label: '记忆', icon: icon(<Brain size={15} />), to: ROUTES.settingsMemory },
-      { id: 'voice', label: '语音', icon: icon(<LayoutGrid size={15} />), disabled: true },
     ],
   },
   {
-    // 「快捷键」是**独立一个大项**（跟 个人 / 环境 同级），下面按作用域分子项
+    // 「快捷键」是**独立一个大项**（跟 个人 同级），下面按作用域分子项
     // —— 用户 2026-10-10："我想要的快捷键，是独立一个大项……然后下面有子项，
     // 去设置软件本体的（如果软件本体没有，就暂时留个位置）、ide、编辑页面的"。
     // 三项各用**各自的图标**（用户同日："找对应的不同 lucide Icon 来代表"）：
@@ -81,14 +83,6 @@ const GROUPS: NavGroup[] = [
         icon: icon(<LayoutDashboard size={15} />),
         to: ROUTES.settingsShortcutsCanvas,
       },
-    ],
-  },
-  {
-    title: '环境',
-    items: [
-      { id: 'computer', label: '操作电脑', icon: icon(<Cpu size={15} />), disabled: true },
-      { id: 'browser', label: '操作浏览器', icon: icon(<Cpu size={15} />), disabled: true },
-      { id: 'runtime', label: '运行环境', icon: icon(<Cpu size={15} />), disabled: true },
     ],
   },
 ]
@@ -123,7 +117,7 @@ export function SettingsSidebar() {
         <Search size={14} className="ss-nav__search-icon" />
         <Input
           className="ss-nav__search-input"
-          placeholder="搜索设置..."
+          placeholder="筛选设置项"
           aria-label="搜索设置"
           value={query}
           onChange={(e) => setQuery(e.target.value)}

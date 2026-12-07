@@ -15,7 +15,7 @@
   "hero.alt": "Eidon 主界面：左边是对话，助手读数据作答；中间是看板页面；右边是项目里的页面列表。",
   "workflow.label": "工作流",
   "step1.label": "数据进来",
-  "step1.text": "本地文件（CSV、Excel、JSON）、粘贴的表格，对 PostgreSQL、MySQL、SQLite 与 MCP 服务的只读查询，以及 HTTP API 返回的 JSON。存好的连接直接列在「新建数据集」菜单里。",
+  "step1.text": "本地文件（CSV、Excel、JSON）、粘贴的表格，对 PostgreSQL、MySQL、SQLite 与 MCP 的只读 SQL 查询，以及 HTTP API 返回的 JSON。菜单按导入方式列，具体连接在向导里选。",
   "step1.alt1": "数据集列表和「新建数据集」菜单：本地文件、粘贴数据、存好的连接（带类型与主机）、添加连接、复合数据集。",
   "step1.alt2": "从数据库导入：存好的 PostgreSQL 连接已经选好，写一段只读 SQL，下方是查询结果的预览。",
   "step2.label": "数据集",

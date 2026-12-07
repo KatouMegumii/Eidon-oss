@@ -77,10 +77,15 @@ beforeEach(() => {
   useDatasetStore.setState({})
 })
 
-async function renderWizard(projectId?: string | null, initialSource?: 'file' | 'paste') {
+async function renderWizard(
+  projectId?: string | null,
+  initialSource?: 'file' | 'paste',
+  withCreated = false,
+) {
   const { CreateDatasetWizard } = await import('./CreateDatasetWizard')
   const onImportStarted = vi.fn()
   const onClose = vi.fn()
+  const onCreated = vi.fn()
   const view = render(
     <ThemeProvider>
       <MemoryRouter initialEntries={['/datasets']}>
@@ -89,6 +94,7 @@ async function renderWizard(projectId?: string | null, initialSource?: 'file' | 
           initialSource={initialSource}
           onClose={onClose}
           onImportStarted={onImportStarted}
+          onCreated={withCreated ? onCreated : undefined}
         />
       </MemoryRouter>
     </ThemeProvider>,
@@ -96,7 +102,7 @@ async function renderWizard(projectId?: string | null, initialSource?: 'file' | 
   await act(async () => {
     await Promise.resolve()
   })
-  return { view, onImportStarted, onClose }
+  return { view, onImportStarted, onClose, onCreated }
 }
 
 describe('CreateDatasetWizard — source selection', () => {
@@ -138,7 +144,7 @@ describe('CreateDatasetWizard — paste flow (project entry)', () => {
       ready_at: null,
     })
     mockFileApi.startPasteImport.mockResolvedValue(job)
-    const { onImportStarted } = await renderWizard('p1', 'paste')
+    const { onImportStarted, onCreated } = await renderWizard('p1', 'paste', true)
 
     // Paste text and go to preview.
     const ta = screen.getByPlaceholderText(/示例：/)
@@ -164,6 +170,8 @@ describe('CreateDatasetWizard — paste flow (project entry)', () => {
     expect(mockDatasetApi.createVersion).toHaveBeenCalledWith('d1', 'p1')
     expect(mockFileApi.startPasteImport).toHaveBeenCalled()
     expect(onImportStarted).toHaveBeenCalledWith(job)
+    // 有宿主时把数据集 id 交出去（宿主关窗 + 去详情），不自己关。
+    expect(onCreated).toHaveBeenCalledWith('d1')
     expect(screen.getByText(/任务已提交/)).toBeTruthy()
   })
 
@@ -341,6 +349,8 @@ describe('CreateDatasetWizard — re-import prefill', () => {
       </ThemeProvider>,
     )
 
+    // 标题说清楚是往哪个已有数据集里再加一个版本，不假装「新建」。
+    expect(screen.getByText('重新导入到「销售数据」')).toBeInTheDocument()
     // The pasted payload is prefilled so the user can re-run or tweak it.
     expect(screen.getByPlaceholderText(/示例：/)).toHaveValue('月份\t销售额\n2024-01\t12000')
   })
@@ -361,6 +371,17 @@ describe('CreateDatasetWizard — per-source config controls', () => {
     await waitFor(() => expect(screen.queryByText('编码')).toBeTruthy())
     expect(screen.queryByText('分隔符')).toBeNull()
     v2.unmount()
+  })
+
+  it('JSON 文件没有编码 / 表头行控件', async () => {
+    mockFileApi.pickFile.mockResolvedValue('/tmp/orders.json')
+    mockFileApi.previewFile.mockResolvedValue(preview)
+    const { view } = await renderWizard(null, 'file')
+    await userEvent.click(await screen.findByRole('button', { name: '选择文件' }))
+    expect(await screen.findByText('JSON 数据')).toBeInTheDocument()
+    expect(screen.queryByText('编码')).toBeNull()
+    expect(screen.queryByText('表头行')).toBeNull()
+    view.unmount()
   })
 
   it('custom delimiter input appears', async () => {

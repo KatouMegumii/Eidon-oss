@@ -49,6 +49,7 @@ import { ModelPicker } from './ModelPicker'
 import { AssistantMessage, ErrorRow, UserMessage } from './MessageRow'
 import { useAgentComposer } from './useAgentComposer'
 import { ComposerInput } from './ComposerInput'
+import { ComposerSendButton } from './ComposerSendButton'
 import { ChoiceMenu } from './ChoiceMenu'
 import { ComposerAttach } from './ComposerAttach'
 import { EidonMark } from '../../components/icons/EidonMark'
@@ -493,6 +494,7 @@ export function AgentWindow({ panel = 'none', onBranch }: AgentWindowProps) {
     editIndex,
     setEditIndex,
     editFromHistory,
+    cancelEdit,
     onSubmit,
     onKeyDown,
     onFiles,
@@ -761,6 +763,8 @@ export function AgentWindow({ panel = 'none', onBranch }: AgentWindowProps) {
                   setEditIndex={setEditIndex}
                   attachmentsCount={attachments.length}
                   queuedCount={queued.length}
+                  streaming={streaming}
+                  onCancelEdit={cancelEdit}
                   onKeyDown={onKeyDown}
                   onPaste={onPaste}
                 />
@@ -772,7 +776,7 @@ export function AgentWindow({ panel = 'none', onBranch }: AgentWindowProps) {
                   {/* 自主档位紧跟加号（用户 2026-10-19："移动到加号右侧"）——
               它是"这一轮怎么跑"的设置，跟"往里加东西"同一组。 */}
                   <ChoiceMenu
-                    label="自主档位"
+                    label="运行权限"
                     value={mode}
                     options={AGENT_MODES.map((m) => ({
                       value: m,
@@ -805,39 +809,12 @@ export function AgentWindow({ panel = 'none', onBranch }: AgentWindowProps) {
                     onLevel={setThinkingLevel}
                     compact={iconRow}
                   />
-                  {/* 右下角只有**一枚**主按钮（用户 2026-10-20："同一个按钮，改里面的 icon"）：
-                      空闲=发送（↑）；生成中且输入框空着=停止（■，DSH 的 rx=3 圆角方块）；
-                      生成中但**输入了字**=发送（↑），发出去的消息进队列（见 store.send 的 followUp）。 */}
-                  {streaming && input.trim().length === 0 ? (
-                    <button
-                      type="button"
-                      className="agent__send agent__send--stop"
-                      aria-label="停止"
-                      data-tooltip="停止"
-                      onClick={stop}
-                    >
-                      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-                        <rect x="3" y="3" width="10" height="10" rx="3" fill="currentColor" />
-                      </svg>
-                    </button>
-                  ) : (
-                    <button
-                      type="submit"
-                      className="agent__send"
-                      aria-label="发送"
-                      disabled={!canSend}
-                    >
-                      {/* 与 DSH 同一枚图标：**实心**箭头（16×16，路径几乎占满 box），
-                          不是 lucide 的细线箭头 —— 后者在 34 的圆里又小、又头重脚轻，
-                          看着像没居中（用户 2026-10-20）。 */}
-                      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-                        <path
-                          d="M8.3125 0.980183C8.66767 1.0531 8.97902 1.20418 9.2627 1.43233C9.48724 1.61297 9.73029 1.85793 9.97949 2.10714L14.707 6.83468L13.293 8.24874L9 3.95577V15.0417H7V3.95577L2.70703 8.24874L1.29297 6.83468L6.02051 2.10714C6.26971 1.85793 6.51277 1.61297 6.7373 1.43233C6.97662 1.23986 7.28445 1.04402 7.6875 0.980183C7.8973 0.947006 8.1031 0.95516 8.3125 0.980183Z"
-                          fill="currentColor"
-                        />
-                      </svg>
-                    </button>
-                  )}
+                  <ComposerSendButton
+                    streaming={streaming}
+                    empty={input.trim().length === 0}
+                    canSend={canSend}
+                    onStop={stop}
+                  />
                 </div>
               </form>
 

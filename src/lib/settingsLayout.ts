@@ -7,12 +7,12 @@ import { ROUTES } from './routeUtils'
  * `SettingsShortcutsPage` 的内容列、以及 `WorkspaceShell` 里为了"顶栏 context/actions 跟内容列
  * 左右边界对齐"又抄了一遍。三处里改一处就会错位（顶栏与内容列对不齐，肉眼看得出来）。
  *
- * 数值：设置页 720、快捷键页 800（快捷键表格更宽）、统计与凭证 1000（见下）。
+ * 数值：设置页 720、快捷键页 800（快捷键表格更宽）、账户与连接 / 用量 1000（见下）。
  */
 export const SETTINGS_CONTENT_WIDTH = 720
 export const SETTINGS_SHORTCUTS_CONTENT_WIDTH = 800
 /**
- * 「统计与凭证」比普通设置页宽：身份行一行要放下 名字 / 说明 / 右侧值 / 状态 / 动作，
+ * 「账户与连接」「用量」比普通设置页宽：身份行一行要放下 名字 / 说明 / 右侧值 / 状态 / 动作，
  * 用量热力图也要横向放下一整年。顶栏 context 也跟着这条列宽对齐，别让它退回全宽帧。
  */
 export const SETTINGS_STATS_CONTENT_WIDTH = 1000
@@ -28,6 +28,7 @@ export const SETTINGS_STATS_CONTENT_WIDTH = 1000
 export function settingsContentWidthFor(pathname: string): number {
   if (pathname === ROUTES.settings) return SETTINGS_CONTENT_WIDTH
   if (pathname === ROUTES.settingsStats) return SETTINGS_STATS_CONTENT_WIDTH
+  if (pathname === ROUTES.settingsUsage) return SETTINGS_STATS_CONTENT_WIDTH
   if (pathname === ROUTES.settingsWorkspace) return SETTINGS_CONTENT_WIDTH
   if (pathname === ROUTES.settingsMemory) return SETTINGS_CONTENT_WIDTH
   // 快捷键现在按作用域分三个子路由（/settings/shortcuts/editor 等），整族都用这条窄列

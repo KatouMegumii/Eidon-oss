@@ -305,9 +305,9 @@ export function DashInspector(props: DashInspectorProps) {
               value={tab}
               onChange={onTab}
               items={[
-                { id: 'data', label: '数据' },
+                // 图表：数据 = 通道 / 筛选；文本、图片、分隔线：数据页其实在编辑内容。
+                { id: 'data', label: node.kind === 'analysis' ? '数据' : '内容' },
                 { id: 'style', label: '样式' },
-                { id: 'interaction', label: '交互' },
               ]}
             />
             <NodeContent {...props} node={node} tab={tab} />
@@ -388,27 +388,6 @@ function NodeContent({
             </div>
           </>
         )}
-      </div>
-    )
-  }
-
-  if (tab === 'interaction') {
-    return (
-      <div className="property-section">
-        <div className="property-title">点击行为</div>
-        <div className="form-group">
-          <Select
-            variant="panel"
-            ariaLabel="点击行为"
-            value="none"
-            options={[{ value: 'none', label: '无操作' }]}
-            disabled
-            onChange={() => {}}
-          />
-        </div>
-        <div className="note-box">
-          文本、图片、分隔线不支持点击动作；图表与表格的联动筛选随数据组件一起接。
-        </div>
       </div>
     )
   }

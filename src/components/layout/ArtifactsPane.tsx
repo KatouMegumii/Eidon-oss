@@ -87,7 +87,7 @@ export function ArtifactsPane({
   const showNavigator = nav.pageOpen
   /** 栏头的图标 / 标题按当前页签给（未打开页面时永远是「产物」）。 */
   const tab = nav.pageOpen ? nav.tab : 'artifacts'
-  const title = tab === 'layers' ? '图层' : tab === 'component' ? '组件' : '产物'
+  const title = tab === 'layers' ? '图层' : tab === 'component' ? '属性' : '页面'
   /**
    * 计数**不在栏头**（用户 2026-11-09）：两个页签都把它写进面板自己那一行
    * （图层「N 个图层」、产物「N 个页面」+ 三枚按钮），栏头只留名字与收起键 ——
@@ -193,8 +193,8 @@ export function ArtifactsPane({
           homeValue={PANEL_WIDTH_DEFAULT}
           step={16}
           ariaValueMax={PANEL_WIDTH_MAX}
-          label="调整产物栏宽度"
-          title="拖动调整产物栏宽度"
+          label="调整页面栏宽度"
+          title="拖动调整页面栏宽度"
         />
       )}
       <aside className="ws-artifacts" ref={ref} aria-hidden={!open}>
@@ -215,8 +215,8 @@ export function ArtifactsPane({
             <button
               type="button"
               className="topbar-icon-btn ws-artifacts__close"
-              data-tooltip="收起产物栏"
-              aria-label="收起产物栏"
+              data-tooltip="收起页面栏"
+              aria-label="收起页面栏"
               onClick={onClose}
             >
               <PanelRightClose size={15} />
@@ -324,12 +324,12 @@ export function ArtifactsPane({
             <Tabs
               className="ws-artifacts__nav"
               itemClassName="ws-artifacts__tab"
-              ariaLabel="产物导航"
+              ariaLabel="页面导航"
               /* 只有文字，不带图标（用户 2026-11-09："这些 icon 不要了"）。 */
               items={[
-                { id: 'artifacts' as const, label: '产物' },
+                { id: 'artifacts' as const, label: '页面' },
                 { id: 'layers' as const, label: '图层' },
-                { id: 'component' as const, label: '组件' },
+                { id: 'component' as const, label: '属性' },
               ]}
               value={nav.tab}
               onChange={(id) => setArtifactsTab(id)}

@@ -37,7 +37,7 @@ export function ProjectOverviewDatasetsSection({
     <section className="overview-section">
       <div className="overview-section__header">
         <h2 className="overview-section__title">本项目引用数据集</h2>
-        <span className="overview-section__count">{datasets.length} 个引用</span>
+        <span className="overview-section__count">{datasets.length} 个项目引用</span>
       </div>
 
       {datasets.length === 0 ? (
@@ -66,7 +66,7 @@ export function ProjectOverviewDatasetsSection({
                   aria-hidden="true"
                 />
                 {ds.latest_version_num != null ? (
-                  <span className="overview-dataset-row__version">Ver.{ds.latest_version_num}</span>
+                  <span className="overview-dataset-row__version">v{ds.latest_version_num}</span>
                 ) : (
                   <span className="dataset-table__empty">—</span>
                 )}

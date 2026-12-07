@@ -48,6 +48,7 @@ export function useQueryImport({
   initialConnectionId,
   onClose,
   onImportStarted,
+  onCreated,
 }: {
   family: QueryFamily
   projectId?: string
@@ -57,6 +58,8 @@ export function useQueryImport({
   initialConnectionId?: string
   onClose: () => void
   onImportStarted: (job: ImportJob) => void
+  /** 数据集 / 版本已建、任务已起：宿主关窗并带用户去详情。 */
+  onCreated: (datasetId: string) => void
 }) {
   const { upsert: upsertJob } = useImportJobActions()
   const connections = useQuery({
@@ -246,7 +249,8 @@ export function useQueryImport({
       upsertJob(job)
       onImportStarted(job)
       setDone(true)
-      onClose()
+      // 宿主负责关窗 + 跳详情；`done` 先置上，关窗清理逻辑认它。
+      onCreated(datasetId)
     } catch (err) {
       setRunError(errText(err))
       setSubmitting(false)

@@ -30,9 +30,7 @@ export function DatasetsConfirmDialog({
       closeOnEsc={!busy}
     >
       {kind === 'archive' ? (
-        <p className="modal-form__hint">
-          归档 {count} 个数据集：数据与引用保留，仅从列表隐藏。可随时取消归档。
-        </p>
+        <p className="modal-form__hint">归档 {count} 个数据集：数据与引用保留，仅从列表隐藏。</p>
       ) : (
         <p className="modal-form__hint">
           删除 {count} 个数据集：此操作不可恢复。

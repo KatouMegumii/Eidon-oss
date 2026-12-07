@@ -316,6 +316,10 @@ fn run_from(value: &Value, session_id: &str) -> Option<AgentRun> {
         duration_ms: obj.get("duration_ms").and_then(Value::as_i64),
         tokens: obj.get("tokens").and_then(Value::as_i64),
         model: obj.get("model").and_then(Value::as_str).map(str::to_string),
+        endpoint_id: obj
+            .get("endpoint_id")
+            .and_then(Value::as_str)
+            .map(str::to_string),
         error: obj.get("error").and_then(Value::as_str).map(str::to_string),
     })
 }
@@ -1041,6 +1045,7 @@ pub fn token_activity(root: &Path) -> Result<Vec<TokenPoint>, AppError> {
 }
 
 fn token_points_in_file(path: &Path) -> Result<Vec<TokenPoint>, AppError> {
+    let session_id = header_id(path);
     let raw = fs::read_to_string(path)?;
     let mut messages: Vec<Value> = Vec::new();
     let mut last_seq = 0i64;
@@ -1073,39 +1078,14 @@ fn token_points_in_file(path: &Path) -> Result<Vec<TokenPoint>, AppError> {
         }
         messages.extend(items);
     }
-    Ok(messages.iter().filter_map(token_point).collect())
+    Ok(messages
+        .iter()
+        .filter_map(|message| token_point(message, session_id.as_deref()))
+        .collect())
 }
 
-fn token_point(message: &Value) -> Option<TokenPoint> {
+fn token_point(message: &Value, session_id: Option<&str>) -> Option<TokenPoint> {
     if message.get("role").and_then(Value::as_str) != Some("assistant") {
-        return None;
-    }
-    let usage = message.get("usage")?.as_object()?;
-    let total = usage
-        .get("totalTokens")
-        .and_then(Value::as_i64)
-        .or_else(|| usage.get("total_tokens").and_then(Value::as_i64))
-        .unwrap_or(0);
-    let tokens = if total > 0 {
-        total
-    } else {
-        usage
-            .get("input")
-            .and_then(Value::as_i64)
-            .unwrap_or(0)
-            + usage.get("output").and_then(Value::as_i64).unwrap_or(0)
-            + usage
-                .get("cacheRead")
-                .or_else(|| usage.get("cache_read"))
-                .and_then(Value::as_i64)
-                .unwrap_or(0)
-            + usage
-                .get("cacheWrite")
-                .or_else(|| usage.get("cache_write"))
-                .and_then(Value::as_i64)
-                .unwrap_or(0)
-    };
-    if tokens <= 0 {
         return None;
     }
     let stamp = message.get("timestamp").and_then(Value::as_i64)?;
@@ -1115,21 +1095,77 @@ fn token_point(message: &Value) -> Option<TokenPoint> {
     } else {
         stamp
     };
+    if at <= 0 {
+        return None;
+    }
+
+    let usage = message.get("usage").and_then(Value::as_object);
+    // 统一成「未缓存输入」：Anthropic 的 input 本来就不含缓存；
+    // OpenAI 的 prompt_tokens 含 cached，减掉之后两家的口径一致。
+    let anthropic_input = usage
+        .and_then(|u| u.get("input").or_else(|| u.get("input_tokens")))
+        .and_then(Value::as_i64);
+    let openai_input = usage
+        .and_then(|u| u.get("prompt_tokens"))
+        .and_then(Value::as_i64);
+    let output = usage
+        .and_then(|u| {
+            u.get("output")
+                .or_else(|| u.get("completion_tokens"))
+                .or_else(|| u.get("output_tokens"))
+        })
+        .and_then(Value::as_i64)
+        .unwrap_or(0);
+    let cache_read = usage
+        .and_then(|u| u.get("cacheRead").or_else(|| u.get("cache_read")))
+        .and_then(Value::as_i64)
+        .or_else(|| {
+            usage
+                .and_then(|u| u.get("prompt_tokens_details"))
+                .and_then(|d| d.get("cached_tokens"))
+                .and_then(Value::as_i64)
+        })
+        .unwrap_or(0);
+    let cache_write = usage
+        .and_then(|u| u.get("cacheWrite").or_else(|| u.get("cache_write")))
+        .and_then(Value::as_i64)
+        .unwrap_or(0);
+    let input = match anthropic_input {
+        Some(n) => n,
+        None => openai_input.unwrap_or(0).saturating_sub(cache_read),
+    };
+    let total = usage
+        .and_then(|u| u.get("totalTokens").or_else(|| u.get("total_tokens")))
+        .and_then(Value::as_i64)
+        .unwrap_or(0);
+    let tokens = if total > 0 {
+        total
+    } else {
+        input + output + cache_read + cache_write
+    };
+
     let model = message
         .get("model")
         .and_then(Value::as_str)
         .filter(|m| !m.is_empty())
         .map(String::from);
     let cost = usage
-        .get("cost")
+        .and_then(|u| u.get("cost"))
         .and_then(|c| c.get("total"))
         .and_then(Value::as_f64)
         .filter(|c| *c > 0.0);
-    (at > 0).then_some(TokenPoint {
+
+    Some(TokenPoint {
         at,
         tokens,
+        input,
+        output,
+        cache_read,
+        cache_write,
         model,
         cost,
+        session_id: session_id.map(String::from),
+        missing_usage: usage.is_none() || tokens <= 0,
     })
 }
 
@@ -1961,10 +1997,65 @@ mod tests {
             vec![TokenPoint {
                 at: 1_790_000_004,
                 tokens: 15_300,
+                input: 1_200,
+                output: 300,
+                cache_read: 13_800,
+                cache_write: 0,
                 model: Some("m1".into()),
                 cost: Some(0.0123),
+                session_id: Some("s1".into()),
+                missing_usage: false,
             }]
         );
+    }
+
+    #[test]
+    fn token_activity_counts_missing_usage_and_normalizes_openai_cache() {
+        let (_conn, dir) = ctx();
+        let root = dir.path();
+        let missing = serde_json::json!({
+            "role": "assistant",
+            "content": "答",
+            "timestamp": 1_790_000_010_000i64
+        });
+        let openai = serde_json::json!({
+            "role": "assistant",
+            "content": "答",
+            "timestamp": 1_790_000_011_000i64,
+            "model": "gpt",
+            "usage": {
+                "prompt_tokens": 100,
+                "completion_tokens": 20,
+                "prompt_tokens_details": { "cached_tokens": 40 }
+            }
+        });
+        save(
+            root,
+            "s1",
+            "对话",
+            None,
+            &[msg("user", "问"), missing, openai],
+            None,
+            None,
+            None,
+            None,
+            100,
+        )
+        .unwrap();
+
+        let points = token_activity(root).unwrap();
+        assert_eq!(points.len(), 2);
+        assert!(points[0].missing_usage);
+        assert_eq!(points[0].tokens, 0);
+        assert_eq!(points[0].session_id.as_deref(), Some("s1"));
+        let p = &points[1];
+        assert!(!p.missing_usage);
+        // prompt_tokens 含 cached：input 归一成未缓存的 60，总量仍是 120。
+        assert_eq!(
+            (p.input, p.output, p.cache_read, p.cache_write),
+            (60, 20, 40, 0)
+        );
+        assert_eq!(p.tokens, 120);
     }
 
     #[test]
@@ -2012,8 +2103,14 @@ mod tests {
             vec![TokenPoint {
                 at: 1_790_000_004,
                 tokens: 2000,
+                input: 2000,
+                output: 0,
+                cache_read: 0,
+                cache_write: 0,
                 model: None,
                 cost: None,
+                session_id: Some("s1".into()),
+                missing_usage: false,
             }],
             "只算最终那条，不要把被替换掉的流式中间态再加一遍"
         );
@@ -2048,6 +2145,7 @@ mod tests {
         let runs = list_runs(root, Some("s1"), 50).unwrap();
         assert_eq!(runs.len(), 2);
         assert_eq!(runs[0].ended_at, 400, "最近的在前");
+        assert_eq!(runs[0].endpoint_id.as_deref(), Some("ep-1"));
         assert_eq!(runs[1].error.as_deref(), Some("boom"));
 
         // 全局视角（跨会话）也读得到

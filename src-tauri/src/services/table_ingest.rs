@@ -20,7 +20,7 @@ use crate::services::query_sql::quote_ident;
 /// A file-backed or in-memory table source.
 #[derive(Debug, Clone)]
 pub enum TableSource {
-    /// Path to a .csv / .tsv / .txt / .xlsx file.
+    /// Path to a .csv / .tsv / .txt / .xlsx / .json / .jsonl file.
     File(PathBuf),
     /// Pasted clipboard text; `delimiter` is the cell separator (e.g. b'\t').
     Paste { text: String, delimiter: u8 },
@@ -510,8 +510,9 @@ fn read_source_rows(
                     read_delimited_file(path, delim, encoding)
                 }
                 "xlsx" | "xlsm" => read_xlsx_sheet(path, config),
+                "json" | "jsonl" | "ndjson" => read_json_file(path),
                 other => Err(AppError::InvalidInput(format!(
-                    "unsupported file type: .{other} (supported: csv, tsv, xlsx)"
+                    "unsupported file type: .{other} (supported: csv, tsv, xlsx, json, jsonl)"
                 ))),
             }
         }
@@ -529,6 +530,145 @@ fn read_source_rows(
             Ok((rows, Vec::new()))
         }
     }
+}
+
+/// JSON / JSON Lines → 表头 + 字符串行。
+///
+/// 认三种形状：对象数组（含嵌套值，嵌套对象/数组按 JSON 文本保留）、
+/// 单个对象（一行）、以及 `{ "data": [...] }` 这种只有一个数组字段的包装。
+/// `.jsonl` / `.ndjson` 按「一行一个对象」读；整份 JSON 解析失败时才回退到逐行。
+fn read_json_file(path: &Path) -> Result<(Vec<Vec<String>>, Vec<String>), AppError> {
+    if !path.exists() {
+        return Err(AppError::InvalidInput("file not found".into()));
+    }
+    let bytes =
+        std::fs::read(path).map_err(|e| AppError::InvalidInput(format!("cannot read file: {e}")))?;
+    let text = String::from_utf8(bytes)
+        .map_err(|_| AppError::InvalidInput("JSON 文件不是 UTF-8 编码".into()))?;
+    let text = text.trim_start_matches('\u{feff}');
+
+    let value: serde_json::Value = match serde_json::from_str(text) {
+        Ok(value) => value,
+        Err(whole) => {
+            // JSON Lines：一行一个对象。
+            let mut objects = Vec::new();
+            for (index, line) in text.lines().enumerate() {
+                let line = line.trim();
+                if line.is_empty() {
+                    continue;
+                }
+                let value: serde_json::Value = serde_json::from_str(line).map_err(|e| {
+                    AppError::InvalidInput(format!("JSON 第 {} 行解析失败: {e}", index + 1))
+                })?;
+                if !value.is_object() {
+                    return Err(AppError::InvalidInput(format!(
+                        "JSON 第 {} 行不是对象（JSON Lines 要求一行一个对象）",
+                        index + 1
+                    )));
+                }
+                objects.push(value);
+            }
+            if objects.is_empty() {
+                return Err(AppError::InvalidInput(format!("JSON 解析失败: {whole}")));
+            }
+            return json_objects_to_rows(&objects);
+        }
+    };
+
+    let rows = match value {
+        serde_json::Value::Array(rows) => rows,
+        serde_json::Value::Object(map) => {
+            let wrapped = {
+                let mut values = map.values();
+                match (map.len(), values.next()) {
+                    (1, Some(serde_json::Value::Array(rows))) => Some(rows.clone()),
+                    _ => None,
+                }
+            };
+            wrapped.unwrap_or_else(|| vec![serde_json::Value::Object(map)])
+        }
+        _ => {
+            return Err(AppError::InvalidInput(
+                "JSON 顶层需要是对象或数组".into(),
+            ))
+        }
+    };
+    if rows.is_empty() {
+        return Err(AppError::InvalidInput("JSON 数组为空".into()));
+    }
+    if rows.iter().all(serde_json::Value::is_object) {
+        return json_objects_to_rows(&rows);
+    }
+    if rows.iter().all(serde_json::Value::is_array) {
+        return json_arrays_to_rows(&rows);
+    }
+    Err(AppError::InvalidInput(
+        "JSON 数组的元素需要全部是对象或全部是数组".into(),
+    ))
+}
+
+fn json_cell(value: &serde_json::Value) -> String {
+    match value {
+        serde_json::Value::Null => String::new(),
+        serde_json::Value::String(text) => text.clone(),
+        serde_json::Value::Bool(_) | serde_json::Value::Number(_) => value.to_string(),
+        serde_json::Value::Array(_) | serde_json::Value::Object(_) => value.to_string(),
+    }
+}
+
+fn json_objects_to_rows(
+    objects: &[serde_json::Value],
+) -> Result<(Vec<Vec<String>>, Vec<String>), AppError> {
+    let mut headers: Vec<String> = Vec::new();
+    for object in objects {
+        let Some(map) = object.as_object() else {
+            return Err(AppError::InvalidInput("JSON 数组里混入了非对象".into()));
+        };
+        for key in map.keys() {
+            if !headers.iter().any(|h| h == key) {
+                headers.push(key.clone());
+            }
+        }
+    }
+    if headers.is_empty() {
+        return Err(AppError::InvalidInput("JSON 对象没有字段".into()));
+    }
+    let mut rows = Vec::with_capacity(objects.len() + 1);
+    rows.push(headers.clone());
+    for object in objects {
+        let map = object.as_object().expect("checked above");
+        rows.push(
+            headers
+                .iter()
+                .map(|key| map.get(key).map(json_cell).unwrap_or_default())
+                .collect(),
+        );
+    }
+    Ok((rows, Vec::new()))
+}
+
+fn json_arrays_to_rows(
+    rows: &[serde_json::Value],
+) -> Result<(Vec<Vec<String>>, Vec<String>), AppError> {
+    let mut out = Vec::with_capacity(rows.len());
+    let mut width = 0;
+    for row in rows {
+        let cells: Vec<String> = row
+            .as_array()
+            .expect("checked above")
+            .iter()
+            .map(json_cell)
+            .collect();
+        width = width.max(cells.len());
+        out.push(cells);
+    }
+    for row in &mut out {
+        row.resize(width, String::new());
+    }
+    if out[0].iter().all(|cell| cell.is_empty()) {
+        return Err(AppError::InvalidInput("JSON 第一行没有表头".into()));
+    }
+    Ok((out, Vec::new()))
 }
 
 fn read_delimited_file(
@@ -1381,6 +1521,12 @@ mod tests {
     use crate::domain::dataset_field::FieldDtype;
     use std::io::Write;
 
+    fn make_json(content: &str, suffix: &str) -> tempfile::NamedTempFile {
+        let mut f = tempfile::NamedTempFile::with_suffix(suffix).unwrap();
+        f.write_all(content.as_bytes()).unwrap();
+        f
+    }
+
     fn make_csv(content: &str) -> tempfile::NamedTempFile {
         let mut f = tempfile::NamedTempFile::with_suffix(".csv").unwrap();
         f.write_all(content.as_bytes()).unwrap();
@@ -1403,6 +1549,44 @@ mod tests {
         assert_eq!(preview.schema[0].name, "id");
         assert_eq!(preview.schema[2].dtype, "decimal");
         assert_eq!(preview.rows.len(), 2);
+    }
+
+    #[test]
+    fn preview_json_objects_and_nested_values() {
+        let f = make_json(
+            r#"[{"id":1,"name":"Alice","tags":["a","b"],"meta":{"x":true}},{"id":2,"name":"Bob","extra":null}]"#,
+            ".json",
+        );
+        let preview = preview_table_file(f.path(), &ImportConfig::default(), 100).unwrap();
+        assert_eq!(preview.total_rows, 2);
+        let names: Vec<&str> = preview.schema.iter().map(|s| s.name.as_str()).collect();
+        assert_eq!(names, ["id", "meta", "name", "tags", "extra"]);
+        assert_eq!(preview.rows[0]["tags"].as_str(), Some(r#"["a","b"]"#));
+        assert_eq!(preview.rows[0]["meta"].as_str(), Some(r#"{"x":true}"#));
+        assert!(preview.rows[1]["extra"].is_null());
+    }
+
+    #[test]
+    fn preview_json_lines_and_wrapped_array() {
+        let lines = make_json("{\"id\":1}\n{\"id\":2,\"name\":\"B\"}\n", ".jsonl");
+        let preview = preview_table_file(lines.path(), &ImportConfig::default(), 100).unwrap();
+        assert_eq!(preview.total_rows, 2);
+        let names: Vec<&str> = preview.schema.iter().map(|s| s.name.as_str()).collect();
+        assert_eq!(names, ["id", "name"]);
+
+        let wrapped = make_json(r#"{"data":[{"a":1},{"a":2}]}"#, ".json");
+        let preview = preview_table_file(wrapped.path(), &ImportConfig::default(), 100).unwrap();
+        assert_eq!(preview.total_rows, 2);
+        assert_eq!(preview.schema[0].name, "a");
+    }
+
+    #[test]
+    fn preview_json_array_of_arrays_uses_first_row_as_header() {
+        let f = make_json(r#"[["id","name"],[1,"A"],[2,"B"]]"#, ".json");
+        let preview = preview_table_file(f.path(), &ImportConfig::default(), 100).unwrap();
+        assert_eq!(preview.total_rows, 2);
+        let names: Vec<&str> = preview.schema.iter().map(|s| s.name.as_str()).collect();
+        assert_eq!(names, ["id", "name"]);
     }
 
     #[test]

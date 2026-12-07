@@ -424,30 +424,4 @@
 /* ── 属性（跟着选中走） ── */
 
 
-/* ── 首页 · AI 工作台发射台（P7）────────────────────────────────────────
-   首页只管**发起 / 历史 / 状态**，对话发生在浮窗里。所以这一屏只有三样东西：
-   一句话的输入区、由能力生成的建议、最近会话。
-   没有大标题 —— 顶栏已经写着「首页」（One Context, One Title）。
-   ──────────────────────────────────────────────────────────────────── */
-.home {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  width: 100%;
-  max-width: 680px;
-  margin: 0 auto;
-  padding: 48px 24px 24px;
-}
-
-/* 顶部那一行：整页只有一个动作 —— 新会话（One Action, One Place）。
-   首页不承担发起（用户 2026-10-19 定）：按钮只把浮窗打开，输入发生在浮窗里。 */
-.home__head {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  margin-bottom: var(--sp-4);
-}
-
-@media (max-width: 800px) {
-}
 

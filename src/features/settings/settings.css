@@ -1787,27 +1787,3 @@
   font-size: var(--text-body);
   color: var(--status-warning);
 }
-
-/* 设置 → 用量 · 按模型的合计（最近 30 天）：名字 / tokens / 费用三列，数字等宽右对齐。 */
-.usage-model {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 96px 72px;
-  gap: var(--sp-3);
-}
-.usage-model__name {
-  min-width: 0;
-  font-size: var(--text-body);
-  color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.usage-model__num {
-  text-align: right;
-  font-size: var(--text-body);
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
-}
-.usage-model__cost {
-  color: var(--text-tertiary);
-}

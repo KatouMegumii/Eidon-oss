@@ -111,7 +111,7 @@ export function AddDatasetModal({ excluded, onClose, onAdd, onRemove, onAddNew }
         </div>
         {onAddNew && (
           <Button variant="primary" onClick={onAddNew}>
-            新增数据集
+            新建数据集
           </Button>
         )}
       </div>
@@ -157,7 +157,7 @@ export function AddDatasetModal({ excluded, onClose, onAdd, onRemove, onAddNew }
                     <button
                       className="add-dataset-modal__icon-btn add-dataset-modal__icon-btn--undo"
                       aria-label={`撤销引用 ${ds.name}`}
-                      title="撤销本次引用"
+                      title="取消引用"
                       disabled={addingId === ds.id}
                       onClick={(e) => {
                         e.stopPropagation()

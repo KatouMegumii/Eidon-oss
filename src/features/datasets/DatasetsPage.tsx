@@ -2,12 +2,14 @@ import { useNavigate } from 'react-router-dom'
 import { Database, Plus } from 'lucide-react'
 import { ROUTES } from '../../lib/routeUtils'
 import { Button } from '../../components/controls/Button'
+import { Input } from '../../components/controls/Input'
 import { usePageActions } from '../../components/layout/usePageActions'
 import { DatasetListSkeleton } from '../../components/states/DatasetListSkeleton'
 import { EmptyState } from '../../components/states/EmptyState'
 import { ErrorState } from '../../components/states/ErrorState'
 import { DatasetsConfirmDialog } from './DatasetsConfirmDialog'
 import { DatasetsCreateOverlay } from './DatasetsCreateOverlay'
+import { DatasetsRenameDialog } from './DatasetsRenameDialog'
 import { DatasetsTable } from './DatasetsTable'
 import { DatasetsTopbarActions } from './DatasetsTopbarActions'
 import { useDatasetsPage } from './useDatasetsPage'
@@ -70,15 +72,38 @@ export default function DatasetsPage() {
       )}
 
       {!page.showListSkeleton && !page.workspaceError && page.workspace.length > 0 && (
-        <DatasetsTable
-          datasets={page.workspace}
-          selected={page.selected}
-          allChecked={page.allChecked}
-          onToggleAll={page.toggleAll}
-          onToggleOne={page.toggleOne}
-          onOpen={(id) => navigate(ROUTES.dataset(id))}
-        />
+        <div className="datasets-toolbar">
+          <Input
+            className="datasets-toolbar__search"
+            value={page.query}
+            onChange={(e) => page.setQuery(e.target.value)}
+            placeholder="搜索数据集"
+            aria-label="搜索数据集"
+          />
+        </div>
       )}
+
+      {!page.showListSkeleton &&
+        !page.workspaceError &&
+        page.workspace.length > 0 &&
+        page.filtered.length > 0 && (
+          <DatasetsTable
+            datasets={page.filtered}
+            selected={page.selected}
+            allChecked={page.allChecked}
+            onToggleAll={page.toggleAll}
+            onToggleOne={page.toggleOne}
+            onOpen={(id) => navigate(ROUTES.dataset(id))}
+            onRename={page.startRename}
+            onArchive={page.archiveOne}
+            onDelete={page.deleteOne}
+          />
+        )}
+
+      {!page.showListSkeleton &&
+        !page.workspaceError &&
+        page.workspace.length > 0 &&
+        page.filtered.length === 0 && <p className="datasets-empty">没有匹配的数据集</p>}
 
       <DatasetsCreateOverlay
         sourcePickerOpen={page.showSourcePicker}
@@ -93,6 +118,16 @@ export default function DatasetsPage() {
           navigate(ROUTES.dataset(datasetId))
         }}
       />
+
+      {page.renaming && (
+        <DatasetsRenameDialog
+          name={page.renaming.name}
+          busy={page.busy}
+          error={page.actionError}
+          onCancel={page.cancelRename}
+          onConfirm={(name) => void page.submitRename(name)}
+        />
+      )}
 
       {page.confirming && (
         <DatasetsConfirmDialog

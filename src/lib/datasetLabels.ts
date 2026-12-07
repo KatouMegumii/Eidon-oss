@@ -3,7 +3,7 @@ import type { SourceKind, VersionStatus } from './datasetApi'
 
 const CORE_SOURCE_LABELS: Record<string, string> = {
   file: '文件',
-  manual: '手动',
+  manual: '粘贴数据',
   derived: '复合',
 }
 
@@ -14,7 +14,7 @@ export function sourceKindLabel(kind: SourceKind): string {
 
 export const VERSION_STATUS_LABELS: Record<VersionStatus, string> = {
   creating: '处理中',
-  ready: '就绪',
+  ready: '可用',
   failed: '失败',
 }
 

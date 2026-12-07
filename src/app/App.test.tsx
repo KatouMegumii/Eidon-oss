@@ -97,10 +97,10 @@ describe('App — cross-page task notifications', () => {
 
     // 3 秒是上限，不是"等它慢"：事件写回缓存后 toast 在同一轮 effect 里就该出现。
     // 之前写 8000 是在盖 fixture 的时间戳竞态（见 renderApp 注释），不是真的慢。
-    await waitFor(() => expect(screen.getByText('导入完成')).toBeInTheDocument(), {
+    await waitFor(() => expect(screen.getByText('已导入')).toBeInTheDocument(), {
       timeout: 3000,
     })
-    expect(screen.getByText(/销售明细 已就绪/)).toBeInTheDocument()
+    expect(screen.getByText(/销售明细 已导入/)).toBeInTheDocument()
   })
 
   it('shows a toast when a job fails', { timeout: 30000 }, async () => {

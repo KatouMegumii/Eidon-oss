@@ -685,3 +685,49 @@
 .overview-linkbtn:hover {
   text-decoration: underline;
 }
+
+/* 详情页顶部「导入中 / 失败」状态条：从导入完成跳过来时，页面必须说明后台还在跑。 */
+.dataset-import-status {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-shrink: 0;
+  margin: var(--sp-2) var(--sp-3) var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--separator-subtle);
+  border-radius: var(--r-md);
+  background: var(--bg-surface-secondary);
+  font-size: var(--text-callout);
+  line-height: var(--lh-callout);
+  color: var(--text-secondary);
+}
+
+.dataset-import-status--creating svg {
+  color: var(--accent-primary);
+}
+
+.dataset-import-status--failed {
+  border-color: var(--status-error);
+  background: var(--error-soft);
+  color: var(--text-primary);
+}
+
+.dataset-import-status--failed svg {
+  color: var(--status-error);
+}
+
+.dataset-import-status__text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dataset-import-status__link {
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-link);
+  font-size: var(--text-callout);
+  cursor: pointer;
+}

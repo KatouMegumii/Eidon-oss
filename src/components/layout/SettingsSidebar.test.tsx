@@ -59,16 +59,31 @@ describe('设置侧栏 · 快捷键大项', () => {
     expect(item.className).toContain('ss-nav__item--active')
   })
 
-  it('「个人」第一项是「统计与凭证」，到 /settings/stats 时选中（默认页）', () => {
+  it('「个人」第一项是「账户与连接」，到 /settings/stats 时选中（默认页）', () => {
     renderSidebar('/settings/stats')
-    const item = screen.getByText('统计与凭证').closest('.ss-nav__item') as HTMLElement
+    const item = screen.getByText('账户与连接').closest('.ss-nav__item') as HTMLElement
     expect(item.className).toContain('ss-nav__item--active')
   })
 
-  it('「服务配置 → 凭证管理」入口已收掉（凭证并在「统计与凭证」页里）', () => {
+  it('「服务配置 → 凭证管理」入口已收掉（凭证并在「账户与连接」页里）', () => {
     renderSidebar('/settings/stats')
     expect(screen.queryByText('凭证管理')).not.toBeInTheDocument()
     expect(screen.queryByText('服务配置')).not.toBeInTheDocument()
+  })
+
+  it('「用量」独立一页：点一下进 /settings/usage 并选中', async () => {
+    renderSidebar('/settings/stats')
+    const item = screen.getByText('用量').closest('button') as HTMLButtonElement
+    expect(item.disabled).toBe(false)
+    await userEvent.click(item)
+    expect(item.className).toContain('ss-nav__item--active')
+  })
+
+  it('不再有禁用的占位条目（常规 / 语音 / 环境三条死路已移除）', () => {
+    renderSidebar('/settings')
+    for (const label of ['常规', '语音', '操作电脑', '操作浏览器', '运行环境']) {
+      expect(screen.queryByText(label)).toBeNull()
+    }
   })
 
   it('「记忆」已经接通（不再是禁用的占位）：点一下进 /settings/memory', async () => {

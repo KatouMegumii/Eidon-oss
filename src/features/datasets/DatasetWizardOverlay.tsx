@@ -49,6 +49,11 @@ export function DatasetWizardOverlay({
   const { id, connectionId } = parseImportSource(source)
   const connector = getImportSource(id)
   const wide = connector ? !!connector.wide : id === 'composite'
+  // 所有来源统一口径：数据集建好、任务起来 → 关掉浮层 → 宿主带去数据集详情。
+  const created = (datasetId: string) => {
+    onClose()
+    onCreated(datasetId)
+  }
 
   return (
     <Modal
@@ -66,18 +71,11 @@ export function DatasetWizardOverlay({
           initialConnectionId={connectionId}
           onClose={onClose}
           onImported={onImported}
-          onCreated={onCreated}
+          onCreated={created}
         />
       ) : id === 'composite' ? (
         <Suspense fallback={<p className="wizard-loading">正在打开…</p>}>
-          <CompositeDatasetWizard
-            projectId={projectId}
-            onClose={onClose}
-            onCreated={(datasetId) => {
-              onClose()
-              onCreated(datasetId)
-            }}
-          />
+          <CompositeDatasetWizard projectId={projectId} onClose={onClose} onCreated={created} />
         </Suspense>
       ) : (
         <CreateDatasetWizard
@@ -88,6 +86,7 @@ export function DatasetWizardOverlay({
           initialSource={id === 'paste' ? 'paste' : 'file'}
           onClose={onClose}
           onImportStarted={onImported}
+          onCreated={created}
         />
       )}
     </Modal>

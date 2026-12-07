@@ -17,7 +17,7 @@ test('产物栏：列出页面、拖动改宽（夹在 260–320）、顶栏开�
   await expect(page.locator('.boot-splash')).toHaveCount(0)
 
   // 产物 = 页面（数据集不算），一行一枚
-  await expect(pane.getByText('产物')).toBeVisible()
+  await expect(pane.locator('.ws-artifacts__title')).toHaveText('页面')
   await expect(pane.getByRole('button', { name: /测试页面/ })).toBeVisible()
 
   const width = async () => (await pane.boundingBox())!.width
@@ -43,13 +43,13 @@ test('产物栏：列出页面、拖动改宽（夹在 260–320）、顶栏开�
   expect(Math.round(await width())).toBe(PANEL_WIDTH_MIN)
 
   // 展开时：收起键在面板自己的右上角，顶栏不再有展开键（用户 2026-11-06）
-  await expect(page.getByRole('button', { name: '显示产物栏' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '显示页面栏' })).toHaveCount(0)
   // 收起要**有动画**（与左栏同一套 WAAPI）：中途必须出现 0 < w < 全宽 的中间值，
   // 不是一刀切。采样在页面里跑，和点击同一帧开始。
   const frames = await page.evaluate(async () => {
     const el = document.querySelector('.ws-artifacts')!
     const rows: number[] = []
-    ;(document.querySelector('[aria-label="收起产物栏"]') as HTMLElement).click()
+    ;(document.querySelector('[aria-label="收起页面栏"]') as HTMLElement).click()
     await new Promise<void>((resolve) => {
       const tick = () => {
         rows.push(el.getBoundingClientRect().width)
@@ -67,9 +67,9 @@ test('产物栏：列出页面、拖动改宽（夹在 260–320）、顶栏开�
   await expect(pane).toBeHidden()
 
   // 收起时：展开键在顶栏页面动作的右侧（对话页就是「轨迹」右边），点了回来
-  await page.getByRole('button', { name: '显示产物栏' }).click()
+  await page.getByRole('button', { name: '显示页面栏' }).click()
   await expect(pane).toBeVisible()
-  await expect(page.getByRole('button', { name: '显示产物栏' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '显示页面栏' })).toHaveCount(0)
 })
 
 /**

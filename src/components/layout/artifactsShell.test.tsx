@@ -63,19 +63,19 @@ describe('产物栏 · 外壳', () => {
     expect(container.querySelector('.ws-artifacts')?.getAttribute('aria-hidden')).toBe('false')
     expect(splitters()).toBe(2)
     // 展开时顶栏**没有**展开键：收起键在产物栏自己的右上角（用户 2026-11-06）
-    expect(screen.queryByRole('button', { name: '显示产物栏' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '显示页面栏' })).toBeNull()
 
-    await userEvent.click(screen.getByRole('button', { name: '收起产物栏' }))
+    await userEvent.click(screen.getByRole('button', { name: '收起页面栏' }))
     // 元素留着（宽度动画到 0），只是 aria-hidden + 宽度 0
     expect(container.querySelector('.ws-artifacts')?.getAttribute('aria-hidden')).toBe('true')
     // 收起时连分隔条一起走：主区贴着窗口右缘
     expect(splitters()).toBe(1)
     // 收起之后，展开键出现在顶栏（页面动作的右侧）
-    expect(screen.getByRole('button', { name: '显示产物栏' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '显示页面栏' })).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: '显示产物栏' }))
+    await userEvent.click(screen.getByRole('button', { name: '显示页面栏' }))
     expect(container.querySelector('.ws-artifacts')?.getAttribute('aria-hidden')).toBe('false')
-    expect(screen.queryByRole('button', { name: '显示产物栏' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '显示页面栏' })).toBeNull()
   })
 
   it('产物栏的头就是顶栏本身（复用 `.ws-topbar`，不再手写一套度量）', async () => {
@@ -107,8 +107,8 @@ describe('产物栏 · 外壳', () => {
     // 产物 = 当前项目的页面：没有项目就没有这一栏，主区直接占满（只剩左栏那一根分隔条）
     expect(container.querySelector('.ws-artifacts')?.getAttribute('aria-hidden')).toBe('true')
     expect(container.querySelectorAll('[data-splitter]')).toHaveLength(1)
-    expect(screen.queryByRole('button', { name: '显示产物栏' })).toBeNull()
-    expect(screen.queryByRole('button', { name: '收起产物栏' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '显示页面栏' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '收起页面栏' })).toBeNull()
 
     // 回到项目里照旧展开（收的是"显示"，不是偏好）
     setViewport(1400)
@@ -121,13 +121,13 @@ describe('产物栏 · 外壳', () => {
     await screen.findByTestId('page')
     expect(container.querySelector('.ws-artifacts')?.getAttribute('aria-hidden')).toBe('true')
     // 窄窗口下就是"收起着"：顶栏给展开键
-    expect(screen.getByRole('button', { name: '显示产物栏' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '显示页面栏' })).toBeInTheDocument()
 
     setViewport(1400)
     // 用户的偏好没被改掉：拉宽之后自动回来，展开键消失
     await waitFor(() =>
       expect(container.querySelector('.ws-artifacts')?.getAttribute('aria-hidden')).toBe('false'),
     )
-    expect(screen.queryByRole('button', { name: '显示产物栏' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '显示页面栏' })).toBeNull()
   })
 })

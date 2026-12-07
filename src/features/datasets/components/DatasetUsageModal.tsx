@@ -47,10 +47,16 @@ export function DatasetUsageModal({ detail, usage, sourceDetail, onClose, onOpen
     : (sourceDetail?.file_name ?? (detail.source_kind === 'file' ? '本地文件' : '粘贴数据'))
 
   return (
-    <Modal bare title="使用情况" ariaLabel="使用情况" onClose={onClose} className="modal--lineage">
+    <Modal
+      bare
+      title="来源与引用"
+      ariaLabel="来源与引用"
+      onClose={onClose}
+      className="modal--lineage"
+    >
       {/* Header — 只保留标题与关闭 */}
       <div className="modal__header">
-        <span className="modal__title">使用情况</span>
+        <span className="modal__title">来源与引用</span>
         <button className="modal__close" onClick={onClose} aria-label="关闭">
           <X size={13} aria-hidden="true" />
         </button>

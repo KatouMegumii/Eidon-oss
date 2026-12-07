@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
@@ -65,10 +65,6 @@ function renderWizard(props: { initialConnectionId?: string; existingDatasetId?:
 }
 
 const connectionSelect = () => screen.findByRole('button', { name: /^连接$/ })
-
-beforeEach(() => {
-  getSourceDetail.mockReset()
-})
 
 describe('QueryImport · 连接预选', () => {
   it('没有指定：选第一条', async () => {

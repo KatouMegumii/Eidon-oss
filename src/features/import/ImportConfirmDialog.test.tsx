@@ -30,6 +30,16 @@ describe('ImportConfirmDialog — 五个来源共用的一张核对卡', () => {
     expect(card.getByText('1,200 行 · 2 列')).toBeInTheDocument()
   })
 
+  it('重新导入：标题、目标数据集与「新增版本」说清楚', () => {
+    const { card } = setup({ targetName: '订单明细' })
+    expect(card.getByRole('dialog', { name: '确认重新导入' })).toBeInTheDocument()
+    expect(card.getByText('目标数据集')).toBeInTheDocument()
+    expect(card.getByText('订单明细')).toBeInTheDocument()
+    expect(
+      card.getByText('将为这个数据集新增一个版本；原有版本不受影响，进度在任务中心。'),
+    ).toBeInTheDocument()
+  })
+
   it('多份来源一行一条（复合数据集有多份）', () => {
     const { card, overlay } = setup({ sources: ['a → 订单明细 · v1', 'b → 会员明细 · v2'] })
     expect(overlay.querySelectorAll('.wizard__summary-list li')).toHaveLength(2)

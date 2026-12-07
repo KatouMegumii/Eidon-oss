@@ -32,8 +32,9 @@ describe('settingsContentWidthFor', () => {
     }
   })
 
-  it('「统计与凭证」比普通设置页宽（下半截要放凭证的两栏），仍是居中列', () => {
+  it('「账户与连接」与「用量」比普通设置页宽，仍是居中列', () => {
     expect(settingsContentWidthFor(ROUTES.settingsStats)).toBe(SETTINGS_STATS_CONTENT_WIDTH)
+    expect(settingsContentWidthFor(ROUTES.settingsUsage)).toBe(SETTINGS_STATS_CONTENT_WIDTH)
   })
 
   it('全宽页（数据集、对话）不参与居中', () => {

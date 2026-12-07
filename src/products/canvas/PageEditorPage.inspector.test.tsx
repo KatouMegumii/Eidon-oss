@@ -646,9 +646,8 @@ describe('PageEditorPage — 右栏组件动作（icon only + 二次确认）', 
     const kids = Array.from(content.children) as HTMLElement[]
     expect(kids[0].className).toBe('inspector-tabs')
     expect(Array.from(kids[0].querySelectorAll('button')).map((b) => b.textContent)).toEqual([
-      '数据',
+      '内容',
       '样式',
-      '交互',
     ])
     expect(kids[1].textContent).toContain('文本内容')
     expect(content.querySelector('.group-title')).toBeNull()

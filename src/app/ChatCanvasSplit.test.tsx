@@ -519,7 +519,7 @@ describe('对话展开成整屏（用户 2026-11-06）', () => {
     expect(bar.getByRole('button', { name: '展开对话' })).toBeInTheDocument()
     expect(bar.queryByRole('button', { name: '轨迹' })).toBeNull()
     // 产物栏收起时那枚开关在**编辑器**栏头（对话栏头这时还很窄，不给第二份）。
-    expect(bar.queryByRole('button', { name: '显示产物栏' })).toBeNull()
+    expect(bar.queryByRole('button', { name: '显示页面栏' })).toBeNull()
     expect(pageProps[pageProps.length - 1]?.headerTrailing).toBeTruthy()
   })
 
@@ -590,9 +590,9 @@ describe('对话展开成整屏（用户 2026-11-06）', () => {
 
     fireEvent.click(within(head(container)).getByRole('button', { name: '展开对话' }))
     // 编辑区栏头藏起来了，那枚开关必须挪到对话栏头，否则四栏里再也打不开产物栏
-    expect(within(head(container)).getByRole('button', { name: '显示产物栏' })).toBeInTheDocument()
+    expect(within(head(container)).getByRole('button', { name: '显示页面栏' })).toBeInTheDocument()
 
-    fireEvent.click(within(head(container)).getByRole('button', { name: '显示产物栏' }))
+    fireEvent.click(within(head(container)).getByRole('button', { name: '显示页面栏' }))
     expect(toggleArtifacts).toHaveBeenCalled()
   })
 })

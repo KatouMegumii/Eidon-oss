@@ -194,18 +194,18 @@ describe('DatasetDetailPage — compact header & preview', () => {
     expect(screen.getByText(/v1/)).toBeInTheDocument()
     expect(screen.getByText(/更新于/)).toBeInTheDocument()
     // No import status badge anymore.
-    expect(screen.queryByText(/就绪/)).toBeNull()
+    expect(screen.queryByText(/可用/)).toBeNull()
     // Tabs are gone.
     expect(screen.queryByRole('tab')).toBeNull()
     // No back link — navigation is handled by the sidebar back/forward.
     expect(screen.queryByRole('link', { name: /返回/ })).toBeNull()
     // Topbar actions: 重新导入 / 使用情况 / 删除.
     expect(screen.getByRole('button', { name: '重新导入' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '使用情况' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '来源与引用' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '删除' })).toBeInTheDocument()
     // Split preview panes are rendered（三个 pane 各有标题，没有视图切换）。
     expect(screen.getByText('字段与类型')).toBeInTheDocument()
-    expect(screen.getByText('数据洞察')).toBeInTheDocument()
+    expect(screen.getByText('数据工具')).toBeInTheDocument()
     // 中栏标题「数据预览」要和其他两个标题同规格地渲染在标题行里（曾经连同分段控件被删掉）。
     const midTitle = screen.getByText('数据预览')
     expect(midTitle).toHaveClass('preview-header__title')
@@ -228,7 +228,7 @@ describe('DatasetDetailPage — compact header & preview', () => {
     expect(screen.queryByRole('button', { name: '分析' })).toBeNull()
     expect(screen.queryByRole('button', { name: '运行' })).toBeNull()
     expect(screen.getByText('字段 Profile')).toBeInTheDocument()
-    expect(screen.getByText('数据洞察')).toBeInTheDocument()
+    expect(screen.getByText('数据工具')).toBeInTheDocument()
   })
 
   it('来源被源端截断时，数据集页显示统一的质量角标（P5）', async () => {
@@ -298,11 +298,11 @@ describe('DatasetDetailPage — compact header & preview', () => {
     })
     await renderDetail('/datasets/d1')
 
-    await userEvent.click(screen.getByRole('button', { name: '使用情况' }))
+    await userEvent.click(screen.getByRole('button', { name: '来源与引用' }))
     // The lineage graph is an ECharts canvas (mocked in jsdom) — the modal
     // opens, the chart container mounts, and the source snapshot is fetched
     // so the source node can show the real file info.
-    expect(await screen.findByText('使用情况')).toBeInTheDocument()
+    expect(await screen.findByText('来源与引用')).toBeInTheDocument()
     expect(document.querySelector('.lineage__viewport')).not.toBeNull()
     // Toolbar: view switcher + graph controls.
     expect(screen.getByRole('tab', { name: /血缘图/ })).toBeInTheDocument()
@@ -321,7 +321,7 @@ describe('DatasetDetailPage — compact header & preview', () => {
     expect(screen.getAllByText('引用').length).toBe(1)
   })
 
-  it('shows 未就绪 and a preview placeholder when no version exists', async () => {
+  it('shows 尚未导入 and a preview placeholder when no version exists', async () => {
     mockProjectApi.list.mockResolvedValue([p1, p2])
     mockDatasetApi.get.mockResolvedValue({
       ...detail,
@@ -333,7 +333,7 @@ describe('DatasetDetailPage — compact header & preview', () => {
     mockDatasetApi.listVersions.mockResolvedValue([])
     await renderDetail('/datasets/d1')
 
-    expect(await screen.findByText(/未就绪/)).toBeInTheDocument()
+    expect(await screen.findByText('尚未导入', { exact: true })).toBeInTheDocument()
     expect(screen.getByText('数据集尚未导入版本，无法预览。')).toBeInTheDocument()
   })
 })
@@ -517,6 +517,8 @@ describe('DatasetDetailPage — version switcher & rename', () => {
     expect(await screen.findByRole('button', { name: /v1/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /v2/ })).toBeNull()
     expect(screen.queryByText('处理中')).toBeNull()
+    // 但它要在页顶说明后台还在跑，不能只让用户看到旧版本。
+    expect(await screen.findByText('正在导入 v2…')).toBeInTheDocument()
   })
 
   it('clicking the dataset name in context starts inline rename (second confirm)', async () => {

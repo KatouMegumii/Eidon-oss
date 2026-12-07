@@ -19,6 +19,7 @@ export function ImportConfirmDialog({
   name,
   sources,
   scale,
+  targetName = null,
   busy = false,
   error = null,
   onCancel,
@@ -30,16 +31,19 @@ export function ImportConfirmDialog({
   sources: string[]
   /** 规模：`37 行 · 16 列`（或"还在算"这类实话）。 */
   scale: ReactNode
+  /** 重新导入：这批数据要进哪个已有数据集（会新增一个版本，不改原版本）。 */
+  targetName?: string | null
   busy?: boolean
   error?: string | null
   onCancel: () => void
   onConfirm: () => void
 }) {
+  const title = targetName ? '确认重新导入' : '确认导入'
   return (
     <Modal
-      title="确认导入"
+      title={title}
       className="modal--import-confirm"
-      ariaLabel="确认导入"
+      ariaLabel={title}
       icon={<Upload size={14} aria-hidden="true" />}
       onClose={onCancel}
       closeOnEsc={!busy}
@@ -52,6 +56,11 @@ export function ImportConfirmDialog({
           <ImportSummaryRow label="数据集名称">
             <span className="wizard__summary-value">{name.trim() || '（还没填名字）'}</span>
           </ImportSummaryRow>
+          {targetName && (
+            <ImportSummaryRow label="目标数据集">
+              <span className="wizard__summary-value">{targetName}</span>
+            </ImportSummaryRow>
+          )}
           <ImportSummaryRow label="来源">
             <ul className="wizard__summary-list">
               {sources.map((s) => (
@@ -66,7 +75,9 @@ export function ImportConfirmDialog({
       </div>
       {error && <p className="modal-form__error">{error}</p>}
       <p className="modal-form__hint">
-        导入会作为后台任务跑，进度在任务中心；提交后这个窗口会自己关掉。
+        {targetName
+          ? '将为这个数据集新增一个版本；原有版本不受影响，进度在任务中心。'
+          : '导入会作为后台任务跑，进度在任务中心；提交后这个窗口会自己关掉。'}
       </p>
       {/* 按钮留在正文里（不是塞在卡片外沿）：这样它跟标题栏那个 ✕、跟上面的文字同一条
           内边距，不会挤在圆角上。 */}

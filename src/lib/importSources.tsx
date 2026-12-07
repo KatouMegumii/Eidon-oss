@@ -1,5 +1,5 @@
-import { ClipboardPaste, FileText, Layers } from 'lucide-react'
-import { listImportSources } from './connectorRegistry'
+import { ClipboardPaste, Database, FileText, Globe, Layers, Plug } from 'lucide-react'
+import { listImportSources, type ImportMethod } from './connectorRegistry'
 
 /**
  * 内核认的三种来源 + 连接器注册进来的 id（`lib/connectorRegistry`）。
@@ -32,6 +32,14 @@ export type ImportSourceOption = {
   disabled?: boolean
 }
 
+/** 一种导入方式 + 它下面可选的来源。菜单只列方式，点进去再选来源。 */
+export interface ImportMethodOption {
+  id: ImportMethod
+  label: string
+  icon: React.ReactNode
+  sources: ImportSourceOption[]
+}
+
 const FILE: ImportSourceOption = { id: 'file', label: '本地文件', icon: <FileText size={14} /> }
 const PASTE: ImportSourceOption = {
   id: 'paste',
@@ -49,17 +57,55 @@ const COMPOSITE: ImportSourceOption = {
 
 /**
  * 导入菜单（`ImportSourceMenu`）与空态来源格子（`ImportSourcePicker`）共用的固定来源。
- * 已存的连接由 `features/import/useImportSourceEntries` 插在粘贴之后（S5）；内核的三种查询来源
- * （数据库 / MCP / HTTP API）不在这里单列，由具体的连接与「添加连接…」取代。
+ *
+ * **按方式列**：文件 / 粘贴 / SQL 查询 / HTTP 接口 / 复合。
+ * SQL 下面挂数据库、MCP 与注册为 `method: 'sql'` 的插件；HTTP 下面挂 HTTP API
+ * 与注册为 `method: 'http'` 的插件。具体连接仍在向导里选。
  */
 export function importSourceOptions(): {
   file: ImportSourceOption
   paste: ImportSourceOption
+  methods: ImportMethodOption[]
+  /** 没声明 method 的插件来源：自己占一行。 */
   plugins: ImportSourceOption[]
   composite: ImportSourceOption
 } {
-  const plugins = listImportSources()
-    .filter(({ id }) => !(QUERY_SOURCE_IDS as readonly string[]).includes(id))
-    .map(({ id, label, icon }) => ({ id, label, icon }))
-  return { file: FILE, paste: PASTE, plugins, composite: COMPOSITE }
+  const registered = listImportSources()
+  const core = (id: string, label: string, icon: React.ReactNode): ImportSourceOption => {
+    const hit = registered.find((s) => s.id === id)
+    return { id, label: hit?.label ?? label, icon: hit?.icon ?? icon }
+  }
+  const withCore = (method: ImportMethod, base: ImportSourceOption[]): ImportSourceOption[] => {
+    const reg = registered
+      .filter((s) => s.method === method)
+      .map(({ id, label, icon }) => ({ id, label, icon }))
+    const seen = new Set(reg.map((s) => s.id))
+    return [...base.filter((s) => !seen.has(s.id)), ...reg]
+  }
+
+  return {
+    file: FILE,
+    paste: PASTE,
+    methods: [
+      {
+        id: 'sql',
+        label: 'SQL 查询',
+        icon: <Database size={14} />,
+        sources: withCore('sql', [
+          core('database', '数据库', <Database size={14} />),
+          core('mcp', 'MCP', <Plug size={14} />),
+        ]),
+      },
+      {
+        id: 'http',
+        label: 'HTTP 接口',
+        icon: <Globe size={14} />,
+        sources: withCore('http', [core('http', 'HTTP API', <Globe size={14} />)]),
+      },
+    ],
+    plugins: registered
+      .filter((s) => !s.method && !(QUERY_SOURCE_IDS as readonly string[]).includes(s.id))
+      .map(({ id, label, icon }) => ({ id, label, icon })),
+    composite: COMPOSITE,
+  }
 }

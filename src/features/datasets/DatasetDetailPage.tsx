@@ -1,6 +1,7 @@
 import { DatasetDetailSkeleton } from '../../components/states/DatasetDetailSkeleton'
 import { ErrorState } from '../../components/states/ErrorState'
 
+import { ROUTES } from '../../lib/routeUtils'
 import { versionQualityNotes } from '../../lib/quality'
 
 import { DatasetWizardOverlay } from './DatasetWizardOverlay'
@@ -8,6 +9,7 @@ import { DatasetDetailDialogs } from './DatasetDetailDialogs'
 import { DatasetDetailHeader } from './DatasetDetailHeader'
 import { DatasetDetailBody } from './DatasetDetailBody'
 import { DatasetDetailTopbar } from './DatasetDetailTopbar'
+import { DatasetImportStatus } from './DatasetImportStatus'
 import { useDatasetDetail } from './useDatasetDetail'
 
 /**
@@ -38,6 +40,7 @@ export default function DatasetDetailPage() {
     reimportConfig,
     reimportSource,
     versions,
+    pendingVersion,
     selectedVersionId,
     setSelectedVersionId,
     versionMenuOpen,
@@ -84,7 +87,7 @@ export default function DatasetDetailPage() {
     ? versionNumLabel(selectedVersion)
     : detail.latest_version_num != null
       ? `v${detail.latest_version_num}`
-      : '未就绪'
+      : '尚未导入'
 
   // Header summary: 行 / 列 / 空值率 — all computed from the real profile.
   const totalNulls = profile ? profile.fields.reduce((a, f) => a + f.null_count, 0) : 0
@@ -125,6 +128,10 @@ export default function DatasetDetailPage() {
         nullRate={nullRate}
         qualityNotes={qualityNotes}
       />
+
+      {pendingVersion && (
+        <DatasetImportStatus version={pendingVersion} onOpenTasks={() => navigate(ROUTES.tasks)} />
+      )}
 
       <DatasetDetailBody
         preview={preview}

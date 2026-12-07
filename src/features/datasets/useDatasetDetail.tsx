@@ -111,6 +111,8 @@ export function useDatasetDetail() {
 
   // Version switcher state.
   const [versions, setVersions] = useState<DatasetVersion[]>([])
+  /** 最新一个非 ready 版本（导入中 / 失败）：不进切换器，只用于详情页的状态条。 */
+  const [pendingVersion, setPendingVersion] = useState<DatasetVersion | null>(null)
   const [selectedVersionId, setSelectedVersionId] = useState<string | null>(null)
   const [versionMenuOpen, setVersionMenuOpen] = useState(false)
   const versionSwitcherRef = useRef<HTMLDivElement>(null)
@@ -210,8 +212,16 @@ export function useDatasetDetail() {
       // `creating` versions are in-flight placeholders and must not appear in
       // the switcher (a cancelled import leaves them behind, which previously
       // surfaced as phantom "v2 处理中" entries).
-      const list = (await datasetApi.listVersions(id)).filter((v) => v.status === 'ready')
+      const all = await datasetApi.listVersions(id)
+      const list = all.filter((v) => v.status === 'ready')
       setVersions(list)
+      // 导入中 / 失败的版本留在详情页顶部当状态条：用户刚导入完被带到这里时，
+      // 不能让他看到「尚未导入」或者旧版本却不知道后台还在跑。
+      setPendingVersion(
+        [...all]
+          .filter((v) => v.status !== 'ready')
+          .sort((a, b) => b.version_num - a.version_num)[0] ?? null,
+      )
       const latest = list[0] ?? null
       setSelectedVersionId((prev) => prev ?? latest?.id ?? null)
     } catch {
@@ -330,6 +340,7 @@ export function useDatasetDetail() {
     setReimportSource,
     versions,
     setVersions,
+    pendingVersion,
     selectedVersionId,
     setSelectedVersionId,
     versionMenuOpen,

@@ -300,7 +300,7 @@ export function ChartDataPanel({
         />
       </div>
       {dataset && !dataset.latest_version_id && (
-        <div className="hint-text">这份数据集还没有就绪的版本，先导入一次。</div>
+        <div className="hint-text">这份数据集还没有可用的版本，先导入一次。</div>
       )}
 
       {/* 字段配置：四张分组卡。行 = 分类轴、列 = 系列、值 = 指标、筛选 = 预留位。 */}

@@ -827,7 +827,7 @@ describe('项目 ••• 菜单 · 浏览产物（用户 2026-11-19）', () =>
     ])
     renderTree()
     await userEvent.click(await screen.findByRole('button', { name: '项目操作' }))
-    await userEvent.click(await screen.findByRole('menuitem', { name: '浏览产物' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: '浏览页面' }))
 
     await waitFor(() =>
       expect(screen.getByTestId('path').textContent).toBe('/projects/p1/canvas/g-new'),
@@ -843,7 +843,7 @@ describe('项目 ••• 菜单 · 浏览产物（用户 2026-11-19）', () =>
     await screen.findByRole('button', { name: /字段空值排查/ })
 
     await userEvent.click(screen.getByRole('button', { name: '项目操作' }))
-    await userEvent.click(await screen.findByRole('menuitem', { name: '浏览产物' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: '浏览页面' }))
 
     await waitFor(() =>
       expect(screen.getByTestId('path').textContent).toBe('/chat/agent-1/canvas/p1/g-new'),
@@ -861,7 +861,7 @@ describe('项目 ••• 菜单 · 浏览产物（用户 2026-11-19）', () =>
 
     // 第二个项目行（p2）的 •••
     await userEvent.click(screen.getAllByRole('button', { name: '项目操作' })[1]!)
-    await userEvent.click(await screen.findByRole('menuitem', { name: '浏览产物' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: '浏览页面' }))
 
     await waitFor(() =>
       expect(screen.getByTestId('path').textContent).toBe('/projects/p2/canvas/g2'),
@@ -872,7 +872,7 @@ describe('项目 ••• 菜单 · 浏览产物（用户 2026-11-19）', () =>
   it('项目里一页都没有：这一项灰着（点不动，也不导航）', async () => {
     renderTree()
     await userEvent.click(await screen.findByRole('button', { name: '项目操作' }))
-    const item = await screen.findByRole('menuitem', { name: '浏览产物' })
+    const item = await screen.findByRole('menuitem', { name: '浏览页面' })
     await waitFor(() => expect(item).toBeDisabled())
 
     await userEvent.click(item)

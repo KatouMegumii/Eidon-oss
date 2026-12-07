@@ -352,15 +352,15 @@ describe('项目可选（新对话的归属）', () => {
     expect(useAgentStore.getState().sessionProjectId).toBe('p5')
   })
 
-  it('自主档位在卡片下沿、左半边：菜单往上开、左缘对齐', async () => {
+  it('运行权限在卡片下沿、左半边：菜单往上开、左缘对齐', async () => {
     render(<AgentWindow />)
-    fireEvent.click(screen.getByRole('button', { name: '自主档位' }))
-    const menu = screen.getByRole('menu', { name: '自主档位' })
+    fireEvent.click(screen.getByRole('button', { name: '运行权限' }))
+    const menu = screen.getByRole('menu', { name: '运行权限' })
     await waitFor(() => expect(menu.parentElement).toHaveAttribute('data-side', 'top'))
     expect(menu.parentElement).toHaveAttribute('data-align', 'start')
   })
 
-  it('箭头跟着菜单方向：项目朝下（往下开），自主档位朝上', () => {
+  it('箭头跟着菜单方向：项目朝下（往下开），运行权限朝上', () => {
     // 2026-10-19：项目改成下拉之后，箭头还是 "^"，读起来像"往上弹"。
     useAgentStore.setState({ items: [], sessionId: null })
     render(<AgentWindow />)
@@ -369,7 +369,7 @@ describe('项目可选（新对话的归属）', () => {
       screen.getByRole('button', { name: '项目' }).querySelector('.lucide-chevron-down'),
     ).not.toBeNull()
     expect(
-      screen.getByRole('button', { name: '自主档位' }).querySelector('.lucide-chevron-up'),
+      screen.getByRole('button', { name: '运行权限' }).querySelector('.lucide-chevron-up'),
     ).not.toBeNull()
   })
 

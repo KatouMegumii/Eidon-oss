@@ -28,11 +28,12 @@ import { AppInvokeError } from '../../lib/invoke'
 import { firstNonNullValue } from '../../lib/fieldSample'
 import type { ImportJob } from '../../lib/importJobApi'
 import { Select } from '../../components/controls/Select'
+import { FileConfigControls } from './FileConfigControls'
 import { HeaderRowControls } from './ImportFieldConfig'
 import { ImportPreviewStep, ImportSummaryRow } from './ImportWizardSteps'
 import { type FieldFormatValue } from './FormatEditor'
 import { FieldFormatDialog } from './FieldFormatDialog'
-import { ImportConfirmDialog } from './ImportConfirmDialog'
+import { CreateDatasetConfirm } from './CreateDatasetConfirm'
 import { fieldPatchOf, schemaFieldOf } from '../../lib/fieldFormat'
 import { Button } from '../../components/controls/Button'
 import { Input } from '../../components/controls/Input'
@@ -53,6 +54,8 @@ interface Props {
   initialConfig?: ImportConfig | null
   onClose: () => void
   onImportStarted: (job: ImportJob) => void
+  /** 宿主接住"数据集已建、任务已起"：关窗并带用户去详情。直接渲染（测试）时可省。 */
+  onCreated?: (datasetId: string) => void
 }
 
 type Step = 'config' | 'preview' | 'submit'
@@ -65,17 +68,13 @@ const DELIMITERS = [
 ]
 
 /** Text encodings offered for CSV/TSV source files. */
-const ENCODINGS = [
-  { label: 'UTF-8', value: 'utf-8' },
-  { label: 'GBK（简体中文）', value: 'gbk' },
-  { label: 'GB18030', value: 'gb18030' },
-]
-
 /** Human labels for the file-info card, mirroring Finder / Numbers imports. */
 const FILE_TYPE_LABELS: Record<string, string> = {
   csv: 'CSV 文本',
   tsv: 'TSV 文本',
   json: 'JSON 数据',
+  jsonl: 'JSON Lines',
+  ndjson: 'JSON Lines',
   xlsx: 'Excel 工作簿',
   xlsm: 'Excel 宏工作簿',
 }
@@ -96,6 +95,7 @@ export function CreateDatasetWizard({
   initialConfig,
   onClose,
   onImportStarted,
+  onCreated,
 }: Props) {
   const navigate = useNavigate()
   const { upsert: upsertJob } = useImportJobActions()
@@ -166,6 +166,7 @@ export function CreateDatasetWizard({
   const pendingVersionRef = useRef<string | null>(null)
   const createdRef = useRef<string | null>(existingDatasetId ?? null)
   const isXlsx = fileExt === 'xlsx' || fileExt === 'xlsm'
+  const isJson = fileExt === 'json' || fileExt === 'jsonl' || fileExt === 'ndjson'
 
   // ── Preview lifecycle (debounced, seq-guarded) ─────────────────────────
 
@@ -377,9 +378,10 @@ export function CreateDatasetWizard({
       upsertJob(job)
       onImportStarted(job)
       setDone(true)
-      // 任务已经起在后台了（进度在任务中心），这里**自己关掉**——用户："点击确认后，
-      // 自动关闭导入页面"。`done` 先置上：关窗那条清理逻辑（删 creating 版本）认它。
-      onClose()
+      // 任务已经起在后台了。交给宿主：它关窗并带用户去数据集详情；
+      // 直接渲染（没有宿主）时才自己关。`done` 先置上：关窗清理逻辑（删 creating 版本）认它。
+      if (onCreated) onCreated(datasetId)
+      else onClose()
     } catch (err) {
       setErrorMsg(err instanceof AppInvokeError ? err.message : String(err))
       setSubmitting(false)
@@ -434,7 +436,11 @@ export function CreateDatasetWizard({
     <div className="file-import-dialog wizard">
       {/* Row 1 — step header (title replaced by steps) + prominent close */}
       <div className="wizard__header">
-        <span className="wizard__head-title">新建数据集</span>
+        <span className="wizard__head-title">
+          {existingDatasetId
+            ? `重新导入到「${(initialName ?? '').trim() || '已有数据集'}」`
+            : '新建数据集'}
+        </span>
         <div className="wizard__steps">
           {(['config', 'preview', 'submit'] as Step[]).map((s, i) => {
             const labels: Record<Step, string> = {
@@ -485,7 +491,7 @@ export function CreateDatasetWizard({
                     <span className={`file-info__icon file-info__icon--${fileExt || 'file'}`}>
                       {isXlsx ? (
                         <FileSpreadsheet size={22} strokeWidth={1.6} />
-                      ) : fileExt === 'json' ? (
+                      ) : isJson ? (
                         <FileCode size={22} strokeWidth={1.6} />
                       ) : (
                         <FileText size={22} strokeWidth={1.6} />
@@ -532,27 +538,14 @@ export function CreateDatasetWizard({
                     />
                   </div>
                 )}
-                {/* CSV/TSV/TXT: encoding + header controls. No delimiter picker —
-                    it is auto-detected (comma / semicolon / tab) for file sources. */}
-                <div className="import-config__row">
-                  {!isXlsx && (
-                    <>
-                      <label className="import-config__label">编码</label>
-                      <Select
-                        className="import-config__select"
-                        value={config.encoding ?? 'utf-8'}
-                        options={ENCODINGS}
-                        onChange={updateEncoding}
-                        ariaLabel="编码"
-                      />
-                    </>
-                  )}
-                  <HeaderRowControls
-                    config={config}
-                    onHeaderRowChange={updateHeaderRow}
-                    onDataStartRowChange={updateDataStartRow}
-                  />
-                </div>
+                <FileConfigControls
+                  isXlsx={isXlsx}
+                  isJson={isJson}
+                  config={config}
+                  onEncoding={updateEncoding}
+                  onHeaderRow={updateHeaderRow}
+                  onDataStartRow={updateDataStartRow}
+                />
               </>
             ) : (
               <>
@@ -773,25 +766,18 @@ export function CreateDatasetWizard({
       ) : null}
 
       {/* 最后一页点「导入」→ 先把名称 / 来源 / 规模摊出来核对一遍（五个来源同一张卡） */}
-      {confirmOpen && (
-        <ImportConfirmDialog
-          name={name}
-          sources={[
-            source === 'file'
-              ? `本地文件${filePath ? ` · ${filePath.split('/').pop()}` : ''}`
-              : '粘贴数据',
-          ]}
-          scale={
-            preview
-              ? `${preview.total_rows.toLocaleString()} 行 · ${preview.schema.length} 列`
-              : '还没有预览规模'
-          }
-          busy={submitting}
-          error={errorMsg}
-          onCancel={() => setConfirmOpen(false)}
-          onConfirm={() => void handleConfirm()}
-        />
-      )}
+      <CreateDatasetConfirm
+        open={confirmOpen}
+        name={name}
+        targetName={existingDatasetId ? (initialName ?? null) : null}
+        source={source}
+        filePath={filePath}
+        preview={preview}
+        busy={submitting}
+        error={errorMsg}
+        onCancel={() => setConfirmOpen(false)}
+        onConfirm={() => void handleConfirm()}
+      />
     </div>
   )
 }
