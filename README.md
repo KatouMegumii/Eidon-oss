@@ -12,14 +12,19 @@ encrypted with a master key held in your operating system's credential store.
 
 ![Eidon: the assistant answers from a dataset and edits the page next to it](docs/screenshots/chat-and-page.png)
 
-| Dataset preview with field profiles | Page editor | Model endpoints and data connections |
+| Dataset preview with field profiles | Page editor | Settings: account, models and data connections |
 | --- | --- | --- |
 | ![Dataset preview](docs/screenshots/dataset.png) | ![Page editor](docs/screenshots/page-editor.png) | ![Settings](docs/screenshots/models.png) |
 
 ## Features
 
-- **Import** CSV, Excel and JSON files, pasted tables, and read-only queries against PostgreSQL,
-  MySQL, SQLite or any MCP server that returns rows.
+- **Import** CSV, Excel and JSON files, pasted tables, read-only queries against PostgreSQL,
+  MySQL, SQLite or any MCP server that returns rows, and JSON from HTTP APIs (with paging).
+- **Saved connections.** Add a PostgreSQL, MySQL, SQLite, MCP or HTTP API connection once in
+  Settings; it is listed in the New dataset menu and opens its import with that connection selected.
+  An HTTP API can authenticate with a token, a custom header, Basic, OAuth, or by signing in once in
+  a login window; that session is kept in memory only. Connections and model endpoints show the
+  service's icon, or one you choose.
 - **Versioned datasets.** Each import or refresh creates a new version; old versions never change.
 - **Composite datasets.** Join and filter other datasets visually, or write read-only SQL over them.
 - **Pages.** Arrange charts (bar, line, area, pie, table), text and images on a free or grid canvas,
@@ -87,12 +92,13 @@ with a translation.
 The assistant needs one model endpoint:
 
 1. Open settings: click your name at the bottom of the sidebar, then **设置** (Settings).
-2. In the **模型** (Models) section, click **添加端点** (Add endpoint).
-3. Pick the **协议** (protocol): **Anthropic** or **OpenAI 兼容** (OpenAI-compatible).
-4. Fill in **名称** (name), **Base URL** and, if the service needs one, **API Key**. Local servers
-   usually do not. Examples: `https://api.anthropic.com`, `https://api.openai.com/v1`,
-   `http://localhost:11434/v1`. Set **默认模型** (default model) if the service cannot list its models.
-5. Click **测试** (Test) on the endpoint card. The test sends one request that must call a tool,
+2. In the **模型** (Models) section, click **+** (添加端点, Add endpoint).
+3. Pick a service (OpenAI, DeepSeek, OpenRouter, **本地 Ollama** (local Ollama)) or a protocol:
+   **Anthropic** or **OpenAI 兼容** (OpenAI-compatible). A service fills in its Base URL for you.
+4. Fill in **名称** (name), **Base URL** if it is empty and, if the service needs one, **API Key**.
+   Local servers usually do not. Examples: `https://api.anthropic.com`, `http://localhost:11434/v1`.
+   Set **默认模型** (default model) if the service cannot list its models.
+5. Click **测试** (Test) on the endpoint's row. The test sends one request that must call a tool,
    because the assistant only works through tools; a model that cannot call tools is reported as a failure.
 
 Keys are stored encrypted on your machine and are only ever sent to the endpoint you configured.

@@ -380,7 +380,7 @@ describe('DatasetDetailPage — re-import & delete', () => {
 
     // The 重新导入 action is a source dropdown — pick 本地文件 first.
     await userEvent.click(await screen.findByRole('button', { name: '重新导入' }))
-    await userEvent.click(await screen.findByRole('button', { name: '本地文件' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: '本地文件' }))
     // The unified create wizard opens at the config step (file source).
     expect(await screen.findByRole('button', { name: '选择文件' })).toBeInTheDocument()
     expect(mockDatasetApi.createVersion).not.toHaveBeenCalled()

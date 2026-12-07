@@ -56,6 +56,9 @@ pub struct AiEndpoint {
     /// 凭据来源：`None` = 手填；`Some(id)` = 由这个模型提供方插件给 token（OS-04c）。
     #[serde(default)]
     pub provider: Option<String>,
+    /// 用户选的图标；`None` = 自动（S3，由命令层按 `services::icons` 填）。
+    #[serde(default)]
+    pub icon: Option<crate::services::icons::IconView>,
 }
 
 /// Create or update one endpoint. `token` is optional: omit it to keep the

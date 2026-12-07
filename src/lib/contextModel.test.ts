@@ -13,7 +13,6 @@ describe('resolvePageContext', () => {
       current: '统计与凭证',
     })
     expect(resolvePageContext('/settings/shortcuts')).toEqual({ parent: null, current: '快捷键' })
-    expect(resolvePageContext('/credentials')).toEqual({ parent: null, current: '凭证管理' })
   })
 
   it('resolves dataset detail as 数据集 / <name>', () => {

@@ -21,7 +21,8 @@ DataSource → ImportJob → DatasetVersion → QueryPlan → chart node → pag
 - A `Dataset` belongs to the workspace; projects reference it through `ProjectDatasetLink`.
 - Every import produces an immutable `DatasetVersion`. Refreshing creates a new version.
 - Core sources: local files (CSV / Excel / JSON), pasted text, composite datasets (SQL over other
-  versions), database connections (PostgreSQL, MySQL, SQLite) and generic MCP servers.
+  versions), database connections (PostgreSQL, MySQL, SQLite), generic MCP servers and HTTP APIs
+  (a REST endpoint whose JSON becomes a table).
   Plugins can add more (§7).
 - Metadata is in SQLite, analytical data in Parquet, queries run in DuckDB.
 - Pages hold text, image, divider, group and chart nodes. A chart node stores a chart spec;
@@ -146,6 +147,27 @@ Each rule has one line of reason. A change that breaks one needs an explicit dec
 - **SQL is read-only and enforced in Rust.** Single statement, `sql_guard` checks, read-only
   transactions on external databases, table names limited to the versions the query declares,
   timeouts and row caps. SQL text is never written to the app log. Reason: the frontend is not a trust boundary.
+- **HTTP API requests stay on the connection's host.** The connection stores a base URL and the
+  auth; an import supplies a relative path that may not leave it (no absolute URLs, `//`, `..` or
+  encoded separators, checked again after joining). Redirects are followed only on the same host,
+  each request has a timeout and a response size cap, paging has a page cap, and the total row
+  count shares the database cap. Header values and tokens are secrets in the keychain and never
+  logged; errors carry the status code and a redacted body. These requests are sent as written:
+  a `POST` is not read-only, so choose the request yourself. Reason: the credential must not reach
+  another host, and a misbehaving API must not exhaust memory.
+- **Browser login gets the user's own session and nothing more.** An HTTP API connection can
+  authenticate by signing in once in a login window (`services::browser_session`). The window has
+  no IPC (no capability matches its `browser-login-` label, and none may contain `remote`;
+  `src/app/tauriConfig.test.ts` checks both), no injected script, and no DOM access; its title
+  shows the current host, and it only navigates to http(s). Each connection gets its own WebView
+  store: a data directory on Windows and Linux, a data store identifier on macOS 14+, and the
+  shared store on older macOS, where disconnecting deletes that host's cookies. The cookies are kept
+  in memory only, never in the keychain, a log or an error, and are sent per request following RFC
+  6265 (domain-match including parent domains, Path, Secure). A login counts once the connection's
+  check path returns 2xx JSON. A fetch that gets 401, a redirect to another host or an HTML page
+  marks the session expired; the app does not log in again by itself. A custom header may not be
+  `Cookie`. Reason: a remote page must not reach the app, and a session must not be stored or sent
+  anywhere else.
 - **The frontend never submits SQL, with one bounded exception**: a user-authored composite dataset
   is SQL by definition, registered against declared versions only, with the same caps as `QueryPlan`.
 - **The UI gets previews, pages and aggregates, never whole datasets.** Reason: memory and IPC cost.
@@ -153,10 +175,11 @@ Each rule has one line of reason. A change that breaks one needs an explicit dec
   samples through bounded tools.
 - **Long work is a job** with real progress, cancellation, timeouts, cleanup and structured errors.
 - **OAuth callbacks bind to `127.0.0.1`** and validate `state`; file paths are validated; no generic
-  scraper and no broad IPC for remote pages.
+  scraper and no broad IPC for remote pages. Data comes from JSON APIs only: no HTML parsing and no
+  script injection, and browser login is only for obtaining the user's own session.
 - **Release builds ship with devtools off** and without a half-configured updater.
-- **CSP is still `null`.** This is a known gap, not an oversight: the app loads no remote pages and
-  the bundled frontend is the only origin. Adding a policy needs a pass over Monaco workers and
+- **CSP is still `null`.** This is a known gap, not an oversight: the main window loads no remote
+  pages and the bundled frontend is its only origin (login windows load remote pages but get no IPC). Adding a policy needs a pass over Monaco workers and
   inline styles; until then `src/app/tauriConfig.test.ts` requires this note to stay here.
 
 ## 4. Shell and pages
@@ -278,6 +301,10 @@ shadows belong to overlays only. Focus shows the caret, not a blue ring; keyboar
 `components/controls` and `components/modals`. Business code does not write `className="btn …"`,
 `iconbtn`, `role="switch"` or `field-row-label`. Every ✕ and delete control uses the danger variant.
 
+`Button` has `primary` for the main action and `outline` for secondary actions that sit next to a
+`Select` (settings rows, cancel and back in forms): the same height, surface, border, radius and
+font size as the default `Select`, so a row of controls reads as one set.
+
 Tables share one header contract in `src/styles/tables.css`: each table family only sets
 `--table-th-*` variables, in three density steps (compact, default, prose). There are at most seven
 families. A plugin's import preview table joins the contract with the `import-preview-table` class.
@@ -363,7 +390,7 @@ The agent loop runs in the webview, because its tools act on the canvas. Credent
 
 Connectors that need configuration or their own wizard are plugins. The core looks them up by id
 and never branches on a source name. A plugin that is not installed degrades cleanly: its datasets
-still open and query; only creating new ones and its settings cards disappear.
+still open and query; only creating new ones and its rows in Settings disappear.
 
 ### 7.1 Frontend: `lib/connectorRegistry`
 
@@ -374,14 +401,47 @@ alias. The default target is `src/connectors/none.ts`, which registers nothing.
 ```ts
 registerImportSource({ id, label, icon, Wizard, wide? })   // entry in the "new dataset" picker
 registerSourceRenderer({ kind, label, icon, lineage, usageLabel }) // lineage / usage / list rendering
-registerCredentialCard({ id, section: 'model' | 'data', Card, restoreOnBoot? }) // settings card
-registerAccountLink({ id, label, Card, useStatus? })       // linked account under the local profile
-registerSettingsProvider({ id, Provider })                 // shared state for a plugin's cards
+registerConnectionRow({ id, Row, restoreOnBoot? })         // a connection in Settings → Data
+registerConnectionType({ id, label, icon, onAdd, useConnected?, rowId? }) // a cell in Data → + picker
+registerEndpointPreset({ id, label, icon, onAdd, useConnected?, rowId? }) // a cell in Models → + picker
+registerEndpointExtension({ provider, Extend, restoreOnBoot? }) // adds to a managed endpoint's row
+registerAccountLink({ id, label, Row, useStatus?, restoreOnBoot? }) // a linked account in Settings → Account
+registerSettingsProvider({ id, Provider })                 // shared state for a plugin's rows
 ```
 
-- Wizards receive `ImportWizardProps` (project, target dataset for re-import, callbacks). A plugin
-  fetches its data with its own commands, writes a temporary file, and starts the core file import,
-  so versions, progress, cancellation and lineage stay in the core pipeline.
+- Connections, model endpoints and linked accounts all render as one **identity row**
+  (`features/settings/components/IdentityRow.tsx`): icon, name, one line of description, an
+  optional value on the right, a status (a dot plus a short word, never color alone), one primary
+  action and a `⋯` menu for the rest. A row with `detail` expands in place; one row per list is
+  open at a time.
+- `Row` is a component that passes an `IdentityRowView` to its `children` (a render prop), so it
+  can be lazy-loaded. The plugin supplies the name, description, status, actions and `detail`;
+  its state stays in its own `Provider`. Plugin connection rows join the core's connections in the
+  same list, after them.
+- `Extend` gets the endpoint id and returns an `EndpointExtensionView` (`status`, extra `actions`,
+  extra `detail`) for endpoints whose `provider` column matches. An endpoint with a `provider`
+  that no plugin extends shows the status "plugin not installed".
+- Adding a connection or an endpoint starts with a type picker: a grid of cells (buttons; arrow
+  keys move between them) with the core types first (PostgreSQL, MySQL, SQLite, MCP; the two
+  protocols and the common service presets) and plugin types after them. A core type opens its
+  form with the type already chosen. A plugin type calls `onAdd`, which starts the plugin's own
+  flow. When `useConnected()` says a single-instance plugin is already connected, its cell shows
+  "connected" and picking it opens and focuses the existing row (`rowId`, defaulting to `id`).
+- The core adds a "fill profile" action to a linked account's row when its `useStatus()` gives a
+  name that differs from the local profile.
+
+- Wizards receive `ImportWizardProps` (project, target dataset for re-import, callbacks, and an
+  optional `initialConnectionId`). A plugin fetches its data with its own commands, writes a
+  temporary file, and starts the core file import, so versions, progress, cancellation and lineage
+  stay in the core pipeline. Plugin wizards can ignore `initialConnectionId`.
+- The import menu (`features/import/useImportSourceEntries.tsx`, shared by the "new dataset" menu
+  and the empty-state picker) lists, in order: local file, paste, saved connections (up to six, most
+  recently used first, as the backend orders them; the rest under "More connections…", searchable by
+  name, type and host), "Add connection…", plugin sources, composite. The connections come from the
+  `dataConnections()` query, the same cache Settings uses. Picking a connection selects the source
+  `<sourceId>@<connectionId>` (`connectionSource` / `parseImportSource` in `lib/importSources.tsx`),
+  and the wizard opens with that connection preselected. Re-import still preselects the connection
+  from the source snapshot.
 - Wrap registered components with `lazyComponent` (`lib/lazyComponent.tsx`). Registration happens
   before the first frame, and a static import would put the wizard and its dialogs into the
   first-screen bundle (`pnpm size`).
@@ -434,7 +494,8 @@ workspaces restarts the app, because commands read paths fixed at startup.
 
 The **app data directory** (macOS `~/Library/Application Support/Eidon/`, Windows `%APPDATA%\Eidon\`,
 Linux `~/.local/share/Eidon/`) holds cross-workspace state: `app.db` (endpoints, local profile,
-connections), `config.json` (current and recent workspaces) and `secrets.dat`.
+connections), `config.json` (current and recent workspaces), `secrets.dat` and `icons/` (images
+chosen as connection and endpoint icons: PNG, JPEG or WebP only, at most 256 KB).
 
 - Files are the truth. Indexes in the database are caches; `workspace_repair` rebuilds them.
 - A page save is an atomic write (temp file + rename) with a `revision`; if the file changed on disk,

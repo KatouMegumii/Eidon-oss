@@ -796,42 +796,48 @@
   position: relative;
 }
 
-.import-source-menu__dropdown {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: var(--z-chrome);
-  min-width: 180px;
+.import-source-menu__panel {
+  /* `Menu` 原语 portal 到 body，外观归这里 */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 240px;
+  max-width: min(360px, calc(100vw - 32px));
+  max-height: min(480px, calc(100vh - 96px));
   padding: var(--sp-1);
-  border: 1px solid var(--separator-subtle);
+  overflow: hidden;
+  border: 1px solid var(--separator-default);
   border-radius: var(--r-lg);
   background: var(--bg-elevated);
   box-shadow: var(--shadow-lg);
 }
 
-.import-source-menu__dropdown button {
-  display: flex;
+/* 菜单与「更多连接」里每一行的图标格（品牌标 / 首字母 / 图片），与设置页的身份行同一套 */
+.import-source-menu__panel .sel__opt-icon,
+.connection-search .sel__opt-icon {
+  display: inline-flex;
   align-items: center;
-  gap: var(--sp-2);
-  width: 100%;
-  height: var(--control-h-lg);
-  padding: 0 var(--sp-2);
-  border: none;
-  background: transparent;
-  border-radius: var(--r-md);
-  color: var(--text-secondary);
-  font-size: var(--text-callout);
-  text-align: left;
-  cursor: pointer;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  overflow: hidden;
 }
 
-.import-source-menu__dropdown button:hover:not(:disabled) {
-  background: var(--accent-soft-hover);color:var(--sidebar-item-fg);
+/* 「更多连接…」：搜索框 + 可滚动的列表 */
+.connection-search {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
-.import-source-menu__dropdown button:disabled {
-  opacity: 0.4;
-  cursor: default;
+/* 换到「更多连接」那一页时宽度不跟着内容缩：取面板的最大宽 */
+.import-source-menu__panel--more {
+  width: min(360px, calc(100vw - 32px));
+}
+
+.connection-search__list {
+  max-height: 320px;
+  overflow-y: auto;
 }
 
 .source-picker__grid {
@@ -879,6 +885,12 @@
 .source-picker__label {
   font-size: var(--text-body);
   font-weight: var(--font-weight-medium);
+}
+
+.source-picker__hint {
+  font-size: var(--text-caption);
+  color: var(--text-tertiary);
+  text-align: center;
 }
 
 .source-picker__gate {

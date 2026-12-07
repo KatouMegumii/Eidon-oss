@@ -36,8 +36,7 @@ describe('settingsContentWidthFor', () => {
     expect(settingsContentWidthFor(ROUTES.settingsStats)).toBe(SETTINGS_STATS_CONTENT_WIDTH)
   })
 
-  it('全宽页（凭证独立路由 / 数据集）不参与居中', () => {
-    expect(settingsContentWidthFor(ROUTES.credentials)).toBe(0)
+  it('全宽页（数据集、对话）不参与居中', () => {
     expect(settingsContentWidthFor('/datasets')).toBe(0)
     expect(settingsContentWidthFor('/chat')).toBe(0)
   })

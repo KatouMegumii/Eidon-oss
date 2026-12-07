@@ -42,7 +42,6 @@ const GLOBAL_CONTEXTS: Record<string, PageContext> = {
   [ROUTES.settingsShortcutsApp]: { parent: '快捷键', current: 'Eidon' },
   [ROUTES.settingsShortcutsEditor]: { parent: '快捷键', current: '代码编辑器' },
   [ROUTES.settingsShortcutsCanvas]: { parent: '快捷键', current: '页面编辑器' },
-  [ROUTES.credentials]: { parent: null, current: '凭证管理' },
 }
 
 /**

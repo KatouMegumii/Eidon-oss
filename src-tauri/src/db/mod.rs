@@ -104,7 +104,7 @@ mod tests {
                 |r| r.get(0),
             )
             .expect("version");
-        assert_eq!(v, 59, "global schema stops at the last global migration");
+        assert_eq!(v, 60, "global schema stops at the last global migration");
 
         let connections: i64 = conn
             .query_row("SELECT COUNT(*) FROM data_connections;", [], |r| r.get(0))

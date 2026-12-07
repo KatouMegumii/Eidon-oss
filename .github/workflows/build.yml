@@ -1,5 +1,6 @@
 # 自动构建（Eidon）：只打 tag(v*) 时构建并创建 GitHub Release；支持手动触发。
-# - push tag v* → Windows + macOS(双架构) 构建 + 自动生成 Release 附所有安装包
+# - push tag v* → Windows + macOS(双架构) 构建 + 建 Release 附所有安装包
+#   （正文取 docs/release-notes/<tag>.md，这个文件要先于 tag 提交）
 # - workflow_dispatch → 手动触发一次构建（产物在 Actions artifacts）
 # - main 日常推送不构建
 #
@@ -164,6 +165,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      # 取 docs/release-notes/<tag>.md 作 Release 正文
+      - uses: actions/checkout@v5
+
       - uses: actions/download-artifact@v8
         with:
           path: bundles
@@ -174,4 +178,6 @@ jobs:
         with:
           files: bundles/**
           draft: false
+          # 正文 = 这一版的说明（中英文），GitHub 自动生成的变更列表接在后面
+          body_path: docs/release-notes/${{ github.ref_name }}.md
           generate_release_notes: true

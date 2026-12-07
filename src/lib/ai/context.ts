@@ -22,7 +22,6 @@ export type Surface =
   | 'tasks'
   | 'templates'
   | 'settings'
-  | 'credentials'
   | 'unknown'
 
 /** 画布上被选中的一枚组件 —— 只放模型算对齐 / 改位置要用的字段。 */
@@ -154,7 +153,6 @@ export function describeView(pathname: string, lookup: ViewLookup = {}): ViewCon
   if (path === '/datasets') return { surface: 'datasets' }
   if (path === '/tasks') return { surface: 'tasks' }
   if (path === '/templates') return { surface: 'templates' }
-  if (path === '/credentials') return { surface: 'credentials' }
   if (path === '/settings' || path.startsWith('/settings/')) return { surface: 'settings' }
 
   return { surface: 'unknown' }
@@ -171,7 +169,6 @@ const SURFACE_LABEL: Record<Surface, string> = {
   tasks: '任务中心',
   templates: '模板',
   settings: '设置',
-  credentials: '凭证管理',
   unknown: '未知界面',
 }
 

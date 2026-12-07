@@ -60,4 +60,72 @@ describe('connectionDraft（连接编辑器的草稿 ↔ 后端配置）', () =>
     expect(draftComplete(mcp)).toBe(false)
     expect(draftComplete({ ...mcp, authorizeUrl: 'https://a', tokenUrl: 'https://t' })).toBe(true)
   })
+
+  it('HTTP API：只发选中的认证方式要的字段；往返不丢', () => {
+    const d = {
+      ...emptyDraft('http'),
+      baseUrl: ' https://api.example.com/v1 ',
+      httpAuth: 'basic' as const,
+      basicUser: 'reader',
+      headerName: 'X-Left-Over',
+    }
+    expect(draftComplete({ ...d, basicUser: '' })).toBe(false)
+    const cfg = configFromDraft(d)
+    expect(cfg).toEqual({
+      kind: 'http',
+      base_url: 'https://api.example.com/v1',
+      auth: 'basic',
+      header_name: null,
+      basic_user: 'reader',
+      oauth: null,
+      login_url: null,
+      check_path: null,
+      csrf_cookie: null,
+      csrf_header: null,
+    })
+    expect(configFromDraft(draftFromConfig(cfg))).toEqual(cfg)
+    expect(draftComplete({ ...emptyDraft('http'), baseUrl: 'x', httpAuth: 'header' })).toBe(false)
+  })
+
+  it('HTTP API · 浏览器登录：检测路径必填；CSRF 要两栏都填；登录地址等于根地址时往返成留空', () => {
+    const d = {
+      ...emptyDraft('http'),
+      baseUrl: 'https://bi.example.com/api',
+      httpAuth: 'browser' as const,
+      checkPath: ' me ',
+    }
+    expect(draftComplete({ ...d, checkPath: '' })).toBe(false)
+    expect(draftComplete(d)).toBe(true)
+    expect(configFromDraft(d)).toMatchObject({
+      auth: 'browser',
+      login_url: null,
+      check_path: 'me',
+      csrf_cookie: null,
+      csrf_header: null,
+    })
+    expect(() => configFromDraft({ ...d, csrfCookie: 'XSRF-TOKEN' })).toThrow('CSRF')
+    // 后端把空的登录地址补成根地址：编辑时显示成留空（占位就是根地址）
+    const back = draftFromConfig({
+      kind: 'http',
+      base_url: 'https://bi.example.com/api',
+      auth: 'browser',
+      login_url: 'https://bi.example.com/api',
+      check_path: 'me',
+    })
+    expect(back.loginUrl).toBe('')
+    expect(back.checkPath).toBe('me')
+  })
+
+  it('自定义请求头不许是 Cookie（不分大小写）', () => {
+    for (const name of ['Cookie', 'cookie', ' COOKIE ', 'Set-Cookie']) {
+      expect(() =>
+        configFromDraft({
+          ...emptyDraft('http'),
+          baseUrl: 'https://a.example.com',
+          httpAuth: 'header',
+          headerName: name,
+        }),
+      ).toThrow('浏览器登录')
+    }
+  })
 })

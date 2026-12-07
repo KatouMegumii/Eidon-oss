@@ -10,14 +10,17 @@ Eidon 是一个本地优先的桌面数据工作台。导入文件或查询数�
 
 ![Eidon：助手读数据作答，并改旁边的页面](docs/screenshots/chat-and-page.png)
 
-| 数据集预览与字段画像 | 页面编辑器 | 模型端点与数据连接 |
+| 数据集预览与字段画像 | 页面编辑器 | 设置：账户、模型与数据连接 |
 | --- | --- | --- |
 | ![数据集预览](docs/screenshots/dataset.png) | ![页面编辑器](docs/screenshots/page-editor.png) | ![设置](docs/screenshots/models.png) |
 
 ## 功能
 
-- **导入**：CSV、Excel、JSON 文件，粘贴的表格，以及对 PostgreSQL、MySQL、SQLite 或任意返回行数据的
-  MCP 服务做只读查询。
+- **导入**：CSV、Excel、JSON 文件，粘贴的表格，对 PostgreSQL、MySQL、SQLite 或任意返回行数据的
+  MCP 服务做只读查询，以及 HTTP API 返回的 JSON（支持分页）。
+- **存好的连接**：在设置里加一次 PostgreSQL、MySQL、SQLite、MCP 或 HTTP API 连接，它就列在「新建数据集」
+  菜单里，选它直接进导入，连接已经选好。HTTP API 可以用 Token、自定义请求头、Basic、OAuth 认证，或在登录窗口
+  里登一次，这份会话只放在内存里。连接与模型端点显示服务的图标，也可以自己选。
 - **版本化的数据集**：每次导入或刷新都新建一个版本，旧版本不会被改。
 - **复合数据集**：可视化地关联、筛选其它数据集，或对它们写只读 SQL。
 - **页面**：在自由画布或网格上排图表（条形、折线、面积、饼图、表格）、文字与图片，支持撤销、图层与对齐。
@@ -73,12 +76,12 @@ pnpm tauri build    # 打安装包，产物在 src-tauri/target/release/bundle/
 助手需要一个模型端点：
 
 1. 打开设置：点侧栏底部你的名字，再点 **设置**。
-2. 在 **模型** 一块点 **添加端点**。
-3. 选 **协议**：**Anthropic** 或 **OpenAI 兼容**。
-4. 填 **名称**、**Base URL**，服务需要时再填 **API Key**（本地服务通常不需要）。例如
-   `https://api.anthropic.com`、`https://api.openai.com/v1`、`http://localhost:11434/v1`。
-   服务列不出模型时，填上 **默认模型**。
-5. 在端点卡上点 **测试**。测试会发一次必须调用工具的请求，因为助手只靠工具干活；不会调用工具的模型按失败报。
+2. 在 **模型** 一块点 **+**（添加端点）。
+3. 选一个服务（OpenAI、DeepSeek、OpenRouter、**本地 Ollama**）或一种协议：**Anthropic** 或 **OpenAI 兼容**。
+   选服务会替你填好 Base URL。
+4. 填 **名称**、空着的 **Base URL**，服务需要时再填 **API Key**（本地服务通常不需要）。例如
+   `https://api.anthropic.com`、`http://localhost:11434/v1`。服务列不出模型时，填上 **默认模型**。
+5. 在端点那一行点 **测试**。测试会发一次必须调用工具的请求，因为助手只靠工具干活；不会调用工具的模型按失败报。
 
 密钥加密保存在你的电脑上，只会发给你配置的那个端点。
 

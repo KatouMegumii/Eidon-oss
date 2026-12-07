@@ -14,21 +14,27 @@ import { FieldFormatDialog } from '../FieldFormatDialog'
 import { ImportConfirmDialog } from '../ImportConfirmDialog'
 import { ImportPreviewStep, ImportSummaryRow } from '../ImportWizardSteps'
 import { LazySqlMonacoEditor } from '../lazySqlMonacoEditor'
+import { HttpRequestForm } from './HttpRequestForm'
 import { useQueryImport, type QueryFamily } from './useQueryImport'
 
 /**
- * 数据库 / MCP 导入向导（OS-04b）。版式与插件的 SQL 查询向导同一套（`query-import__*`）：
+ * 数据库 / MCP / HTTP API 导入向导（OS-04b；HTTP 2026-12-04：第一步是请求表单，不是 SQL 编辑器）。版式与插件的 SQL 查询向导同一套（`query-import__*`）：
  * 上面是连接 + SQL 编辑器，下面是预览；第二步取完整结果看字段；第三步起名确认。
  */
 
 const STEPS = ['查询', '预览与字段', '确认']
-const FAMILY_NAME: Record<QueryFamily, string> = { database: '数据库', mcp: 'MCP' }
+const FAMILY_NAME: Record<QueryFamily, string> = {
+  database: '数据库',
+  mcp: 'MCP',
+  http: 'HTTP API',
+}
 
 export function QueryImport({
   family,
   projectId,
   existingDatasetId,
   initialName,
+  initialConnectionId,
   onClose,
   onImported,
 }: ImportWizardProps & { family: QueryFamily }) {
@@ -38,6 +44,7 @@ export function QueryImport({
     projectId,
     existingDatasetId,
     initialName,
+    initialConnectionId,
     onClose,
     onImportStarted: onImported,
   })
@@ -75,7 +82,7 @@ export function QueryImport({
           <div className="file-import-dialog__body">
             <div className="query-import__downloading">
               <Button
-                variant="secondary"
+                variant="outline"
                 onClick={() => {
                   q.closeWindow()
                   navigate('/settings/stats')
@@ -122,14 +129,18 @@ export function QueryImport({
                     运行
                   </Button>
                 </div>
-                <Suspense fallback={<p className="preview-empty">加载编辑器…</p>}>
-                  <LazySqlMonacoEditor
-                    className="query-import__sql"
-                    value={q.sql}
-                    onChange={q.setSql}
-                    onRun={() => void q.runPreview()}
-                  />
-                </Suspense>
+                {family === 'http' ? (
+                  <HttpRequestForm value={q.sql} onChange={q.setSql} />
+                ) : (
+                  <Suspense fallback={<p className="preview-empty">加载编辑器…</p>}>
+                    <LazySqlMonacoEditor
+                      className="query-import__sql"
+                      value={q.sql}
+                      onChange={q.setSql}
+                      onRun={() => void q.runPreview()}
+                    />
+                  </Suspense>
+                )}
               </div>
             </div>
 
@@ -189,7 +200,7 @@ export function QueryImport({
               <p className="file-import-dialog__error-msg">
                 <XCircle size={14} /> {q.fetchError}
               </p>
-              <Button variant="secondary" onClick={() => void q.startFetch()}>
+              <Button variant="outline" onClick={() => void q.startFetch()}>
                 <RefreshCw size={14} className="btn__icon" />
                 重试
               </Button>
@@ -245,7 +256,7 @@ export function QueryImport({
           </Button>
         ) : q.step === 2 ? (
           <>
-            <Button variant="secondary" onClick={q.goPrev}>
+            <Button variant="outline" onClick={q.goPrev}>
               上一步
             </Button>
             <Button variant="primary" disabled={!q.result || q.fetching} onClick={q.goNext}>
@@ -254,7 +265,7 @@ export function QueryImport({
           </>
         ) : (
           <>
-            <Button variant="secondary" onClick={q.goPrev}>
+            <Button variant="outline" onClick={q.goPrev}>
               上一步
             </Button>
             <Button

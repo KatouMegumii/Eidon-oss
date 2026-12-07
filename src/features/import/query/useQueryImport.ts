@@ -5,8 +5,10 @@ import {
   dataConnectionApi,
   sourceKindOf,
   type DataConnection,
+  type QuerySourceKind,
   type QueryTable,
 } from '../../../lib/dataConnectionApi'
+import { DEFAULT_HTTP_REQUEST } from './httpRequest'
 import { datasetApi } from '../../../lib/datasetApi'
 import { defaultImportConfig, fileIngestApi, type SchemaField } from '../../../lib/fileIngestApi'
 import { cellText } from '../../../lib/displayFormat'
@@ -20,13 +22,14 @@ import { fieldOverridesFromSchema } from '../importFieldOverrides'
 import type { FieldFormatValue } from '../FormatEditor'
 
 /**
- * 数据库 / MCP 导入向导的状态（OS-04b）：三步 —— 查询预览 → 取完整结果 + 字段 → 确认。
+ * 数据库 / MCP / HTTP API 导入向导的状态（OS-04b）：三步 —— 查询预览 → 取完整结果 + 字段 → 确认。
+ * HTTP API 的「查询」是请求的 JSON 描述（`HttpRequestSpec`，由请求表单填）。
  *
  * 与插件的 SQL 查询向导同一条路：完整结果在后端写成临时 CSV，前端只拿预览；导入复用文件流水线，
  * 来源快照记「哪条连接、哪句查询」（`origin`），以后刷新就是同一句再跑一遍。
  */
 
-export type QueryFamily = 'database' | 'mcp'
+export type QueryFamily = QuerySourceKind
 
 const errText = (err: unknown) => (err instanceof AppInvokeError ? err.message : String(err))
 const cell = (v: unknown): string | null => (v == null ? null : cellText(v))
@@ -42,6 +45,7 @@ export function useQueryImport({
   projectId,
   existingDatasetId,
   initialName,
+  initialConnectionId,
   onClose,
   onImportStarted,
 }: {
@@ -49,6 +53,8 @@ export function useQueryImport({
   projectId?: string
   existingDatasetId?: string
   initialName?: string
+  /** 从导入菜单里选的那条连接（S5）；重新导入时它压过来源快照里记的那条 */
+  initialConnectionId?: string
   onClose: () => void
   onImportStarted: (job: ImportJob) => void
 }) {
@@ -63,8 +69,10 @@ export function useQueryImport({
   )
 
   const [step, setStep] = useState<1 | 2 | 3>(1)
-  const [connectionId, setConnectionId] = useState<string | null>(null)
-  const [sql, setSql] = useState('')
+  const [connectionId, setConnectionId] = useState<string | null>(initialConnectionId ?? null)
+  const [sql, setSql] = useState(() =>
+    family === 'http' ? JSON.stringify(DEFAULT_HTTP_REQUEST) : '',
+  )
   const [running, setRunning] = useState(false)
   const [runError, setRunError] = useState<string | null>(null)
   const [preview, setPreview] = useState<QueryTable | null>(null)
@@ -92,7 +100,8 @@ export function useQueryImport({
         setSql(d.mcp_query)
         try {
           const ref = JSON.parse(d.mcp_connection ?? '{}') as { id?: string }
-          if (ref.id) setConnectionId(ref.id)
+          // 菜单里明确选了别的连接：以用户这次选的为准
+          if (ref.id && !initialConnectionId) setConnectionId(ref.id)
         } catch {
           /* 老快照没有连接引用：让用户自己选 */
         }
@@ -101,7 +110,7 @@ export function useQueryImport({
     return () => {
       alive = false
     }
-  }, [existingDatasetId])
+  }, [existingDatasetId, initialConnectionId])
 
   const connection: DataConnection | undefined =
     usable.find((c) => c.id === connectionId) ?? (connectionId ? undefined : usable[0])

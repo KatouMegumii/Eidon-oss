@@ -2,25 +2,26 @@ import { useState } from 'react'
 import { Modal } from '../../../components/modals/Modal'
 import { Button } from '../../../components/controls/Button'
 import { Input } from '../../../components/controls/Input'
-import { Select } from '../../../components/controls/Select'
 import type {
   AiEndpoint,
   EndpointProtocol,
   SaveAiEndpointRequest,
 } from '../../../lib/aiEndpointApi'
+import { iconApi, type IconChoice } from '../../../lib/iconApi'
+import { endpointBrand } from '../../../components/icons/autoIcon'
+import { PROTOCOL_LABEL, type EndpointPreset } from './endpointPresets'
+import { IconPicker } from './IconPicker'
 
 /**
  * 添加 / 编辑一个 AI 端点（设置 → 模型 API，OS-04）。
+ *
+ * 协议在进来之前就定了（S2：新增先在类型格子里选协议或常见服务的预设，预设只填好名称、
+ * base URL 与协议；编辑沿用端点自己的协议）。表单里不再换协议，想换就「返回」重新选。
  *
  * token 只进不出：编辑时输入框是空的，**留空 = 不动已存的**；要清掉 key（本地服务不要）
  * 点「清除已存的 Key」。base URL 的合法性以后端为准（scheme / 无 userinfo / 无查询串），
  * 这里只把后端的报错原样摆出来。
  */
-
-const PROTOCOL_OPTIONS = [
-  { value: 'openai', label: 'OpenAI 兼容' },
-  { value: 'anthropic', label: 'Anthropic' },
-]
 
 /** 地址框的提示：两种协议的 base URL 习惯不同（OpenAI 兼容带 /v1，Anthropic 不带）。 */
 const URL_PLACEHOLDER: Record<EndpointProtocol, string> = {
@@ -35,22 +36,31 @@ function newEndpointId(): string {
 
 export function EndpointEditor({
   endpoint,
+  preset = { protocol: 'openai' },
+  onBack,
   onClose,
   onSave,
 }: {
   /** 不传 = 新建。 */
   endpoint?: AiEndpoint
+  /** 新建时选好的协议 / 预设 */
+  preset?: EndpointPreset
+  /** 新建时回到类型格子 */
+  onBack?: () => void
   onClose: () => void
-  onSave: (request: SaveAiEndpointRequest) => Promise<unknown>
+  /** 保存并交回存好的那个（图标要用它的 id 再设一次） */
+  onSave: (request: SaveAiEndpointRequest) => Promise<AiEndpoint>
 }) {
-  const [label, setLabel] = useState(endpoint?.label ?? '')
-  const [protocol, setProtocol] = useState<EndpointProtocol>(endpoint?.protocol ?? 'openai')
-  const [baseUrl, setBaseUrl] = useState(endpoint?.base_url ?? '')
+  const [label, setLabel] = useState(endpoint?.label ?? preset.label ?? '')
+  const protocol: EndpointProtocol = endpoint?.protocol ?? preset.protocol
+  const [baseUrl, setBaseUrl] = useState(endpoint?.base_url ?? preset.base_url ?? '')
   const [model, setModel] = useState(endpoint?.default_model ?? '')
   const [token, setToken] = useState('')
   const [clearToken, setClearToken] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  /** 这次要改的图标；`null` = 不改 */
+  const [icon, setIcon] = useState<IconChoice | null>(null)
 
   const canSave = label.trim() !== '' && baseUrl.trim() !== '' && !saving
 
@@ -60,7 +70,7 @@ export function EndpointEditor({
     setSaving(true)
     setError(null)
     try {
-      await onSave({
+      const saved = await onSave({
         id: endpoint?.id ?? newEndpointId(),
         label: label.trim(),
         base_url: baseUrl.trim(),
@@ -69,6 +79,7 @@ export function EndpointEditor({
         // 输入了 = 换成新的；勾了清除 = 空串（后端删掉）；都没有 = 不动
         token: token.trim() ? token.trim() : clearToken ? '' : null,
       })
+      if (icon) await iconApi.set('endpoint', saved.id, icon)
       onClose()
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
@@ -77,7 +88,17 @@ export function EndpointEditor({
   }
 
   return (
-    <Modal title={endpoint ? '编辑端点' : '添加端点'} onClose={onClose} closeDisabled={saving}>
+    <Modal
+      title={
+        endpoint
+          ? '编辑端点'
+          : preset.label
+            ? `添加 ${preset.label}`
+            : `添加 ${PROTOCOL_LABEL[protocol]} 端点`
+      }
+      onClose={onClose}
+      closeDisabled={saving}
+    >
       <form onSubmit={handleSubmit} className="modal-form">
         <div className="modal-form__field">
           <label className="modal-form__label" htmlFor="ep-label">
@@ -93,12 +114,13 @@ export function EndpointEditor({
           />
         </div>
         <div className="modal-form__field">
-          <span className="modal-form__label">协议</span>
-          <Select
-            ariaLabel="协议"
-            value={protocol}
-            options={PROTOCOL_OPTIONS}
-            onChange={(v) => setProtocol(v as EndpointProtocol)}
+          <span className="modal-form__label">图标</span>
+          <IconPicker
+            current={endpoint?.icon}
+            name={label}
+            autoBrand={endpointBrand(baseUrl) ?? (protocol === 'anthropic' ? 'anthropic' : null)}
+            value={icon}
+            onChange={(c) => setIcon(c)}
           />
         </div>
         <div className="modal-form__field">
@@ -155,7 +177,18 @@ export function EndpointEditor({
         </div>
         {error && <p className="modal-form__error">{error}</p>}
         <div className="modal-form__actions">
-          <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>
+          {onBack && (
+            <Button
+              type="button"
+              variant="outline"
+              className="type-picker__back"
+              onClick={onBack}
+              disabled={saving}
+            >
+              返回
+            </Button>
+          )}
+          <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
             取消
           </Button>
           <Button type="submit" variant="primary" disabled={!canSave}>

@@ -1,6 +1,7 @@
 pub mod agent_memory;
 pub mod agent_session;
 pub mod ai_proxy;
+pub mod browser_session;
 pub mod cancel_registry;
 pub mod data_connection;
 pub mod dataset;
@@ -8,6 +9,7 @@ pub mod dataset_store;
 pub mod datasource;
 pub mod file_ingest;
 pub mod health;
+pub mod icons;
 pub mod import_job;
 pub mod keychain;
 pub mod local_profile;

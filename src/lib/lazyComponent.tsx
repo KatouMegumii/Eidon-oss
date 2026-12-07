@@ -2,7 +2,7 @@ import { lazy, Suspense, type ComponentType } from 'react'
 
 /**
  * 注册进 `lib/connectorRegistry` 的组件一律懒加载（OS-05）：注册发生在首帧之前，静态引入会把
- * 向导、设置卡以及它们引用的浮层（Base UI）整串拖进首屏包（`pnpm size`）。内核与插件共用这一份；
+ * 向导、设置页的行以及它们引用的浮层（Base UI）整串拖进首屏包（`pnpm size`）。内核与插件共用这一份；
  * 外面包一层自己的 `Suspense`，渲染方不用知道它是懒的。
  */
 export function lazyComponent<P extends object>(

@@ -126,8 +126,6 @@ export const router = createBrowserRouter([
       { path: 'settings/shortcuts/app', element: <SettingsShortcutsPage scope="app" /> },
       { path: 'settings/shortcuts/editor', element: <SettingsShortcutsPage scope="editor" /> },
       { path: 'settings/shortcuts/canvas', element: <SettingsShortcutsPage scope="canvas" /> },
-      // 旧的「连接与凭证」独立页（OS-05 起随内部连接器搬走）：旧链接落到设置首页。
-      { path: 'credentials', element: <Navigate to="/settings/stats" replace /> },
       {
         path: 'projects/:projectId',
         children: [

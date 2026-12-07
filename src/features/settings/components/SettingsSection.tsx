@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react'
 import { IconButton } from '../../../components/controls/IconButton'
 
 /**
- * 设置页的一块（账户 / 模型 / 数据 / 用量）：标题 + 右侧一个动作 + 内容。
+ * 设置页的一块（用量 / 账户 / 模型 / 数据）：标题 + 右侧一个动作 + 内容。
  *
  * 一处定义块的层级：块标题比卡内的分组标题大一档，块与块之间留足距离 —— 分块靠版式，
  * 不靠说明文字。`h2` 带 `aria-labelledby`，用户、测试、智能体都按标题找到这一块。
@@ -34,7 +34,13 @@ export function SettingsSection({
 /** 块标题右侧的「添加」。 */
 export function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <IconButton label={label} hideTitle data-tooltip={label} onClick={onClick}>
+    <IconButton
+      label={label}
+      hideTitle
+      data-tooltip={label}
+      className="settings-block__add"
+      onClick={onClick}
+    >
       <Plus size={16} aria-hidden="true" />
     </IconButton>
   )

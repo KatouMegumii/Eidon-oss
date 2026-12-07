@@ -271,6 +271,11 @@ const MIGRATIONS: &[Migration] = &[
         version: 59,
         sql: include_str!("migrations/059_local_profile.sql"),
     },
+    Migration {
+        // S3：连接与端点的图标。全局库也跑。
+        version: 60,
+        sql: include_str!("migrations/060_icons.sql"),
+    },
 ];
 
 /// 已声明的迁移版本号（升序），供测试校验编号单调递增。
@@ -313,7 +318,7 @@ pub fn run(conn: &mut Connection) -> Result<(), AppError> {
 /// 1 号故意不在列表里：它建的是项目 / 数据集 / `app_settings` —— 侧栏偏好虽然存进
 /// `app_settings`，但它引用的全是项目与会话 id，属于**工作区自己的视图状态**，
 /// 所以留在工作区库。这里不为它建一张永远空着的表。
-const GLOBAL_VERSIONS: &[u32] = &[21, 22, 32, 45, 56, 57, 58, 59];
+const GLOBAL_VERSIONS: &[u32] = &[21, 22, 32, 45, 56, 57, 58, 59, 60];
 
 pub fn run_global(conn: &mut Connection) -> Result<(), AppError> {
     run_selected(conn, Some(GLOBAL_VERSIONS))

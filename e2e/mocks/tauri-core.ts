@@ -493,8 +493,60 @@ const FIXTURES: Record<string, (args?: Record<string, unknown>) => unknown> = {
       created_at: 2,
       last_used_at: null,
     },
+    {
+      id: 'conn-http',
+      label: '订单接口',
+      config: {
+        kind: 'http',
+        base_url: 'https://api.example.com/v1',
+        auth: 'header',
+        header_name: 'X-Api-Key',
+        basic_user: null,
+        oauth: null,
+      },
+      summary: 'https://api.example.com/v1',
+      has_secret: true,
+      created_at: 3,
+      last_used_at: null,
+    },
   ],
   data_connection_test: () => ({ ok: true, message: '已连接 PostgreSQL' }),
+  // 图标（S3）：选图片回一张 1×1 的 PNG；设什么就回什么（自动 = null）
+  icon_pick_image: () => ({
+    staged: '00000000-0000-4000-8000-000000000001.png',
+    data_url:
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  }),
+  icon_set: (args) => {
+    const choice = (args?.['choice'] ?? { kind: 'auto' }) as { kind: string } & Record<
+      string,
+      unknown
+    >
+    if (choice.kind === 'auto') return null
+    if (choice.kind === 'image') return { kind: 'image', data_url: 'data:image/png;base64,' }
+    return choice
+  },
+  // HTTP API 导入：预览回第一页（请求是 JSON 描述，记录路径错了就报错，和后端同一口径）
+  data_connection_preview: (args) => {
+    const raw = String(args?.['sql'] ?? '')
+    let spec: { records_path?: string } = {}
+    try {
+      spec = JSON.parse(raw) as { records_path?: string }
+    } catch {
+      /* SQL 连接：给一份通用的表 */
+    }
+    if (spec.records_path !== undefined && spec.records_path !== 'data.items') {
+      throw new Error(`响应里找不到记录路径「${spec.records_path}」`)
+    }
+    return {
+      columns: ['id', 'customer.name', 'amount'],
+      rows: [
+        ['1', '林', '120'],
+        ['2', '陈', '88'],
+      ],
+      truncated: false,
+    }
+  },
   secret_storage_status: () => 'system',
   // 本机资料（OS-05）：侧栏与设置「账户」读它；改名回写这一份。
   local_profile_get: () => localProfile,

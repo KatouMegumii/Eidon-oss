@@ -1459,57 +1459,12 @@
   line-height: var(--lh-caption);
 }
 
-/* ─────────────────────────────────────
-   设置 → 统计与凭证 · 个人信息（2026-11-17 用户："第一个圆角矩形，标题是个人信息，
-   下面第一个放登录账户……然后下面一行放这样的 token 统计"）
-   账户一行 + Token 活动热力图（每日 / 每周 / 累计，四档蓝）。
-   ───────────────────────────────────── */
+/* 设置 → 用量 · Token 活动热力图那一行（每日 / 每周 / 累计，四档蓝）。 */
 .info-token-row {
   display: block;
 }
-.info-account {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  min-width: 0;
-}
-.info-account__avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--r-full);
-  object-fit: cover;
-  flex-shrink: 0;
-}
-.info-account__meta {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.info-account__name {
-  font-size: var(--text-body);
-  font-weight: var(--font-weight-medium);
-  color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.ap-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  flex-shrink: 0;
-}
-/* 退出登录：红字常在（不是只在 hover 时变红）—— 用户："注意颜色"。 */
-.ap-danger {
-  color: var(--status-error);
-}
-.ap-danger:hover:not(:disabled) {
-  background: var(--error-soft-active);
-  color: var(--status-error);
-}
 
-/* ── 套餐管理（2026-11-18） ─────────────────────────────────
-   套餐用量（右对齐条形）/ 可用模型（点开下拉）/ API信息（Token + 有效期 + 上次刷新）。 */
+/* 端点详情里的额度条（S1：在身份行的详情里，见 `.id-detail__value .quota-bar`）。 */
 .quota-bar {
   display: flex;
   flex-direction: column;
@@ -1579,11 +1534,6 @@
 .settings-toggle--open svg {
   transform: rotate(180deg);
 }
-/* 展开的模型清单：外层仍是 `.ap-row`，所以上和下各保留一条行分割线
-   （用户："两行之间的还是要有的"）；清单内部不再画线，用内嵌底色分块。 */
-.settings-subpanel-row {
-  display: block;
-}
 /* 展开的子清单（模型 / 工具）= 一块内嵌面板（整块宽行），内部不再画分割线。 */
 .settings-subpanel {
   display: flex;
@@ -1621,48 +1571,6 @@
   color: var(--text-tertiary);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.settings-info {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--sp-2);
-}
-.settings-info__rows {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  min-width: 0;
-}
-.settings-info__row {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  min-width: 0;
-  /* 子行同一高度：Token 那行有输入框，别让它比另外几行高一截。 */
-  min-height: var(--control-h-md);
-}
-.settings-info__key {
-  flex: 0 0 auto;
-  min-width: 96px;
-  text-align: left;
-  font-size: var(--text-body);
-  color: var(--text-secondary);
-  white-space: nowrap;
-}
-.settings-info__val {
-  margin-left: auto;
-  font-size: var(--text-body);
-  color: var(--text-primary);
-  font-variant-numeric: tabular-nums;
-}
-.settings-info__row .cred-token-box {
-  margin-left: auto;
-}
-.settings-info .cred-token-box__copy:disabled {
-  opacity: 0.5;
-  cursor: default;
 }
 
 /* Token 活动：一周 7 行、12 个月一排；格子随内容列宽等比缩放。 */
@@ -1776,18 +1684,6 @@
   color: var(--status-error);
 }
 
-/* 嵌进设置页的凭证区：整页可滚，凭证自己留一块固定高度（左右两栏仍各管各的滚动）。 */
-
-/* ─────────────────────────────────────
-   设置 → 模型 API · 端点行（OS-04）
-   左边三行（名称 / 协议·地址 / 模型数·Key），右边操作；地址太长截断，悬停看全。
-   ───────────────────────────────────── */
-.endpoint-row .ap-row__desc {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 /* 连接编辑器（设置 → 数据接入，OS-04b）：主机 + 端口这类短字段并排；文件路径后面跟一个选择按钮。 */
 .conn-editor__pair {
   display: grid;
@@ -1806,8 +1702,18 @@
   flex: 1;
   min-width: 0;
 }
+/* 浏览器登录的 CSRF 映射（S6）：默认收起的一小块，标题与表单标签同一档 */
+.conn-editor__more {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  color: var(--text-secondary);
+}
+.conn-editor__more-body {
+  padding-left: var(--sp-4);
+}
 
-/* 设置页的「块」（账户 / 模型 / 数据 / 用量，`SettingsSection`）：分块靠版式 ——
+/* 设置页的「块」（用量 / 账户 / 模型 / 数据，`SettingsSection`）：分块靠版式 ——
    块标题比卡内分组标题大一档，块与块之间留足距离；块里的分组（插件卡）标题降一档。 */
 .settings-block {
   display: flex;
@@ -1821,6 +1727,11 @@
   gap: var(--sp-3);
   min-height: var(--control-h-lg);
   padding: 0 var(--sp-1);
+}
+/* 块标题右侧的「+」：与行里的控件同一档高度（28） */
+.settings-block__head .settings-block__add {
+  width: var(--control-h-md);
+  height: var(--control-h-md);
 }
 .settings-block__title {
   margin: 0;
@@ -1899,9 +1810,4 @@
 }
 .usage-model__cost {
   color: var(--text-tertiary);
-}
-
-/* 本机资料（OS-05）：首字母头像与原先占位头像同一档字号。 */
-.info-account__avatar.profile-avatar {
-  font-size: var(--text-body);
 }

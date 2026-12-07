@@ -1,4 +1,5 @@
-//! 数据库 / MCP 导入的来源快照（OS-04b）：内核自己注册进 `DataSourceRegistry` 的两种来源。
+//! 数据库 / MCP / HTTP API 导入的来源快照（OS-04b；HTTP 2026-12-04）：内核自己注册进 `DataSourceRegistry` 的三种来源。
+//! HTTP 的「查询」是请求的 JSON 描述（`http::HttpRequest`），存进同一列。
 //!
 //! 导入复用文件流水线（结果先写成临时 CSV），临时文件不是来源；真正的来源是「哪条连接、哪句查询」。
 //! 快照落在 `dataset_source_details` 现成的 `mcp_query` / `mcp_connection` 两列（一直空着没用）：
@@ -8,7 +9,9 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
-use crate::domain::data_connection::{ConnectorKind, SOURCE_KIND_DATABASE, SOURCE_KIND_MCP};
+use crate::domain::data_connection::{
+    ConnectorKind, SOURCE_KIND_DATABASE, SOURCE_KIND_HTTP, SOURCE_KIND_MCP,
+};
 use crate::domain::source_detail::UpsertSourceDetail;
 use crate::error::AppError;
 use crate::repo::source_detail::{SourceDetailRepository, SqliteSourceDetailRepo};
@@ -57,6 +60,10 @@ impl DataSourceAdapter for QuerySource {
         if origin.query.trim().is_empty() || origin.query.chars().count() > MAX_QUERY_CHARS {
             return Err(AppError::InvalidInput("来源查询为空或过长".into()));
         }
+        if origin.connector == ConnectorKind::Http {
+            // 刷新时要照着再跑：存之前先确认它读得回来
+            super::http::HttpRequest::parse(&origin.query)?;
+        }
         let kind = self.kind;
         let reference = serde_json::to_string(&ConnectionRef {
             id: origin.connection_id,
@@ -85,6 +92,9 @@ pub fn register(registry: &DataSourceRegistry) -> Result<(), AppError> {
     }))?;
     registry.register(Arc::new(QuerySource {
         kind: SOURCE_KIND_MCP,
+    }))?;
+    registry.register(Arc::new(QuerySource {
+        kind: SOURCE_KIND_HTTP,
     }))?;
     Ok(())
 }
@@ -130,6 +140,39 @@ mod tests {
             serde_json::from_str(detail.mcp_connection.as_deref().unwrap()).unwrap();
         assert_eq!(reference.id, "conn-1");
         assert_eq!(reference.connector, ConnectorKind::Postgres);
+    }
+
+    #[test]
+    fn http_origin_keeps_the_request_and_refuses_an_unreadable_one() {
+        let registry = DataSourceRegistry::new();
+        register(&registry).unwrap();
+        assert!(registry.creatable("http").is_ok());
+        let request = r#"{"method":"GET","path":"orders","records_path":"data"}"#;
+        let prepared = registry
+            .prepare_origin(
+                "http",
+                serde_json::json!({
+                    "connection_id": "conn-h", "connection_label": "订单接口",
+                    "connector": "http", "query": request
+                }),
+            )
+            .unwrap();
+        let conn = workspace_db_with_dataset("ds1");
+        prepared(&conn, "ds1").unwrap();
+        let detail = SqliteSourceDetailRepo(&conn)
+            .get_for_dataset("ds1")
+            .unwrap()
+            .unwrap();
+        assert_eq!(detail.source_kind, "http");
+        assert_eq!(detail.mcp_query.as_deref(), Some(request));
+        let bad = registry.prepare_origin(
+            "http",
+            serde_json::json!({
+                "connection_id": "c", "connection_label": "x",
+                "connector": "http", "query": "{\"path\":\"../admin\"}"
+            }),
+        );
+        assert!(bad.is_err());
     }
 
     #[test]

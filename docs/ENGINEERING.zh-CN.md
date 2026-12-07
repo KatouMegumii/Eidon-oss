@@ -20,7 +20,8 @@ DataSource → ImportJob → DatasetVersion → QueryPlan → 图表组件 → �
 - `Dataset` 属于工作区；项目通过 `ProjectDatasetLink` 引用它。
 - 每次导入产生一个不可变的 `DatasetVersion`；刷新会建一个新版本。
 - 内核来源：本地文件（CSV / Excel / JSON）、粘贴文本、复合数据集（对其它版本写 SQL）、
-  数据库连接（PostgreSQL、MySQL、SQLite）与通用 MCP 服务。插件可以再加（§7）。
+  数据库连接（PostgreSQL、MySQL、SQLite）、通用 MCP 服务与 HTTP API（REST 接口的 JSON 变成表）。
+  插件可以再加（§7）。
 - 元数据在 SQLite，分析数据在 Parquet，查询由 DuckDB 执行。
 - 页面里有文本、图片、分割线、组合与图表组件。图表组件存的是图表配置；它的数据来自一个
   `QueryPlan`，由 Rust 校验后拼成 SQL。
@@ -139,14 +140,29 @@ src-tauri/src/
 - **IPC 只经 `lib/*Api.ts`。** 命令校验 DTO 后交给 service。理由：参数名、错误映射与评审只有一处。
 - **SQL 只读，由 Rust 强制。** 单条语句、`sql_guard` 检查、外部数据库走只读事务、表名只能是这次查询
   声明的版本、有超时与行数上限。SQL 文本不写进应用日志。理由：前端不是信任边界。
+- **HTTP API 的请求不离开连接的主机。** 连接只存根地址与认证；导入给的是相对路径，不许越出根地址
+  （不许完整地址、`//`、`..` 与编码过的分隔符，拼好之后再核一次）。重定向只跟同一主机，每次请求有超时
+  与响应体大小上限，分页有页数上限，总行数与数据库同一个上限。请求头的值与 token 是密钥，在钥匙串里，
+  从不写进日志；错误只带状态码与脱敏过的响应体。请求按填的原样发：`POST` 不是只读的，请求由你自己定。
+  理由：凭据不能被带到别的主机，失控的接口也不能耗尽内存。
+- **浏览器登录只取得用户自己的会话，别的不做。** HTTP API 连接可以在一个登录窗口里登一次来认证
+  （`services::browser_session`）。这个窗口没有 IPC（任何 capability 都不匹配它的 `browser-login-` 标签，
+  也都不许有 `remote`，`src/app/tauriConfig.test.ts` 两样都查）、不注入脚本、不读 DOM；标题显示当前主机，
+  只许去 http(s)。每条连接有自己的 WebView 存储：Windows 与 Linux 是数据目录，macOS 14+ 是数据存储标识，
+  更老的 macOS 用共用存储、断开时删掉这个主机的 Cookie。Cookie 只在内存里，不进钥匙串、日志与错误，
+  每个请求按 RFC 6265 挑（domain-match 含父域、Path、Secure）。连接的检测路径返回 2xx 的 JSON 才算登录了；
+  取数遇到 401、被重定向到别的主机或回来的是 HTML 页，就把会话标成失效，应用不自己重新登录。
+  自定义请求头不许是 `Cookie`。理由：远端页面碰不到应用，会话也不会被存下或发到别处。
 - **前端不提交 SQL，只有一个有界的例外**：用户自己写的复合数据集本身就是 SQL，只对声明的版本注册，
   上限与 `QueryPlan` 相同。
 - **界面只拿预览、分页与聚合，不拿整个数据集。** 理由：内存与 IPC 的开销。
 - **导入是确定性的。** 导入里不调 AI；助手通过有界工具查看 schema、profile 与样本。
 - **长任务走任务**：真实进度、可取消、超时、清理、结构化错误。
 - **OAuth 回调绑定 `127.0.0.1`** 并校验 `state`；文件路径要校验；不做通用爬虫，不向远程页面开放宽泛的 IPC。
+  数据只从 JSON 接口来：不解析 HTML、不注入脚本；浏览器登录只用来取得用户自己的会话。
 - **发布包关闭开发者工具**，也不带配了一半的自动更新。
-- **CSP 目前仍是 `null`。** 这是已知的缺口，不是疏忽：应用不加载远程页面，打包的前端是唯一来源。
+- **CSP 目前仍是 `null`。** 这是已知的缺口，不是疏忽：主窗口不加载远程页面，打包的前端是它唯一的来源
+  （登录窗口加载远程页面，但没有 IPC）。
   加策略需要把 Monaco 的 worker 与内联样式过一遍；在那之前，`src/app/tauriConfig.test.ts` 要求这条说明留在这里。
 
 ## 4. 外壳与页面
@@ -260,6 +276,9 @@ src-tauri/src/
 `components/controls` 与 `components/modals`。业务代码不写 `className="btn …"`、`iconbtn`、
 `role="switch"` 或 `field-row-label`。所有 ✕ 与删除控件都用危险档。
 
+`Button` 的主操作用 `primary`；与 `Select` 并排的次要动作（设置里的行动作、表单的取消与返回）用 `outline`：
+高度、底色、描边、圆角和字号都与 `Select` 默认档相同，一排控件看起来是一套。
+
 表格共用 `src/styles/tables.css` 里的一份表头契约：每一族表格只设 `--table-th-*` 变量，
 分三档密度（compact、default、prose），最多七族。插件导入向导的预览表挂上 `import-preview-table` 类就进入契约。
 
@@ -328,7 +347,7 @@ src-tauri/src/
 ## 7. 数据源插件接口
 
 需要配置或有自己向导的连接器是插件。内核按 id 查表，从不按来源名写分支。插件没装时平稳降级：
-它的数据集照常打开、照常查询；只是不能新建，它的设置卡也不出现。
+它的数据集照常打开、照常查询；只是不能新建，它在设置里的行也不出现。
 
 ### 7.1 前端：`lib/connectorRegistry`
 
@@ -338,13 +357,36 @@ src-tauri/src/
 ```ts
 registerImportSource({ id, label, icon, Wizard, wide? })   // 「新建数据集」里的一项
 registerSourceRenderer({ kind, label, icon, lineage, usageLabel }) // 血缘 / 使用情况 / 列表的渲染
-registerCredentialCard({ id, section: 'model' | 'data', Card, restoreOnBoot? }) // 设置页的卡
-registerAccountLink({ id, label, Card, useStatus? })       // 本机资料下面的已关联账号
-registerSettingsProvider({ id, Provider })                 // 插件几张卡共用的状态
+registerConnectionRow({ id, Row, restoreOnBoot? })         // 设置 → 数据 里的一条连接
+registerConnectionType({ id, label, icon, onAdd, useConnected?, rowId? }) // 数据 → + 类型格子里的一格
+registerEndpointPreset({ id, label, icon, onAdd, useConnected?, rowId? }) // 模型 → + 类型格子里的一格
+registerEndpointExtension({ provider, Extend, restoreOnBoot? }) // 往托管端点那一行里补东西
+registerAccountLink({ id, label, Row, useStatus?, restoreOnBoot? }) // 设置 → 账户 里的一条已关联账号
+registerSettingsProvider({ id, Provider })                 // 插件几条行共用的状态
 ```
 
-- 向导拿到 `ImportWizardProps`（项目、重新导入的目标数据集、回调）。插件用自己的命令取数、写一个临时文件，
-  再启动内核的文件导入，所以版本、进度、取消与血缘都留在内核的流水线里。
+- 连接、模型端点、已关联账号都画成同一种**身份行**（`features/settings/components/IdentityRow.tsx`）：
+  图标、名字、一行说明、右侧一个可选的值、状态（点加短词，颜色从不单独表意）、一个主要动作，
+  其余动作进 `⋯` 菜单。有 `detail` 的行可以原地展开，一个列表一次只展开一行。
+- `Row` 是一个组件，把 `IdentityRowView` 交给 `children`（render prop），所以能懒加载。名字、说明、
+  状态、动作和 `detail` 由插件给，状态留在插件自己的 `Provider` 里。插件的连接行和内核的连接在
+  同一个列表里，排在内核的后面。
+- `Extend` 拿到端点 id，给 `provider` 列与它相同的端点返回一份 `EndpointExtensionView`（`status`、
+  额外的 `actions`、额外的 `detail`）。`provider` 有值却没有插件扩展的端点，状态显示「未装插件」。
+- 新增连接或端点先选类型：一组格子（按钮，方向键在格子之间移动），内核的类型在前（PostgreSQL、
+  MySQL、SQLite、MCP；两种协议与常见服务预设），插件的类型在后。选内核类型进它的表单，类型已经定好。
+  选插件类型调 `onAdd`，开始插件自己的流程。一个应用只有一条的插件已经连上时（`useConnected()`），
+  格子标「已连接」，选它就展开并聚焦已有的那一行（`rowId`，缺省是 `id`）。
+- 已关联账号的 `useStatus()` 给得出名字、且与本机资料不同时，内核在它那一行上加「填充资料」。
+
+- 向导拿到 `ImportWizardProps`（项目、重新导入的目标数据集、回调，以及可选的 `initialConnectionId`）。
+  插件用自己的命令取数、写一个临时文件，再启动内核的文件导入，所以版本、进度、取消与血缘都留在内核的
+  流水线里。插件的向导可以不理 `initialConnectionId`。
+- 导入菜单（`features/import/useImportSourceEntries.tsx`，「新建数据集」下拉与空态来源格子共用）依次是：
+  本地文件、粘贴数据、已存的连接（最多 6 条，按后端给的顺序即最近用过的在前；其余进「更多连接…」，
+  按名字、类型、主机搜索）、「添加连接…」、插件来源、复合数据集。连接读 `dataConnections()` 这条 query，与设置页同一份缓存。
+  选一条连接得到来源 `<sourceId>@<connectionId>`（`lib/importSources.tsx` 的 `connectionSource` /
+  `parseImportSource`），向导打开时就预选这条连接。重新导入仍按来源快照预选连接。
 - 注册的组件用 `lazyComponent`（`lib/lazyComponent.tsx`）包一层。注册发生在首帧之前，静态引入会把向导和
   它的弹窗拖进首屏包（`pnpm size`）。
 - 插件的 query key 留在插件里。内核的 key 只写在 `lib/queryKeys.ts`。
@@ -395,7 +437,7 @@ pub trait ModelProvider: Send + Sync {   // 签名有简化，以源码为准
 
 **应用数据目录**（macOS `~/Library/Application Support/Eidon/`、Windows `%APPDATA%\Eidon\`、
 Linux `~/.local/share/Eidon/`）放跨工作区的状态：`app.db`（端点、本机资料、数据连接）、
-`config.json`（当前与最近打开的工作区）与 `secrets.dat`。
+`config.json`（当前与最近打开的工作区）、`secrets.dat` 与 `icons/`（连接与端点的自选图片，只收 PNG / JPEG / WebP、≤256 KB）。
 
 - 文件是真相。库里的索引是缓存；`workspace_repair` 可以重建它们。
 - 保存页面是原子写（临时文件 + rename），带 `revision`；磁盘上的文件被改过时，保存返回 `CONFLICT`，不覆盖。

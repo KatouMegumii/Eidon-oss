@@ -1,0 +1,332 @@
+@layer pages {
+  /* 跟着 `IdentityRow` 走（设置页打开时才加载，不进首屏包），层与全局的 settings.css 相同。 */
+
+  /* ── 身份行（S1，`IdentityRow`）─────────────────────────────────────────
+     账户 / 模型 / 数据共用：图标 · 名字 / 说明 · 右侧值 · 状态（点 + 短词）· 主要动作 · ⋯。
+     整张卡沿用 `.ap-rows` 的壳；行可以原地展开（详情缩进到名字那一列）。 */
+  .id-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--separator-subtle);
+    border-radius: var(--r-lg);
+    overflow: hidden;
+    background: var(--bg-surface);
+  }
+  .id-row + .id-row {
+    border-top: 1px solid var(--separator-subtle);
+  }
+  .id-row__head {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    padding-right: var(--sp-4);
+    transition: background var(--dur-120) ease-out;
+  }
+  .id-row__main {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--sp-3);
+    min-width: 0;
+    padding: var(--sp-3) var(--sp-2) var(--sp-3) var(--sp-4);
+    border: none;
+    background: none;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+  }
+  /* 悬停底色铺满整行（含右侧动作那一截），不只是可点的那一块 */
+  .id-row__head:has(> .id-row__main--toggle:hover),
+  .id-row__head:has(> .id-row__chev-slot:hover > svg) {
+    background: var(--row-hover);
+  }
+  .id-row__head:has(> .id-row__main--toggle:active) {
+    background: var(--bg-pressed);
+  }
+  .id-row__main--toggle {
+    cursor: pointer;
+  }
+  .id-row__main--toggle:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: -2px;
+  }
+  .id-row__icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: var(--control-h-lg);
+    height: var(--control-h-lg);
+    border-radius: var(--r-sm);
+    background: var(--bg-neutral-fill);
+    color: var(--text-secondary);
+  }
+  /* 头像自带底色，不再套灰底 */
+  .id-row__icon:has(.profile-avatar) {
+    background: none;
+  }
+  .id-row__avatar.profile-avatar {
+    width: var(--control-h-lg);
+    height: var(--control-h-lg);
+    font-size: var(--text-control);
+  }
+  .id-row__text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .id-row__name {
+    overflow: hidden;
+    font-size: var(--text-body);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--lh-body);
+    color: var(--text-primary);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .id-row__desc {
+    overflow: hidden;
+    font-size: var(--text-caption);
+    line-height: var(--lh-caption);
+    color: var(--text-secondary);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .id-row__aside {
+    flex-shrink: 0;
+    max-width: 200px;
+    overflow: hidden;
+    font-size: var(--text-control);
+    color: var(--text-secondary);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+  }
+  .id-row__status {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--text-control);
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+  .id-row__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: var(--r-full);
+    background: var(--text-tertiary);
+  }
+  .id-row__status--ok .id-row__dot {
+    background: var(--status-success);
+  }
+  .id-row__status--warn .id-row__dot {
+    background: var(--status-warning);
+  }
+  .id-row__status--busy .id-row__dot {
+    background: var(--accent-primary);
+  }
+  /* 展开箭头那一列：所有行都留同样宽的一格，箭头才在同一条竖线上 */
+  .id-row__chev-slot {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: var(--sp-4);
+    height: var(--control-h-md);
+  }
+  /* 行右侧一排控件同高（28，与 Select 默认档一致）：主动作是描边按钮，⋯ 也放大到同一档 */
+  .id-row__actions .id-row__more {
+    width: var(--control-h-md);
+    height: var(--control-h-md);
+  }
+  .id-row__chev-slot:has(> svg) {
+    cursor: pointer;
+  }
+  .id-row__chev {
+    flex-shrink: 0;
+    color: var(--text-tertiary);
+    transition: transform var(--dur-120) ease-out;
+  }
+  .id-row__chev--open {
+    transform: rotate(180deg);
+  }
+  .id-row__actions {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--sp-1);
+  }
+  /* 展开的详情：缩进到名字那一列（左内边距 + 图标宽 + 间距） */
+  .id-row__detail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-3);
+    padding: var(--sp-1) var(--sp-4) var(--sp-4)
+      calc(var(--sp-4) + var(--control-h-lg) + var(--sp-3));
+  }
+  .id-detail__row {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    align-items: start;
+    gap: var(--sp-3);
+  }
+  .id-detail__label {
+    padding-top: 2px;
+    font-size: var(--text-control);
+    color: var(--text-tertiary);
+  }
+  .id-detail__value {
+    min-width: 0;
+  }
+  .id-detail__value .quota-bar {
+    align-items: stretch;
+    min-width: 0;
+  }
+  .id-detail__text {
+    font-size: var(--text-control);
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+  }
+  /* ⋯ 菜单的面板（`Menu` 原语 portal 到 body，外观归这里） */
+  .id-row__menu {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 160px;
+    padding: var(--sp-1);
+    border: 1px solid var(--separator-default);
+    border-radius: var(--r-lg);
+    background: var(--bg-elevated);
+    box-shadow: var(--shadow-lg);
+  }
+  .id-row__menu .id-row__menu-danger {
+    color: var(--status-error);
+  }
+  .id-row__menu .id-row__menu-danger:hover:not(:disabled) {
+    background: var(--error-soft-active);
+    color: var(--status-error);
+  }
+
+  /* ── 新增先选类型（S2，`TypePicker`）：带图标的格子，四列 ───────────── */
+  /* 四列格子放得下「PostgreSQL」与一行补充：比普通表单弹窗（440）宽 */
+  .type-picker {
+    max-width: min(640px, calc(100vw - 32px));
+  }
+  .type-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--sp-3);
+  }
+  .type-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--sp-2);
+    min-height: 96px;
+    padding: var(--sp-4);
+    border: 1px solid var(--separator-subtle);
+    border-radius: var(--r-lg);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background var(--dur-120) ease-out,
+      border-color var(--dur-120) ease-out;
+  }
+  .type-cell:hover {
+    border-color: var(--separator-default);
+    background: var(--row-hover);
+  }
+  .type-cell:active {
+    background: var(--bg-pressed);
+  }
+  .type-cell:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+  }
+  .type-cell__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--control-h-lg);
+    height: var(--control-h-lg);
+    border-radius: var(--r-sm);
+    background: var(--bg-neutral-fill);
+    color: var(--text-secondary);
+  }
+  .type-cell__label {
+    font-size: var(--text-body);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--lh-body);
+  }
+  .type-cell__hint {
+    margin-top: calc(var(--sp-1) * -1);
+    font-size: var(--text-caption);
+    line-height: var(--lh-caption);
+    color: var(--text-tertiary);
+  }
+  .type-cell__state {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: auto;
+    font-size: var(--text-caption);
+    color: var(--text-secondary);
+  }
+  .type-cell__state .id-row__dot {
+    background: var(--status-success);
+  }
+  /* 表单里的「返回」靠左，取消 / 保存仍在右边 */
+  .type-picker__back {
+    margin-right: auto;
+  }
+
+  /* ── 图标（S3）：首字母六档颜色、用户的图片、编辑表单里的图标格子 ───────── */
+  .icon-picker {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+  }
+  .icon-picker__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, var(--control-h-lg));
+    gap: var(--sp-2);
+  }
+  .icon-cell {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--control-h-lg);
+    height: var(--control-h-lg);
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--separator-subtle);
+    border-radius: var(--r-sm);
+    background: var(--bg-neutral-fill);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: border-color var(--dur-120) ease-out;
+  }
+  .icon-cell:hover {
+    border-color: var(--separator-strong);
+  }
+  /* 选中：设计系统的选中配方（浅蓝底 + 强调色），不另加阴影 */
+  .icon-cell[aria-pressed='true'] {
+    border-color: var(--accent-primary);
+    background: var(--accent-soft);
+    color: var(--accent-primary);
+  }
+  .icon-cell:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+  }
+  .icon-cell:disabled {
+    cursor: default;
+  }
+}

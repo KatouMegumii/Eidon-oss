@@ -2,14 +2,17 @@ import { useState } from 'react'
 import { Modal } from '../../../components/modals/Modal'
 import { Button } from '../../../components/controls/Button'
 import { Input } from '../../../components/controls/Input'
-import { Select } from '../../../components/controls/Select'
 import {
+  CONNECTOR_LABEL,
   secretLabel,
   type ConnectorKind,
   type DataConnection,
   type SaveDataConnectionRequest,
 } from '../../../lib/dataConnectionApi'
-import { McpFields, ServerFields, SqliteFields } from './ConnectionFields'
+import { iconApi, type IconChoice } from '../../../lib/iconApi'
+import { CONNECTOR_BRAND } from '../../../components/icons/autoIcon'
+import { HttpFields, McpFields, ServerFields, SqliteFields } from './ConnectionFields'
+import { IconPicker } from './IconPicker'
 import {
   configFromDraft,
   draftComplete,
@@ -21,16 +24,12 @@ import {
 /**
  * 添加 / 编辑一条数据连接（设置 → 数据接入，OS-04b）。
  *
+ * 类型在进来之前就定了（S2：新增先在类型格子里选；编辑沿用原来的类型），表单里不再换类型，
+ * 想换就「返回」重新选。
+ *
  * 与端点编辑器同一套写法：密钥只进不出，编辑时输入框是空的，**留空 = 不动已存的**。
  * OAuth 的 token 不在这里填：保存后在列表里点「授权」走浏览器。
  */
-
-const KIND_OPTIONS: { value: ConnectorKind; label: string }[] = [
-  { value: 'postgres', label: 'PostgreSQL' },
-  { value: 'mysql', label: 'MySQL / StarRocks / Doris' },
-  { value: 'sqlite', label: 'SQLite' },
-  { value: 'mcp', label: 'MCP' },
-]
 
 /** 草稿还没填对时没有配置（只用来决定显示哪个密钥框；保存时再严格转换并报错）。 */
 function tryConfig(draft: ConnectionDraft) {
@@ -43,22 +42,31 @@ function tryConfig(draft: ConnectionDraft) {
 
 export function ConnectionEditor({
   connection,
+  kind = 'postgres',
+  onBack,
   onClose,
   onSave,
 }: {
   /** 不传 = 新建。 */
   connection?: DataConnection
+  /** 新建时选好的类型（编辑时用连接自己的） */
+  kind?: ConnectorKind
+  /** 新建时回到类型格子 */
+  onBack?: () => void
   onClose: () => void
-  onSave: (request: SaveDataConnectionRequest) => Promise<unknown>
+  /** 保存并交回存好的那条（图标要用它的 id 再设一次） */
+  onSave: (request: SaveDataConnectionRequest) => Promise<DataConnection>
 }) {
   const [label, setLabel] = useState(connection?.label ?? '')
   const [draft, setDraft] = useState<ConnectionDraft>(() =>
-    connection ? draftFromConfig(connection.config) : emptyDraft(),
+    connection ? draftFromConfig(connection.config) : emptyDraft(kind),
   )
   const [secret, setSecret] = useState('')
   const [clearSecret, setClearSecret] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  /** 这次要改的图标；`null` = 不改 */
+  const [icon, setIcon] = useState<IconChoice | null>(null)
 
   const patch = (p: Partial<ConnectionDraft>) => {
     setDraft((d) => ({ ...d, ...p }))
@@ -67,8 +75,7 @@ export function ConnectionEditor({
 
   const config = tryConfig(draft)
   const secretName = config ? secretLabel(config) : null
-  const sameKind = connection?.config.kind === draft.kind
-  const hasStoredSecret = !!connection?.has_secret && sameKind
+  const hasStoredSecret = !!connection?.has_secret
   const canSave = label.trim() !== '' && draftComplete(draft) && !saving
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -77,13 +84,14 @@ export function ConnectionEditor({
     setSaving(true)
     setError(null)
     try {
-      await onSave({
+      const saved = await onSave({
         id: connection?.id ?? null,
         label: label.trim(),
         config: configFromDraft(draft),
         // 输入了 = 换成新的；勾了清除 = 空串（后端删掉）；都没有 = 不动
         secret: secretName && secret ? secret : clearSecret ? '' : null,
       })
+      if (icon) await iconApi.set('connection', saved.id, icon)
       onClose()
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
@@ -92,7 +100,15 @@ export function ConnectionEditor({
   }
 
   return (
-    <Modal title={connection ? '编辑连接' : '添加连接'} onClose={onClose} closeDisabled={saving}>
+    <Modal
+      title={
+        connection
+          ? `编辑 ${CONNECTOR_LABEL[draft.kind]} 连接`
+          : `添加 ${CONNECTOR_LABEL[draft.kind]} 连接`
+      }
+      onClose={onClose}
+      closeDisabled={saving}
+    >
       <form onSubmit={handleSubmit} className="modal-form">
         <div className="modal-form__field">
           <label className="modal-form__label" htmlFor="conn-label">
@@ -107,13 +123,15 @@ export function ConnectionEditor({
             autoFocus
           />
         </div>
+
         <div className="modal-form__field">
-          <span className="modal-form__label">类型</span>
-          <Select
-            ariaLabel="连接类型"
-            value={draft.kind}
-            options={KIND_OPTIONS}
-            onChange={(v) => patch({ kind: v as ConnectorKind })}
+          <span className="modal-form__label">图标</span>
+          <IconPicker
+            current={connection?.icon}
+            name={label}
+            autoBrand={CONNECTOR_BRAND[draft.kind]}
+            value={icon}
+            onChange={(c) => setIcon(c)}
           />
         </div>
 
@@ -121,6 +139,8 @@ export function ConnectionEditor({
           <SqliteFields draft={draft} patch={patch} />
         ) : draft.kind === 'mcp' ? (
           <McpFields draft={draft} patch={patch} />
+        ) : draft.kind === 'http' ? (
+          <HttpFields draft={draft} patch={patch} />
         ) : (
           <ServerFields draft={draft} patch={patch} />
         )}
@@ -156,7 +176,18 @@ export function ConnectionEditor({
 
         {error && <p className="modal-form__error">{error}</p>}
         <div className="modal-form__actions">
-          <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>
+          {onBack && (
+            <Button
+              type="button"
+              variant="outline"
+              className="type-picker__back"
+              onClick={onBack}
+              disabled={saving}
+            >
+              返回
+            </Button>
+          )}
+          <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
             取消
           </Button>
           <Button type="submit" variant="primary" disabled={!canSave}>

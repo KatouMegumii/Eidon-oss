@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -16,6 +16,9 @@ import { describe, expect, it } from 'vitest'
  * 3. **CSP 可以还是 `null`，但必须"有人认领"**。`null` = 没有策略；它不是"没问题"，
  *    而是一个**写明了的已知缺口**（`docs/ENGINEERING.md` §3 的 CSP 那一条，公开与私有仓库都有这份文档）。
  *    哪天那条说明被删了，这条会红 —— 逼着"要么补策略、要么写清楚为什么不做"。
+ * 4. **远端页面没有 IPC**（S6 浏览器登录）。登录窗口加载的是第三方网站：capability 里不许有
+ *    `remote`，任何 capability 的 `windows` 都不许匹配登录窗口 / 隐藏会话窗口的标签前缀
+ *    （前缀从 `services/browser_session/mod.rs` 读，改名不会让这条悄悄失效）。
  */
 
 const ROOT = process.cwd()
@@ -63,5 +66,65 @@ describe('交付配置', () => {
       expect(typeof csp).toBe('string')
       expect(csp.length).toBeGreaterThan(0)
     }
+  })
+})
+
+const CAP_DIR = resolve(ROOT, 'src-tauri/capabilities')
+const capabilities = readdirSync(CAP_DIR)
+  .filter((f) => f.endsWith('.json'))
+  .map((f) => ({
+    file: f,
+    cap: JSON.parse(readFileSync(resolve(CAP_DIR, f), 'utf8')) as {
+      windows?: string[]
+      webviews?: string[]
+      remote?: unknown
+    },
+  }))
+const sessionRs = readFileSync(
+  resolve(ROOT, 'src-tauri/src/services/browser_session/mod.rs'),
+  'utf8',
+)
+const labelPrefix = (name: string) => {
+  const m = new RegExp(`pub const ${name}: &str = "([^"]+)"`).exec(sessionRs)
+  expect(m, `找不到 ${name}`).not.toBeNull()
+  return m![1]
+}
+/** Tauri capability 的 `windows` / `webviews` 是 glob：`*` 匹配任意一串。 */
+const globMatches = (pattern: string, label: string) =>
+  new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`).test(label)
+
+describe('远端页面没有 IPC（S6 浏览器登录）', () => {
+  it('有 capability 文件可查（目录挪了这条要跟着改）', () => {
+    expect(capabilities.length).toBeGreaterThan(0)
+  })
+
+  it('任何 capability 都没有 remote（不给远端地址开 IPC）', () => {
+    for (const { file, cap } of capabilities) {
+      expect(cap.remote, `${file} 里出现了 remote`).toBeUndefined()
+    }
+  })
+
+  it('任何 capability 的 windows / webviews 都匹配不到登录窗口与隐藏会话窗口', () => {
+    const labels = [
+      `${labelPrefix('LOGIN_LABEL_PREFIX')}conn-0123abcd`,
+      `${labelPrefix('HIDDEN_LABEL_PREFIX')}restore-conn-0123abcd`,
+      `${labelPrefix('HIDDEN_LABEL_PREFIX')}clear-conn-0123abcd`,
+    ]
+    for (const { file, cap } of capabilities) {
+      for (const pattern of [...(cap.windows ?? []), ...(cap.webviews ?? [])]) {
+        for (const label of labels) {
+          expect(globMatches(pattern, label), `${file} 的 "${pattern}" 匹配到了 ${label}`).toBe(
+            false,
+          )
+        }
+      }
+    }
+  })
+
+  it('glob 判定本身靠得住（* 能匹配，别的字符按字面）', () => {
+    expect(globMatches('*', 'browser-login-x')).toBe(true)
+    expect(globMatches('browser-*', 'browser-login-x')).toBe(true)
+    expect(globMatches('main', 'browser-login-x')).toBe(false)
+    expect(globMatches('ma.n', 'main')).toBe(false)
   })
 })

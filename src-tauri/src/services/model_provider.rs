@@ -242,6 +242,7 @@ mod tests {
             last_used_at: None,
             has_token: false,
             provider: provider.map(String::from),
+            icon: None,
         }
     }
 

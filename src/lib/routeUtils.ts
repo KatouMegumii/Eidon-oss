@@ -26,7 +26,6 @@ export const ROUTES = {
   settingsShortcutsApp: '/settings/shortcuts/app',
   settingsShortcutsEditor: '/settings/shortcuts/editor',
   settingsShortcutsCanvas: '/settings/shortcuts/canvas',
-  credentials: '/credentials',
   /**
    * 对话（用户 2026-10-19：会话不再弹窗，直接在主视区）。
    *
@@ -70,8 +69,7 @@ export function isSettingsRoute(pathname: string): boolean {
     pathname === ROUTES.settingsStats ||
     pathname === ROUTES.settingsWorkspace ||
     pathname === ROUTES.settingsMemory ||
-    pathname.startsWith(ROUTES.settingsShortcuts) ||
-    pathname === ROUTES.credentials
+    pathname.startsWith(ROUTES.settingsShortcuts)
   )
 }
 

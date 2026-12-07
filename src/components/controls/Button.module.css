@@ -67,6 +67,41 @@
   border-color: transparent;
 }
 
+/* 描边档（2026-12-04）：与 `Select` 默认档（`.sel` + `.sel--md`）同一身 —— 同高、白底、1px 描边、
+   中圆角、控件字号、主文字色。用在「和下拉并排的次要动作」（设置页的行动作、表单的取消 / 返回），
+   让一排控件看起来是一套。hover 走动作行配方（浅蓝底 + 强调色），按下压一档，焦点与 `.sel` 同款。 */
+.btn--outline {
+  height: var(--control-h-md);
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--separator-default);
+  border-radius: var(--r-md);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: var(--text-control);
+  font-weight: var(--font-weight-normal);
+}
+
+.btn--outline:hover:not(:disabled) {
+  border-color: var(--separator-strong);
+  background: var(--accent-soft-hover);
+  color: var(--accent-primary);
+}
+
+.btn--outline:active:not(:disabled) {
+  background: var(--bg-pressed);
+}
+
+.btn--outline:focus-visible {
+  outline: none;
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.btn--outline:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 /* 取当时生效的那版（`import.css` 的：带透明边框 + hover 出现分隔线） */
 .btn--ghost {
   background: transparent;

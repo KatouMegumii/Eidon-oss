@@ -1,0 +1,71 @@
+@layer pages {
+  /* HTTP API 导入的请求表单（`HttpRequestForm`）：左边小标签、右边控件，一行一项。
+     跟着向导懒加载，不进首屏。 */
+  .http-form {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--sp-3);
+    min-height: 0;
+    padding: var(--sp-4);
+    overflow-y: auto;
+  }
+  .http-form__row {
+    display: grid;
+    grid-template-columns: 80px minmax(0, 1fr);
+    align-items: start;
+    gap: var(--sp-3);
+  }
+  .http-form__label {
+    padding-top: 6px;
+    font-size: var(--text-control);
+    color: var(--text-secondary);
+  }
+  .http-form__value {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-1);
+    min-width: 0;
+  }
+  .http-form__inline {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    min-width: 0;
+  }
+  .http-form__grow {
+    flex: 1;
+    min-width: 0;
+  }
+  .http-form__params {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--sp-2);
+  }
+  .http-form__params > .http-form__inline {
+    align-self: stretch;
+  }
+  .http-form__body {
+    min-height: 96px;
+    font-family: var(--font-mono);
+    font-size: var(--text-control);
+    resize: vertical;
+  }
+  .http-form__body[aria-invalid='true'] {
+    border-color: var(--status-error);
+  }
+  .http-form__error {
+    font-size: var(--text-caption);
+    color: var(--status-error);
+  }
+  /* 参数名与分页参数名：定宽，值那一格占满剩下的 */
+  .http-form__name {
+    flex: 0 0 160px;
+    width: 160px;
+  }
+  .http-form__inline > .http-form__grow {
+    flex: 1;
+    width: auto;
+  }
+}

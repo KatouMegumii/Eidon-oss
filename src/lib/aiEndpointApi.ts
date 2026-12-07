@@ -4,6 +4,7 @@
  * 端点原来是**硬编码在 Rust 里**的一个常量，所以用户换不了。现在它是数据：
  * 每个端点有名字、协议、base URL，以及自己的一份 token（token 在 Keychain，**不进前端**）。
  */
+import type { IconView } from './iconApi'
 import { invoke } from './invoke'
 
 /**
@@ -28,6 +29,8 @@ export interface AiEndpoint {
   has_token: boolean
   /** 凭据来源：`null` = 手填；否则是给 token 的模型提供方插件（OS-04c）。 */
   provider?: string | null
+  /** 用户选的图标；没有 = 自动（S3，按 base URL 认常见服务） */
+  icon?: IconView | null
 }
 
 /** 端点的额度：只有模型提供方给得出。 */

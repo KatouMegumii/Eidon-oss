@@ -47,7 +47,7 @@ test('页面编辑器：挂载工作台、上下文是 项目 / 页面', async (
   await expectClean(page, pageErrors)
 })
 
-test('设置默认页：账户 / 模型 / 数据 / 用量 四块', async ({ page }) => {
+test('设置默认页：用量 / 账户 / 模型 / 数据 四块（用量在最上面）', async ({ page }) => {
   const pageErrors = await open(page, '/settings/stats')
   const block = (name: string) =>
     page
@@ -55,18 +55,29 @@ test('设置默认页：账户 / 模型 / 数据 / 用量 四块', async ({ page
       .filter({ has: page.getByRole('heading', { name, exact: true }) })
 
   await expect(page.getByText('统计与凭证').first()).toBeVisible()
-  for (const title of ['账户', '模型', '数据', '用量']) {
+  for (const title of ['用量', '账户', '模型', '数据']) {
     await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible()
   }
-  // 账户：本机资料一行（首字母头像 + 名字 + 改名）
+  // 块的先后：用量在最上面
+  await expect(page.locator('.settings-block__title')).toHaveText(['用量', '账户', '模型', '数据'])
+  // 账户：一张卡，本机资料一行（首字母头像 + 名字 + 改名）
   await expect(block('账户').getByText('e2e', { exact: true })).toBeVisible()
   await expect(block('账户').getByRole('button', { name: '改名' })).toBeVisible()
-  // 模型：用户自建的端点（名字 + 地址）
-  await expect(block('模型').getByText('本地 Ollama')).toBeVisible()
-  await expect(block('模型').getByText('http://localhost:11434/v1')).toBeVisible()
-  // 数据：内核的连接（类型 · 地址），OAuth 没授权的才提一句
+  // 模型：用户自建的端点一行（名字 + 协议 · 主机）；点行原地展开模型清单
+  const ollama = block('模型').getByRole('button', { name: '本地 Ollama', exact: true })
+  await expect(block('模型').getByText('OpenAI 兼容 · localhost:11434')).toBeVisible()
+  await ollama.press('Enter')
+  await expect(ollama).toHaveAttribute('aria-expanded', 'true')
+  await expect(block('模型').getByRole('region', { name: '本地 Ollama' })).toBeVisible()
+  // 数据：内核的连接（类型 · 地址）；OAuth 没授权的状态是「需授权」，主要动作是「授权」
   await expect(block('数据').getByText('订单库')).toBeVisible()
-  await expect(block('数据').getByText(/MCP · .* · 未授权/)).toBeVisible()
+  await expect(block('数据').getByText('需授权')).toBeVisible()
+  await expect(block('数据').getByRole('button', { name: '授权', exact: true })).toBeVisible()
+  // 其余动作在 ⋯ 里
+  await block('数据').getByRole('button', { name: '订单库 的更多操作' }).click()
+  await expect(page.getByRole('menuitem', { name: '编辑' })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: '删除' })).toBeVisible()
+  await page.keyboard.press('Escape')
   // 用量：粒度页签在块标题右侧
   for (const label of ['每日', '每周', '累计']) {
     await expect(block('用量').getByRole('tab', { name: label })).toBeVisible()
@@ -84,6 +95,74 @@ test('设置默认页：账户 / 模型 / 数据 / 用量 四块', async ({ page
       .first()
       .evaluate((el) => getComputedStyle(el).transform),
   ).not.toBe('none')
+
+  await expectClean(page, pageErrors)
+})
+
+test('新增先选类型：数据选 PostgreSQL 进表单（类型已定），模型选预设填好地址', async ({ page }) => {
+  const pageErrors = await open(page, '/settings/stats')
+  const block = (name: string) =>
+    page
+      .locator('.settings-block')
+      .filter({ has: page.getByRole('heading', { name, exact: true }) })
+
+  await block('数据').getByRole('button', { name: '添加连接' }).click()
+  const picker = page.getByRole('dialog', { name: '添加连接' })
+  // 方向键在格子之间走，Enter 选中
+  await expect(picker.getByRole('button', { name: 'PostgreSQL' })).toBeFocused()
+  await page.keyboard.press('ArrowRight')
+  await expect(picker.getByRole('button', { name: 'MySQL' })).toBeFocused()
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('Enter')
+  const form = page.getByRole('dialog', { name: '添加 PostgreSQL 连接' })
+  await expect(form.getByLabel('名称')).toBeVisible()
+  await expect(form.getByRole('button', { name: '连接类型' })).toHaveCount(0)
+  await form.getByRole('button', { name: '取消' }).click()
+
+  await block('模型').getByRole('button', { name: '添加端点' }).click()
+  await page
+    .getByRole('dialog', { name: '添加端点' })
+    .getByRole('button', { name: 'DeepSeek' })
+    .click()
+  const endpoint = page.getByRole('dialog', { name: '添加 DeepSeek' })
+  await expect(endpoint.getByLabel('Base URL')).toHaveValue('https://api.deepseek.com')
+  await endpoint.getByRole('button', { name: '返回' }).click()
+  await expect(page.getByRole('dialog', { name: '添加端点' })).toBeVisible()
+
+  await expectClean(page, pageErrors)
+})
+
+test('HTTP API 导入：第一步是请求表单（不是 SQL 编辑器），记录路径对了才有预览', async ({
+  page,
+}) => {
+  const pageErrors = await open(page, '/datasets')
+  await page.getByRole('button', { name: '新建数据集' }).click()
+  // S5：已存的连接直接列在菜单里，选它就进向导并预选它
+  await page.getByRole('menuitem', { name: /订单接口/ }).click()
+  await expect(page.getByText('从HTTP API导入')).toBeVisible()
+  // 连接只列 HTTP API 那几条
+  await expect(page.getByRole('button', { name: '连接', exact: true })).toContainText('订单接口')
+  await expect(page.locator('.monaco-editor')).toHaveCount(0)
+
+  await page.getByLabel('请求').fill('orders')
+  await page.getByRole('button', { name: '添加参数' }).click()
+  await page.getByLabel('参数 1 名').fill('status')
+  await page.getByLabel('参数 1 值').fill('paid')
+
+  // 记录路径不对：后端的原因原样摆出来
+  await page.getByLabel('记录路径').fill('items')
+  await page.getByRole('button', { name: /运行/ }).click()
+  await expect(page.getByText('响应里找不到记录路径「items」')).toBeVisible()
+
+  await page.getByLabel('记录路径').fill('data.items')
+  await page.getByRole('button', { name: /运行/ }).click()
+  await expect(page.getByText('3 列 · 前 2 行')).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: 'customer.name' })).toBeVisible()
+
+  // 分页：选了页码分页才出现它的参数
+  await page.getByRole('button', { name: '分页', exact: true }).click()
+  await page.getByRole('option', { name: '页码 + 每页条数' }).click()
+  await expect(page.getByLabel('页码参数')).toHaveValue('page')
 
   await expectClean(page, pageErrors)
 })

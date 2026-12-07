@@ -4,12 +4,14 @@
 //! the sync call.
 
 use crate::commands::global_db_lock_cmd;
+use crate::commands::icons::{forget_icon, icon_of};
 use crate::domain::ai_endpoint::{AiEndpoint, EndpointQuota, SaveAiEndpointRequest};
 use crate::domain::ai_proxy::AiProxyRequest;
 use crate::error::CommandResult;
 use crate::services::ai_endpoint as svc;
 use crate::services::ai_endpoint_probe::{EndpointModel, EndpointTestResult};
 use crate::services::ai_proxy;
+use crate::services::icons::IconTarget;
 use crate::services::model_provider as providers;
 use crate::state::AppState;
 use tauri::State;
@@ -17,7 +19,11 @@ use tauri::State;
 #[tauri::command(rename_all = "snake_case")]
 pub fn ai_endpoints_list(state: State<'_, AppState>) -> CommandResult<Vec<AiEndpoint>> {
     let conn = global_db_lock_cmd(&state)?;
-    Ok(svc::list(&conn)?)
+    let mut list = svc::list(&conn)?;
+    for ep in &mut list {
+        ep.icon = icon_of(&conn, &state, IconTarget::Endpoint, &ep.id);
+    }
+    Ok(list)
 }
 
 #[tauri::command(rename_all = "snake_case")]
@@ -26,7 +32,9 @@ pub fn ai_endpoint_save(
     state: State<'_, AppState>,
 ) -> CommandResult<AiEndpoint> {
     let conn = global_db_lock_cmd(&state)?;
-    Ok(svc::save(&conn, &request)?)
+    let mut saved = svc::save(&conn, &request)?;
+    saved.icon = icon_of(&conn, &state, IconTarget::Endpoint, &saved.id);
+    Ok(saved)
 }
 
 /// 端点先取好、锁放掉，再进网络（不拿锁跨 await）。token 交给模型提供方或密钥存储（OS-04c）。
@@ -63,7 +71,13 @@ pub async fn ai_endpoint_test(
     state: State<'_, AppState>,
 ) -> CommandResult<EndpointTestResult> {
     let endpoint = endpoint_of(&state, &id)?;
-    Ok(providers::test_for(&state.model_providers, &state.provider_ctx(), &endpoint, &model).await?)
+    Ok(providers::test_for(
+        &state.model_providers,
+        &state.provider_ctx(),
+        &endpoint,
+        &model,
+    )
+    .await?)
 }
 
 /// Stream one agent LLM call through the backend's credential (P7).
@@ -94,8 +108,7 @@ pub async fn ai_proxy_stream(
     let refresh = |status| {
         providers::refresh_after_rejection(&state.model_providers, &ctx, &endpoint, status)
     };
-    let result =
-        ai_proxy::proxy_stream(&app, request, &endpoint, token, refresh, cancel_rx).await;
+    let result = ai_proxy::proxy_stream(&app, request, &endpoint, token, refresh, cancel_rx).await;
     state.ai_proxy_registry.remove(&session_id);
     Ok(result?)
 }
@@ -110,5 +123,9 @@ pub fn cancel_ai_proxy(session_id: String, state: State<'_, AppState>) -> Comman
 #[tauri::command(rename_all = "snake_case")]
 pub fn ai_endpoint_delete(id: String, state: State<'_, AppState>) -> CommandResult<bool> {
     let conn = global_db_lock_cmd(&state)?;
-    Ok(svc::delete(&conn, &id)?)
+    let removed = svc::delete(&conn, &id)?;
+    if removed {
+        forget_icon(&state, IconTarget::Endpoint, &id);
+    }
+    Ok(removed)
 }

@@ -108,6 +108,7 @@ pub(crate) fn global_db_lock_cmd<S: std::ops::Deref<Target = AppState>>(
 }
 pub mod ai_endpoint;
 pub mod data_connection;
+pub mod icons;
 pub mod secrets;
 
 #[cfg(test)]

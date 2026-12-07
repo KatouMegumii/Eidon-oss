@@ -68,3 +68,16 @@ apart from resolving each theme's "include" chain into one file, from:
    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
    SOFTWARE.
+
+--------------------------------------------------------------------------------
+
+The brand icons in src/components/icons/brandIcons.ts (PostgreSQL,
+MySQL, SQLite, Model Context Protocol, OpenAI, Anthropic, DeepSeek, OpenRouter,
+Ollama) are the SVG path data of the corresponding icons from:
+
+3. Simple Icons 16.39.0
+   Source: https://simpleicons.org (https://github.com/simple-icons/simple-icons)
+   License: CC0 1.0 Universal (public domain dedication) for the icon data.
+   The names and logos are trademarks of their respective owners. Eidon uses them
+   only to label connections and endpoints to those products; this does not imply
+   endorsement. The icons are drawn in a single color that follows the theme.

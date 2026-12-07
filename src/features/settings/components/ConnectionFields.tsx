@@ -1,10 +1,17 @@
+import { useState } from 'react'
 import { open } from '@tauri-apps/plugin-dialog'
 import { FolderOpen } from 'lucide-react'
+import { CollapsibleSection } from '../../../components/controls/CollapsibleSection'
 import { Input } from '../../../components/controls/Input'
 import { Select } from '../../../components/controls/Select'
 import { IconButton } from '../../../components/controls/IconButton'
-import type { McpAuth, TlsMode } from '../../../lib/dataConnectionApi'
-import { DEFAULT_PORT, type ConnectionDraft } from './connectionDraft'
+import type { HttpAuth, McpAuth, TlsMode } from '../../../lib/dataConnectionApi'
+import {
+  COOKIE_HEADER_REFUSED,
+  DEFAULT_PORT,
+  isCookieHeaderName,
+  type ConnectionDraft,
+} from './connectionDraft'
 
 /**
  * 连接编辑器里按类型变化的那几组字段（OS-04b）。外观全用 `modal-form` 一套，不另起样式。
@@ -22,6 +29,15 @@ const AUTH_OPTIONS: { value: McpAuth; label: string }[] = [
   { value: 'none', label: '无' },
   { value: 'bearer', label: 'Bearer Token' },
   { value: 'oauth', label: 'OAuth' },
+]
+
+const HTTP_AUTH_OPTIONS: { value: HttpAuth; label: string }[] = [
+  { value: 'none', label: '无' },
+  { value: 'bearer', label: 'Bearer Token' },
+  { value: 'header', label: '自定义请求头' },
+  { value: 'basic', label: 'Basic' },
+  { value: 'oauth', label: 'OAuth' },
+  { value: 'browser', label: '浏览器登录' },
 ]
 
 function Field({ id, label, children }: { id?: string; label: string; children: React.ReactNode }) {
@@ -167,43 +183,149 @@ export function McpFields({ draft, patch }: { draft: ConnectionDraft; patch: Pat
           onChange={(v) => patch({ auth: v as McpAuth })}
         />
       </Field>
-      {draft.auth === 'oauth' && (
-        <>
-          <Field id="conn-authz" label="授权地址">
-            <Text
-              id="conn-authz"
-              value={draft.authorizeUrl}
-              onChange={(authorizeUrl) => patch({ authorizeUrl })}
-            />
-          </Field>
-          <Field id="conn-token-url" label="Token 地址">
-            <Text
-              id="conn-token-url"
-              value={draft.tokenUrl}
-              onChange={(tokenUrl) => patch({ tokenUrl })}
-            />
-          </Field>
-          <div className="conn-editor__pair">
-            <Field id="conn-register" label="注册地址">
-              <Text
-                id="conn-register"
-                value={draft.registerUrl}
-                onChange={(registerUrl) => patch({ registerUrl })}
-              />
-            </Field>
-            <Field id="conn-client" label="Client ID">
-              <Text
-                id="conn-client"
-                value={draft.clientId}
-                onChange={(clientId) => patch({ clientId })}
-              />
-            </Field>
-          </div>
-          <Field id="conn-scope" label="Scope">
-            <Text id="conn-scope" value={draft.scope} onChange={(scope) => patch({ scope })} />
-          </Field>
-        </>
+      {draft.auth === 'oauth' && <OAuthFields draft={draft} patch={patch} />}
+    </>
+  )
+}
+
+/** OAuth 的几个地址（MCP 与 HTTP API 共用）。 */
+function OAuthFields({ draft, patch }: { draft: ConnectionDraft; patch: Patch }) {
+  return (
+    <>
+      <Field id="conn-authz" label="授权地址">
+        <Text
+          id="conn-authz"
+          value={draft.authorizeUrl}
+          onChange={(authorizeUrl) => patch({ authorizeUrl })}
+        />
+      </Field>
+      <Field id="conn-token-url" label="Token 地址">
+        <Text
+          id="conn-token-url"
+          value={draft.tokenUrl}
+          onChange={(tokenUrl) => patch({ tokenUrl })}
+        />
+      </Field>
+      <div className="conn-editor__pair">
+        <Field id="conn-register" label="注册地址">
+          <Text
+            id="conn-register"
+            value={draft.registerUrl}
+            onChange={(registerUrl) => patch({ registerUrl })}
+          />
+        </Field>
+        <Field id="conn-client" label="Client ID">
+          <Text
+            id="conn-client"
+            value={draft.clientId}
+            onChange={(clientId) => patch({ clientId })}
+          />
+        </Field>
+      </div>
+      <Field id="conn-scope" label="Scope">
+        <Text id="conn-scope" value={draft.scope} onChange={(scope) => patch({ scope })} />
+      </Field>
+    </>
+  )
+}
+
+/** HTTP API：根地址 + 认证（每次取数的路径与参数在导入向导里填）。 */
+export function HttpFields({ draft, patch }: { draft: ConnectionDraft; patch: Patch }) {
+  return (
+    <>
+      <Field id="conn-base" label="根地址">
+        <Text
+          id="conn-base"
+          value={draft.baseUrl}
+          onChange={(baseUrl) => patch({ baseUrl })}
+          placeholder="https://api.example.com/v1"
+        />
+      </Field>
+      <Field label="认证">
+        <Select
+          ariaLabel="认证"
+          value={draft.httpAuth}
+          options={HTTP_AUTH_OPTIONS}
+          onChange={(v) => patch({ httpAuth: v as HttpAuth })}
+        />
+      </Field>
+      {draft.httpAuth === 'header' && (
+        <Field id="conn-header" label="请求头名">
+          <Text
+            id="conn-header"
+            value={draft.headerName}
+            onChange={(headerName) => patch({ headerName })}
+            placeholder="X-Api-Key"
+          />
+          {isCookieHeaderName(draft.headerName) && (
+            <p className="modal-form__error" role="alert">
+              {COOKIE_HEADER_REFUSED}
+            </p>
+          )}
+        </Field>
       )}
+      {draft.httpAuth === 'basic' && (
+        <Field id="conn-basic-user" label="用户名">
+          <Text
+            id="conn-basic-user"
+            value={draft.basicUser}
+            onChange={(basicUser) => patch({ basicUser })}
+          />
+        </Field>
+      )}
+      {draft.httpAuth === 'oauth' && <OAuthFields draft={draft} patch={patch} />}
+      {draft.httpAuth === 'browser' && <BrowserLoginFields draft={draft} patch={patch} />}
+    </>
+  )
+}
+
+/** 浏览器登录（S6）：登录地址（缺省 = 根地址）、检测路径；CSRF 映射收在折叠区里。 */
+function BrowserLoginFields({ draft, patch }: { draft: ConnectionDraft; patch: Patch }) {
+  const [csrfOpen, setCsrfOpen] = useState(!!(draft.csrfCookie || draft.csrfHeader))
+  return (
+    <>
+      <Field id="conn-login-url" label="登录地址">
+        <Text
+          id="conn-login-url"
+          value={draft.loginUrl}
+          onChange={(loginUrl) => patch({ loginUrl })}
+          placeholder={draft.baseUrl.trim() || 'https://sso.example.com/login'}
+        />
+      </Field>
+      <Field id="conn-check-path" label="检测路径">
+        <Text
+          id="conn-check-path"
+          value={draft.checkPath}
+          onChange={(checkPath) => patch({ checkPath })}
+          placeholder="api/user/current"
+        />
+      </Field>
+      <CollapsibleSection
+        title={<span className="modal-form__label">CSRF</span>}
+        open={csrfOpen}
+        onToggle={() => setCsrfOpen((v) => !v)}
+        className="conn-editor__more"
+        bodyClassName="conn-editor__more-body"
+      >
+        <div className="conn-editor__pair">
+          <Field id="conn-csrf-cookie" label="Cookie 名">
+            <Text
+              id="conn-csrf-cookie"
+              value={draft.csrfCookie}
+              onChange={(csrfCookie) => patch({ csrfCookie })}
+              placeholder="XSRF-TOKEN"
+            />
+          </Field>
+          <Field id="conn-csrf-header" label="请求头名">
+            <Text
+              id="conn-csrf-header"
+              value={draft.csrfHeader}
+              onChange={(csrfHeader) => patch({ csrfHeader })}
+              placeholder="X-XSRF-TOKEN"
+            />
+          </Field>
+        </div>
+      </CollapsibleSection>
     </>
   )
 }

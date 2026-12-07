@@ -6,7 +6,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::domain::data_connection::{McpAuth, McpConfig};
+use crate::domain::data_connection::{McpAuth, McpConfig, McpOAuthConfig};
 use crate::error::AppError;
 use crate::services::mcp_client::{table_from_tool_result, McpSession};
 use crate::services::oauth_pkce;
@@ -63,6 +63,11 @@ pub async fn authorize(cfg: &McpConfig) -> Result<String, AppError> {
         .oauth
         .as_ref()
         .ok_or_else(|| AppError::InvalidInput("这条连接没有配置 OAuth".into()))?;
+    authorize_oauth(oauth, &cfg.url).await
+}
+
+/// OAuth 授权码 + PKCE（MCP 与 HTTP API 共用）：`resource` 是要访问的那个服务的地址。
+pub async fn authorize_oauth(oauth: &McpOAuthConfig, resource: &str) -> Result<String, AppError> {
     let client = http()?;
     let client_id = match (&oauth.client_id, &oauth.register_url) {
         (Some(id), _) => id.clone(),
@@ -82,7 +87,7 @@ pub async fn authorize(cfg: &McpConfig) -> Result<String, AppError> {
             token_url: &oauth.token_url,
             client_id: &client_id,
             scope: oauth.scope.as_deref(),
-            resource: Some(&cfg.url),
+            resource: Some(resource),
         },
         CALLBACK,
         oauth_pkce::open_in_browser,
@@ -108,6 +113,21 @@ async fn auth_headers(
             ))
         }
         McpAuth::Oauth => {
+            let oauth = cfg.oauth.as_ref();
+            let (value, renewed) = oauth_bearer(oauth, secret).await?;
+            Ok((vec![("Authorization".into(), value)], renewed))
+        }
+    }
+}
+
+/// OAuth 模式的 `Authorization` 值；token 快过期就先续，续出来的新 JSON 一并返回（调用方存）。
+/// MCP 与 HTTP API 共用。
+pub async fn oauth_bearer(
+    oauth: Option<&McpOAuthConfig>,
+    secret: Option<&str>,
+) -> Result<(String, Option<String>), AppError> {
+    {
+        {
             let raw = secret.ok_or_else(|| {
                 AppError::InvalidInput("这条连接还没授权：到设置 → 数据接入点「授权」".into())
             })?;
@@ -118,9 +138,7 @@ async fn auth_headers(
                 .expires_at
                 .is_some_and(|e| e - now_secs() < REFRESH_MARGIN_SECS);
             if expiring {
-                let (Some(refresh), Some(oauth)) =
-                    (tokens.refresh_token.clone(), cfg.oauth.as_ref())
-                else {
+                let (Some(refresh), Some(oauth)) = (tokens.refresh_token.clone(), oauth) else {
                     return Err(AppError::InvalidInput("授权已过期，请重新授权".into()));
                 };
                 let set =
@@ -142,13 +160,7 @@ async fn auth_headers(
                         .map_err(|e| AppError::Internal(format!("serialize tokens: {e}")))?,
                 );
             }
-            Ok((
-                vec![(
-                    "Authorization".into(),
-                    format!("Bearer {}", tokens.access_token),
-                )],
-                renewed,
-            ))
+            Ok((format!("Bearer {}", tokens.access_token), renewed))
         }
     }
 }

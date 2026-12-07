@@ -40,11 +40,31 @@ async function expandTranscript(page) {
   await settle(page, 400)
 }
 
-/** 截一块区域（几个元素的外接框加边距），不是整屏。 */
+/** 设置页的一块（用量 / 账户 / 模型 / 数据）。 */
+const block = (page, title) =>
+  page
+    .locator('.settings-block')
+    .filter({ has: page.getByRole('heading', { name: title, exact: true }) })
+
+/** 把设置页的某一块滚到顶上（用量在最上面，模型与数据在它下面）。 */
+async function scrollToBlock(page, title) {
+  await block(page, title).evaluate((el) => {
+    el.scrollIntoView({ block: 'start' })
+    // 停在顶栏下面留一点空，上一块的底边藏到顶栏后面（不露半行）
+    const bar = document.querySelector('[role="banner"]')?.getBoundingClientRect().bottom ?? 0
+    let scroller = el.parentElement
+    while (scroller && scroller.scrollHeight <= scroller.clientHeight)
+      scroller = scroller.parentElement
+    if (scroller) scroller.scrollTop += el.getBoundingClientRect().top - bar - 24
+  })
+  await settle(page, 500)
+}
+
+/** 截一块区域（几个元素的外接框加边距），不是整屏。`selectors` 也可以是 Locator。 */
 async function clipOf(page, selectors, pad = 32) {
   const boxes = []
   for (const s of selectors) {
-    const box = await page.locator(s).first().boundingBox()
+    const box = await (typeof s === 'string' ? page.locator(s) : s).first().boundingBox()
     if (box) boxes.push(box)
   }
   const x = Math.max(0, Math.min(...boxes.map((b) => b.x)) - pad)
@@ -62,14 +82,16 @@ const SHOTS = {
     await open(page, '/datasets')
     await page.getByRole('button', { name: '新建数据集' }).click()
     await settle(page)
-    // 列表右上角那一块：数据集表格 + 五种来源的菜单
-    return { clip: { x: 282, y: 0, width: 1158, height: 260 } }
+    // 列表右上角那一块：数据集表格 + 来源菜单（文件、粘贴、已存的连接、添加连接、复合）
+    const menu = await page.locator('.import-source-menu__panel').boundingBox()
+    return { clip: { x: 282, y: 0, width: 1158, height: Math.min(900, menu.y + menu.height + 32) } }
   },
   'import-database': async (page) => {
     await open(page, '/datasets')
     await page.getByRole('button', { name: '新建数据集' }).click()
     await settle(page, 400)
-    await page.getByRole('button', { name: '数据库', exact: true }).click()
+    // 菜单里直接列着已存的连接：选它就进数据库向导，连接已经选好
+    await page.getByRole('menuitem', { name: /订单库/ }).click()
     await settle(page, 1500)
     // 走剪贴板粘贴：逐行输入会被 Monaco 的自动缩进叠成阶梯
     await page.evaluate((text) => navigator.clipboard.writeText(text), SQL)
@@ -100,7 +122,10 @@ const SHOTS = {
     await settle(page, 600)
   },
   models: async (page) => {
+    // 用量在最上面；窗口高一点，账户、模型与数据三块一屏看全
+    await page.setViewportSize({ width: 1440, height: 1010 })
     await open(page, '/settings/stats')
+    await scrollToBlock(page, '账户')
   },
   // 下面两张只截卡片那一块（介绍站的三项能力用）；README 用的是整屏的 models
   workspace: async (page) => {
@@ -109,7 +134,8 @@ const SHOTS = {
   },
   connections: async (page) => {
     await open(page, '/settings/stats')
-    return { clip: { x: 345, y: 206, width: 1030, height: 566 } }
+    await scrollToBlock(page, '模型')
+    return { clip: await clipOf(page, [block(page, '模型'), block(page, '数据')], 24) }
   },
 }
 

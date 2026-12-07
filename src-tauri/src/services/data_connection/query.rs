@@ -1,6 +1,7 @@
 //! 对一条连接做的三件事（异步、不拿 DB 锁）：测试、预览、取完整结果落 CSV。
 //!
-//! 按连接类型分发到 `drivers`（三种数据库）或 `mcp`。MCP 的 OAuth 续期会产出新的 token JSON，
+//! 按连接类型分发到 `drivers`（三种数据库）、`mcp` 或 `http`。`query` 对数据库 / MCP 是 SQL，
+//! 对 HTTP API 是请求的 JSON 描述（`http::HttpRequest`）。MCP 的 OAuth 续期会产出新的 token JSON，
 //! 作为 `renewed` 交回调用方存进 Keychain —— 这里不碰存储。
 
 use std::time::Duration;
@@ -9,6 +10,7 @@ use crate::domain::data_connection::{ConnectionConfig, DataConnection, FetchedRe
 use crate::error::AppError;
 
 use super::drivers::{self, RowSink};
+use super::http::{self, HttpRequest};
 use super::mcp;
 use super::sink::{self, CsvSink, PreviewSink};
 
@@ -34,14 +36,32 @@ async fn timed<T>(
 }
 
 async fn run_query(
+    id: &str,
     config: &ConnectionConfig,
     secret: Option<&str>,
-    sql: &str,
+    query: &str,
+    preview: bool,
     sink: &mut dyn RowSink,
 ) -> Result<Option<String>, AppError> {
     match config {
-        ConnectionConfig::Mcp(c) => mcp::run(c, secret, sql, sink).await,
-        other => drivers::run(other, secret, sql, sink).await.map(|()| None),
+        ConnectionConfig::Mcp(c) => mcp::run(c, secret, query, sink).await,
+        ConnectionConfig::Http(c) => {
+            http::run(id, c, secret, &HttpRequest::parse(query)?, preview, sink).await
+        }
+        other => drivers::run(other, secret, query, sink)
+            .await
+            .map(|()| None),
+    }
+}
+
+/// 数据库 / MCP 的 SQL 先过只读检查；HTTP 的请求描述在驱动里校验。
+fn checked_query(config: &ConnectionConfig, query: &str) -> Result<String, AppError> {
+    match config {
+        ConnectionConfig::Http(_) => {
+            HttpRequest::parse(query)?;
+            Ok(query.to_string())
+        }
+        _ => drivers::checked_sql(query),
     }
 }
 
@@ -53,6 +73,13 @@ pub async fn test(
         match &conn.config {
             ConnectionConfig::Mcp(c) => {
                 let (message, renewed) = mcp::test(c, secret).await?;
+                Ok(WithRenewal {
+                    value: message,
+                    renewed,
+                })
+            }
+            ConnectionConfig::Http(c) => {
+                let (message, renewed) = http::test(&conn.id, c, secret).await?;
                 Ok(WithRenewal {
                     value: message,
                     renewed,
@@ -70,22 +97,23 @@ pub async fn test(
     .await
 }
 
-/// 预览前 [`PREVIEW_ROWS`] 行。数据库在库端包一层 LIMIT；MCP 整个结果回来后只留前面几行。
+/// 预览前 [`PREVIEW_ROWS`] 行。数据库在库端包一层 LIMIT；MCP 整个结果回来后只留前面几行；
+/// HTTP 只取第一页。
 pub async fn preview(
     conn: &DataConnection,
     secret: Option<&str>,
     sql: &str,
 ) -> Result<WithRenewal<QueryTable>, AppError> {
-    let sql = drivers::checked_sql(sql)?;
+    let sql = checked_query(&conn.config, sql)?;
     let run_sql = match conn.config {
-        ConnectionConfig::Mcp(_) => sql,
+        ConnectionConfig::Mcp(_) | ConnectionConfig::Http(_) => sql,
         _ => drivers::preview_sql(&sql, PREVIEW_ROWS),
     };
     let mut sink = PreviewSink::new(PREVIEW_ROWS);
     let renewed = timed(
         PREVIEW_TIMEOUT,
         "预览",
-        run_query(&conn.config, secret, &run_sql, &mut sink),
+        run_query(&conn.id, &conn.config, secret, &run_sql, true, &mut sink),
     )
     .await?;
     Ok(WithRenewal {
@@ -115,13 +143,13 @@ pub async fn fetch(
     fetch_id: &str,
     on_progress: impl FnMut(u64) + Send,
 ) -> Result<WithRenewal<FetchedResult>, AppError> {
-    let sql = drivers::checked_sql(sql)?;
+    let sql = checked_query(&conn.config, sql)?;
     let path = fetch_path(fetch_id)?;
     let mut csv = CsvSink::create(&path, on_progress)?;
     let outcome = timed(
         FETCH_TIMEOUT,
         "取数",
-        run_query(&conn.config, secret, &sql, &mut csv),
+        run_query(&conn.id, &conn.config, secret, &sql, false, &mut csv),
     )
     .await;
     let renewed = match outcome {
@@ -169,6 +197,8 @@ mod tests {
             has_secret: false,
             created_at: 0,
             last_used_at: None,
+            icon: None,
+            session: None,
         };
         (dir, conn)
     }

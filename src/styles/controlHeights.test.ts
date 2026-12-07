@@ -74,6 +74,8 @@ const ALLOWED = [
   // 字段角色那三档（自动 / 维度 / 度量）：与上面那排「空值预设」同高同圆角，
   // 同一屏里的两组小选择器不该长得不一样。它们是**行内标签**，不是主控件。
   'import.css .fmt-editor__role-btn 20',
+  // 导入菜单 / 「更多连接」里每行前面的图标格（品牌标 / 首字母 / 用户图片）：装饰件，不是控件（S5）。
+  'import.css .import-source-menu__panel .sel__opt-icon, .connection-search .sel__opt-icon 20',
   'modeling.css .cjoin__pill 26',
   'states.css .skel-title 26',
   'states.css .skel-chip 22',

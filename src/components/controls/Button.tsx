@@ -17,7 +17,7 @@ import styles from './Button.module.css'
  *   <Button variant="tool" iconOnly title="撤销"><Undo size={14} /></Button>
  *   <Button variant="secondary" size="sm" className="dataset-card__action">…</Button>
  */
-export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'tool'
+export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'danger' | 'ghost' | 'tool'
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant
@@ -37,6 +37,8 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 const VARIANT_CLASS: Record<ButtonVariant, string> = {
   primary: styles.btnPrimary,
   secondary: styles.btnSecondary,
+  /** 与 `Select` 默认档同一身：设置里和下拉并排的次要动作 */
+  outline: styles.btnOutline,
   danger: styles.btnDanger,
   ghost: styles.btnGhost,
   tool: styles.btnTool,

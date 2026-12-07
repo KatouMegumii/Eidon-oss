@@ -30,9 +30,11 @@ use commands::ai_endpoint::{
 };
 use commands::data_connection::{
     data_connection_authorize, data_connection_cancel_fetch, data_connection_delete,
+    data_connection_login, data_connection_login_cancel, data_connection_logout,
     data_connection_fetch, data_connection_preview, data_connection_save, data_connection_test,
     data_connections_list,
 };
+use commands::icons::{icon_pick_image, icon_set};
 use commands::dataset::{
     add_project_dataset_link, archive_dataset, create_composite_dataset, create_dataset,
     create_dataset_version, create_workspace_dataset, dataset_usage, delete_creating_version,
@@ -188,7 +190,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .manage({
-            let state = AppState::new(conn, global_conn, workspace, app_dir);
+            let state = AppState::new(conn, global_conn, workspace, app_dir.clone());
             // 内核自己的两种查询来源（数据库 / MCP，OS-04b）：与插件走同一张表。
             services::data_connection::origin::register(&state.sources)
                 .expect("register core query sources");
@@ -206,6 +208,12 @@ pub fn run() {
             let pages_handle = app.handle().clone();
             let pages_dir = projects_dir.clone();
             std::thread::spawn(move || watch_pages_dir(pages_dir, pages_handle));
+            // HTTP API 的浏览器登录（S6）：会话存储的位置；登录过的连接静默恢复会话。
+            services::browser_session::init(app.handle().clone(), &app_dir);
+            commands::data_connection::restore_browser_sessions(
+                app.handle().clone(),
+                &app.state::<AppState>(),
+            );
             Ok(())
         })
         .invoke_handler(with_plugin_commands(tauri::generate_handler![
@@ -241,9 +249,14 @@ pub fn run() {
             data_connection_delete,
             data_connection_test,
             data_connection_authorize,
+            data_connection_login,
+            data_connection_login_cancel,
+            data_connection_logout,
             data_connection_preview,
             data_connection_fetch,
             data_connection_cancel_fetch,
+            icon_pick_image,
+            icon_set,
             agent_run_record,
             agent_runs_list,
             agent_token_activity,

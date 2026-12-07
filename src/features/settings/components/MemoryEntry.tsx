@@ -77,15 +77,10 @@ export function MemoryEntry({
                 onChange={(event) => onDraft(event.target.value)}
               />
               <div className="mem-item__editor-actions">
-                <Button variant="ghost" size="sm" onClick={onCancel}>
+                <Button variant="outline" onClick={onCancel}>
                   取消
                 </Button>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  disabled={saving || draft.trim() === ''}
-                  onClick={onSave}
-                >
+                <Button variant="primary" disabled={saving || draft.trim() === ''} onClick={onSave}>
                   保存
                 </Button>
               </div>

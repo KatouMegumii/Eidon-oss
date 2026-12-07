@@ -2,7 +2,7 @@ import { Suspense, lazy } from 'react'
 import { Modal } from '../../components/modals/Modal'
 import { CreateDatasetWizard } from '../import/index'
 import { getImportSource } from '../../lib/connectorRegistry'
-import type { ImportSource } from '../../lib/importSources'
+import { parseImportSource, type ImportSource } from '../../lib/importSources'
 import type { ImportConfig } from '../../lib/fileIngestApi'
 
 const CompositeDatasetWizard = lazy(() =>
@@ -46,8 +46,9 @@ export function DatasetWizardOverlay({
 }) {
   if (source == null) return null
 
-  const connector = getImportSource(source)
-  const wide = connector ? !!connector.wide : source === 'composite'
+  const { id, connectionId } = parseImportSource(source)
+  const connector = getImportSource(id)
+  const wide = connector ? !!connector.wide : id === 'composite'
 
   return (
     <Modal
@@ -62,11 +63,12 @@ export function DatasetWizardOverlay({
           existingDatasetId={existingDatasetId}
           initialName={initialName}
           initialConfig={initialConfig}
+          initialConnectionId={connectionId}
           onClose={onClose}
           onImported={onImported}
           onCreated={onCreated}
         />
-      ) : source === 'composite' ? (
+      ) : id === 'composite' ? (
         <Suspense fallback={<p className="wizard-loading">正在打开…</p>}>
           <CompositeDatasetWizard
             projectId={projectId}
@@ -83,7 +85,7 @@ export function DatasetWizardOverlay({
           existingDatasetId={existingDatasetId}
           initialName={initialName}
           initialConfig={initialConfig ?? undefined}
-          initialSource={source === 'paste' ? 'paste' : 'file'}
+          initialSource={id === 'paste' ? 'paste' : 'file'}
           onClose={onClose}
           onImportStarted={onImported}
         />

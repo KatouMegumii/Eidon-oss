@@ -33,6 +33,7 @@ fn map(r: &rusqlite::Row<'_>) -> rusqlite::Result<AiEndpoint> {
         // 由服务层按 Keychain 实际情况填；仓储层不碰 Keychain。
         has_token: false,
         provider: r.get(8)?,
+        icon: None,
     })
 }
 

@@ -108,7 +108,7 @@ export function TrashPanel() {
         ) : query.isError ? (
           <div className="ap-row">
             <span className="ap-row__desc">读取回收站失败：{invokeErrorDetail(query.error)}</span>
-            <Button variant="secondary" size="sm" onClick={() => void query.refetch()}>
+            <Button variant="outline" onClick={() => void query.refetch()}>
               重试
             </Button>
           </div>

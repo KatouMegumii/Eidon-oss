@@ -35,14 +35,9 @@ describe('lastAppRoute', () => {
     expect(lastAppRoute()).toBe('/chat/agent-1')
   })
 
-  it('凭证管理（`/credentials`）也算设置页族 —— 不许被记成"应用页面"', () => {
-    // 2026-10-22 用户报"返回应用点击没反应"：凭证页是 `/credentials`、不在 `/settings`
-    // 下面，早先按 `/settings` 前缀过滤，于是它被记住 → 点返回 = navigate('/credentials')。
+  it('设置页带查询串也不记', () => {
     rememberAppRoute('/chat/agent-7')
-    rememberAppRoute('/credentials')
-    expect(lastAppRoute()).toBe('/chat/agent-7')
-    // 带查询串也一样
-    rememberAppRoute('/credentials?tab=data')
+    rememberAppRoute('/settings/stats?plugins=1')
     expect(lastAppRoute()).toBe('/chat/agent-7')
   })
 

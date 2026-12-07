@@ -477,3 +477,34 @@ body.is-dragging-scrub * {
   box-shadow: var(--shadow-pop-lg);
   transform: translate(6px, 6px);
 }
+
+/* 行图标（`components/icons/RowIcon`）：首字母 + 六档颜色、用户的图片。设置页与导入菜单都用，所以是全局的。 */
+.id-mark {
+  font-size: var(--text-control);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-secondary);
+}
+.id-mark--tone-1 {
+  color: var(--chart-1);
+}
+.id-mark--tone-2 {
+  color: var(--chart-3);
+}
+.id-mark--tone-3 {
+  color: var(--chart-4);
+}
+.id-mark--tone-4 {
+  color: var(--chart-5);
+}
+.id-mark--tone-5 {
+  color: var(--chart-6);
+}
+.id-mark--tone-6 {
+  color: var(--chart-7);
+}
+.id-icon-img {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--r-sm);
+  object-fit: cover;
+}

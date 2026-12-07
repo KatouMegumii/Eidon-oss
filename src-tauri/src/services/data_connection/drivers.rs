@@ -75,8 +75,8 @@ pub async fn run(
         ConnectionConfig::Postgres(c) => postgres(c, secret, sql, sink).await,
         ConnectionConfig::Mysql(c) => mysql(c, secret, sql, sink).await,
         ConnectionConfig::Sqlite(c) => sqlite(c.clone(), sql.to_string(), sink).await,
-        ConnectionConfig::Mcp(_) => Err(AppError::Internal(
-            "MCP 连接走 data_connection::mcp，不走数据库驱动".into(),
+        ConnectionConfig::Mcp(_) | ConnectionConfig::Http(_) => Err(AppError::Internal(
+            "MCP / HTTP 连接走各自的驱动，不走数据库驱动".into(),
         )),
     }
 }

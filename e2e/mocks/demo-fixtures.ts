@@ -533,7 +533,70 @@ const connections = (core: Record<string, Fixture>) => {
       last_used_at: null,
     },
     ...(mcp ? [{ ...mcp, label: '数仓' }] : []),
+    {
+      id: 'conn-http',
+      label: '订单接口',
+      config: {
+        kind: 'http',
+        base_url: 'https://api.example.com/v1',
+        auth: 'header',
+        header_name: 'X-Api-Key',
+        basic_user: null,
+        oauth: null,
+      },
+      summary: 'https://api.example.com/v1',
+      has_secret: true,
+      created_at: 4,
+      last_used_at: null,
+    },
+    {
+      // 浏览器登录（S6）：会话在内存里，演示里显示「已登录」
+      id: 'conn-bi',
+      label: '经营报表',
+      config: {
+        kind: 'http',
+        base_url: 'https://bi.example.com/api',
+        auth: 'browser',
+        login_url: 'https://sso.example.com/login',
+        check_path: 'user/current',
+        csrf_cookie: null,
+        csrf_header: null,
+      },
+      summary: 'https://bi.example.com/api',
+      has_secret: false,
+      created_at: 5,
+      last_used_at: null,
+      session: 'logged_in',
+    },
   ]
+}
+
+const demoEndpoint = (id: string, label: string, base_url: string, model: string) => ({
+  id,
+  label,
+  base_url,
+  protocol: 'openai',
+  default_model: model,
+  secret_account: `ai:endpoint:${id}`,
+  created_at: 2,
+  last_used_at: null,
+  has_token: true,
+  provider: null,
+})
+
+function httpPreview() {
+  return {
+    columns: ['id', 'status', 'amount', 'customer.name', 'customer.city', 'items'],
+    rows: Array.from({ length: 8 }, (_, i) => [
+      `SO2611${String(20_481 + i).padStart(6, '0')}`,
+      'paid',
+      String(row(i).金额),
+      ['林晨', '周岚', '陈一', '许墨', '王朵', '沈舟', '李想', '赵甜'][i],
+      row(i).城市,
+      JSON.stringify([{ sku: row(i).品类, qty: row(i).件数 }]),
+    ]),
+    truncated: false,
+  }
 }
 
 const STORES = ['静安寺店', '西湖店', '新街口店', '观前街店', '天一广场店', '淮河路店']
@@ -596,7 +659,23 @@ export function demoFixtures(core: Record<string, Fixture>): Record<string, Fixt
     },
     run_chart_query: chartQuery,
     data_connections_list: () => connections(core),
-    data_connection_preview: dbPreview,
+    // 端点：内核的本地 Ollama（+ 内部版的托管端点）再加两个常见服务，图标按地址认；一个用户自选首字母
+    ai_endpoints_list: (args) => [
+      ...((core['ai_endpoints_list']?.(args) as object[]) ?? []),
+      demoEndpoint('ep-deepseek', 'DeepSeek', 'https://api.deepseek.com', 'deepseek-chat'),
+      demoEndpoint('ep-openrouter', 'OpenRouter', 'https://openrouter.ai/api/v1', 'qwen/qwen3-32b'),
+      {
+        ...demoEndpoint('ep-team', '团队网关', 'https://llm.example.com/v1', 'qwen3-32b'),
+        icon: { kind: 'initial', tone: 4 },
+      },
+    ],
+    // HTTP API 的「查询」是请求的 JSON：回一页摊平后的订单（嵌套对象 → `a.b` 列）
+    data_connection_preview: (args) =>
+      String(args?.['sql'] ?? '')
+        .trim()
+        .startsWith('{')
+        ? httpPreview()
+        : dbPreview(),
     agent_session_load: () => ({ session: chatSession, messages: chatMessages }),
     agent_sessions_list: (args) =>
       ((core['agent_sessions_list']?.(args) as object[]) ?? []).map((s) => ({

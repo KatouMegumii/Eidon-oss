@@ -128,14 +128,12 @@ describe('设置侧栏 · 返回应用', () => {
     expect(screen.getByTestId('loc')).toHaveTextContent('/chat/agent-1')
   })
 
-  it('在凭证页（`/credentials`）点返回也要真的离开 —— 不能原地跳转', async () => {
-    // 2026-10-22 用户："返回应用的按钮点击没反应了"。
-    // 根因：`/credentials` 不在 `/settings` 下，早先按前缀过滤 → 它被记成了"上一页"，
-    // 点返回等于 navigate 到自己。
-    // 这里**照 AppShell 的做法**把当前路由记一遍（少了这一步，这条用例在 bug 版本上也会绿）。
+  it('在设置子页点返回也要真的离开 —— 不能原地跳转', async () => {
+    // 2026-10-22 用户："返回应用的按钮点击没反应了"：设置族里有一页没被认成设置页，
+    // 被记成了"上一页"，点返回等于 navigate 到自己。这里照 AppShell 的做法把当前路由记一遍。
     rememberAppRoute('/chat/agent-9')
     render(
-      <MemoryRouter initialEntries={['/credentials']}>
+      <MemoryRouter initialEntries={['/settings/stats']}>
         <RouteMemory />
         <SettingsSidebar />
         <LocationProbe />
@@ -143,7 +141,6 @@ describe('设置侧栏 · 返回应用', () => {
     )
     await userEvent.click(screen.getByText('返回应用'))
     expect(screen.getByTestId('loc')).toHaveTextContent('/chat/agent-9')
-    expect(screen.getByTestId('loc')).not.toHaveTextContent('/credentials')
   })
 
   it('没记过任何页面时回 /chat（不是空白首页），也不留在设置里', async () => {
